@@ -87,7 +87,7 @@
 #endif
 #endif
 
-#if OGRE_VERSION >= 0x020100
+#ifdef CEGUI_USE_OGRE_HLMS
 #include <CommandBuffer/OgreCbDrawCall.h>
 #endif
 

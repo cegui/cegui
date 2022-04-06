@@ -48,7 +48,7 @@
 #   pragma warning(disable : 4251)
 #endif
 
-#if (CEGUI_OGRE_VERSION >= (2 << 16))
+#if (CEGUI_OGRE_VERSION >= (2 << 16)) && (CEGUI_OGRE_VERSION < (13 << 16))
 // The new Ogre Compositor2 system has to be used since ViewPorts
 // no longer have the required functionality
 #define CEGUI_USE_OGRE_COMPOSITOR2
@@ -56,14 +56,14 @@
 
 // These HLMS Ogre 2.1 fixes are based on Jeremy Richert's patch to CEGUI
 // 0.8
-#if (CEGUI_OGRE_VERSION >= ((2 << 16) | (1 << 8) | 0))
+#if (CEGUI_OGRE_VERSION >= ((2 << 16) | (1 << 8) | 0)) && (CEGUI_OGRE_VERSION < (13 << 16))
 // The HLMS has to be used since fixed pipeline is disabled
 #define CEGUI_USE_OGRE_HLMS
 #include <OgreRenderOperation.h>
 #include <OgreHlmsSamplerblock.h>
 #endif
 
-#if (CEGUI_OGRE_VERSION >= ((2 << 16) | (1 << 9) | 0))
+#if (CEGUI_OGRE_VERSION >= ((2 << 16) | (1 << 9) | 0)) && (CEGUI_OGRE_VERSION < (13 << 16))
 #define CEGUI_USE_OGRE_TEXTURE_GPU
 #endif
 

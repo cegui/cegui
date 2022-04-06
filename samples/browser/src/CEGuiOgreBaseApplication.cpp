@@ -267,8 +267,15 @@ void CEGuiOgreBaseApplication::setup()
     SceneManager* sm = getRoot()->createSceneManager();
     // Create and initialise the camera
     d_camera = sm->createCamera("SampleCam");
+#if (OGRE_VERSION >= (13 << 16))
+    SceneNode* camNode = sm->getRootSceneNode()->createChildSceneNode();
+    camNode->setPosition(0, 0, 500);
+    camNode->lookAt(Vector3(0, 0, -300), Node::TS_WORLD);
+    camNode->attachObject(d_camera);
+#else
     d_camera->setPosition(Vector3(0,0,500));
     d_camera->lookAt(Vector3(0,0,-300));
+#endif
     d_camera->setNearClipDistance(5);
     // Create a viewport covering whole window
     Viewport* vp = getRenderWindow()->addViewport(d_camera);
