@@ -73,6 +73,7 @@ class Root;
 class RenderSystem;
 class RenderTarget;
 class SceneManager;
+class TextureUnitState;
 #if (CEGUI_OGRE_VERSION < ((1 << 16) | (9 << 8) | 0))
 class TexturePtr;
 #else
@@ -410,6 +411,11 @@ public:
     //! \brief Sets the correct BlendMode for rendering a GeometryBuffer
     void bindBlendMode(BlendMode blend);
 
+
+#ifndef CEGUI_USE_OGRE_HLMS
+    //! Returns the texture unit that ShaderWrapper binds textures with.
+    Ogre::TextureUnitState* getOgreTextureUnitState() const;
+#endif //CEGUI_USE_OGRE_HLMS
 
     /*!
     \brief

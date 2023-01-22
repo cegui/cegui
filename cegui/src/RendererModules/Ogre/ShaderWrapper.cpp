@@ -33,6 +33,7 @@
 
 #include <glm/gtc/type_ptr.hpp>
 #include "OgreRenderSystem.h"
+#include "OgreTextureUnitState.h"
 #include "CEGUI/Logger.h"
 
 // Start of CEGUI namespace section
@@ -163,7 +164,9 @@ void OgreShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         #ifdef CEGUI_USE_OGRE_HLMS
             d_renderSystem._setTexture(0, true, actual_texture.get());
         #else
-            d_renderSystem._setTexture(0, true, actual_texture);
+            Ogre::TextureUnitState* const tus = d_owner.getOgreTextureUnitState();
+            tus->setTexture(actual_texture);
+            d_renderSystem._setTextureUnitSettings(0, *tus);
         #endif //CEGUI_USE_OGRE_HLMS
 #endif // CEGUI_USE_OGRE_TEXTURE_GPU
 

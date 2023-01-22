@@ -61,6 +61,9 @@
 #include <OgreViewport.h>
 #include <OgreCamera.h>
 #include <OgreHardwareVertexBuffer.h>
+#include <OgreMaterialManager.h>
+#include <OgreTechnique.h>
+#include <OgrePass.h>
 
 #ifdef CEGUI_USE_OGRE_COMPOSITOR2
 #include "CEGUI/WindowManager.h"
@@ -271,6 +274,11 @@ struct OgreRenderer_impl
 #else
     //! Vector containing vertex buffers that can be reused
     std::vector<Ogre::HardwareVertexBufferSharedPtr> d_vbPool;
+#endif //CEGUI_USE_OGRE_HLMS
+
+#ifndef CEGUI_USE_OGRE_HLMS
+    //! Material that holds the settings of the texture unit.
+    Ogre::MaterialPtr d_material;
 #endif //CEGUI_USE_OGRE_HLMS
 
     OgreShaderWrapper* d_texturedShaderWrapper;
@@ -949,6 +957,16 @@ void OgreRenderer::constructor_impl(Ogre::RenderTarget& target)
 #endif
 #endif //CEGUI_USE_OGRE_HLMS
 
+#ifndef CEGUI_USE_OGRE_HLMS
+    d_pimpl->d_material = Ogre::MaterialManager::getSingleton().create(
+        "__cegui_internal_material__",
+        Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+    Ogre::TextureUnitState* const tus =
+        d_pimpl->d_material->getTechnique(0)->getPass(0)->createTextureUnitState();
+    tus->setTextureFiltering(Ogre::TFO_BILINEAR);
+    tus->setTextureAddressingMode(Ogre::TextureUnitState::TAM_CLAMP);
+#endif //CEGUI_USE_OGRE_HLMS
+
     // hook into the rendering process
 #ifdef CEGUI_USE_OGRE_COMPOSITOR2
 
@@ -1230,7 +1248,9 @@ void OgreRenderer::cleanupShaders()
     delete d_pimpl->d_texturedShaderWrapper;
     delete d_pimpl->d_colouredShaderWrapper;
 
-#ifdef CEGUI_USE_OGRE_HLMS
+#ifndef CEGUI_USE_OGRE_HLMS
+    Ogre::MaterialManager::getSingleton().remove(d_pimpl->d_material->getHandle());
+#else
 
     Ogre::HlmsManager* hlmsManager = d_pimpl->d_ogreRoot->getHlmsManager();
 
@@ -1376,40 +1396,6 @@ bool OgreRenderer::isFrameControlExecutionEnabled() const
 {
     return d_pimpl->d_makeFrameControlCalls;
 }
-
-//----------------------------------------------------------------------------//
-static const Ogre::LayerBlendModeEx S_colourBlendMode =
-{
-    Ogre::LBT_COLOUR,
-    Ogre::LBX_MODULATE,
-    Ogre::LBS_TEXTURE,
-    Ogre::LBS_DIFFUSE,
-    Ogre::ColourValue(0, 0, 0, 0),
-    Ogre::ColourValue(0, 0, 0, 0),
-    0, 0, 0
-};
-
-//----------------------------------------------------------------------------//
-static const Ogre::LayerBlendModeEx S_alphaBlendMode =
-{
-    Ogre::LBT_ALPHA,
-    Ogre::LBX_MODULATE,
-    Ogre::LBS_TEXTURE,
-    Ogre::LBS_DIFFUSE,
-    Ogre::ColourValue(0, 0, 0, 0),
-    Ogre::ColourValue(0, 0, 0, 0),
-    0, 0, 0
-};
-
-//----------------------------------------------------------------------------//
-#ifndef CEGUI_USE_OGRE_HLMS
-static const Ogre::TextureUnitState::UVWAddressingMode S_textureAddressMode =
-    {
-        Ogre::TextureUnitState::TAM_CLAMP,
-        Ogre::TextureUnitState::TAM_CLAMP,
-        Ogre::TextureUnitState::TAM_CLAMP
-    };
-#endif //CEGUI_USE_OGRE_HLMS
 
 //----------------------------------------------------------------------------//
 #ifdef CEGUI_USE_OGRE_TEXTURE_GPU
@@ -1750,18 +1736,18 @@ void OgreRenderer::cleanLargestVertexBufferPool(size_t count)
 }
 
 //----------------------------------------------------------------------------//
+#ifndef CEGUI_USE_OGRE_HLMS
+Ogre::TextureUnitState* OgreRenderer::getOgreTextureUnitState() const
+{
+    return d_pimpl->d_material->getTechnique(0)->getPass(0)->getTextureUnitState(0);
+}
+#endif //CEGUI_USE_OGRE_HLMS
+
+//----------------------------------------------------------------------------//
 void OgreRenderer::initialiseTextureStates()
 {
 #ifndef CEGUI_USE_OGRE_HLMS
-    d_pimpl->d_renderSystem->_setTextureCoordCalculation(0, Ogre::TEXCALC_NONE);
-    d_pimpl->d_renderSystem->_setTextureCoordSet(0, 0);
-    d_pimpl->d_renderSystem->_setTextureAddressingMode(0, S_textureAddressMode);
-    d_pimpl->d_renderSystem->_setTextureMatrix(0, Ogre::Matrix4::IDENTITY);
-    d_pimpl->d_renderSystem->_setTextureUnitFiltering(0, Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_NONE);
     d_pimpl->d_renderSystem->_setAlphaRejectSettings(Ogre::CMPF_ALWAYS_PASS, 0, false);
-    d_pimpl->d_renderSystem->_setTextureBlendMode(0, S_colourBlendMode);
-    d_pimpl->d_renderSystem->_setTextureBlendMode(0, S_alphaBlendMode);
-
 #else
     d_pimpl->d_renderSystem->_setHlmsSamplerblock(0, d_pimpl->d_hlmsSamplerblock);
 #endif //CEGUI_USE_OGRE_HLMS
