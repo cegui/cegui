@@ -39,6 +39,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <cmath>
 
 #define BUFFER_OFFSET(i) ((char *)NULL + (i))
 
@@ -70,15 +71,20 @@ void OpenGL3GeometryBuffer::draw(std::uint32_t drawModeMask) const
     if (d_clippingActive)
     {
         // Skip completely clipped geometry
-        const GLint w = static_cast<GLint>(d_preparedClippingRegion.getWidth());
-        const GLint h = static_cast<GLint>(d_preparedClippingRegion.getHeight());
-        if (!w || !h)
+        if (d_preparedClippingRegion.getWidth() <= 0.0f || d_preparedClippingRegion.getHeight() <= 0.0f)
             return;
 
-        d_glStateChanger->scissor(static_cast<GLint>(d_preparedClippingRegion.left()),
-            static_cast<GLint>(d_owner.getActiveViewPort().getHeight() - d_preparedClippingRegion.bottom()),
-            w, h);
+        const float vp_h = d_owner.getActiveViewPort().getHeight();
+        const GLint x0 = static_cast<GLint>(std::floor(d_preparedClippingRegion.left()));
+        const GLint x1 = static_cast<GLint>(std::ceil(d_preparedClippingRegion.right()));
+        const GLint y0 = static_cast<GLint>(std::floor(vp_h - d_preparedClippingRegion.bottom()));
+        const GLint y1 = static_cast<GLint>(std::ceil(vp_h - d_preparedClippingRegion.top()));
+        const GLint w = x1 - x0;
+        const GLint h = y1 - y0;
+        if (w <= 0 || h <= 0)
+            return;
 
+        d_glStateChanger->scissor(x0, y0, w, h);
         d_glStateChanger->enable(GL_SCISSOR_TEST);
     }
     else
