@@ -263,14 +263,24 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
     if (valueValid && key == ImageTagName)
     {
         const String val = ctrlStr.substr(valueStart, valueEnd - valueStart);
-        if (!ImageManager::getSingleton().isDefined(val))
+        const Image* image = nullptr;
+        try
         {
-            ImageManager::getSingleton().addBitmapImageFromFile(val, val);
+            if (!ImageManager::getSingleton().isDefined(val))
+            {
+                ImageManager::getSingleton().addBitmapImageFromFile(val, val);
+            }
+            image = PropertyHelper<Image*>::fromString(val);
+        }
+        catch (const Exception&)
+        {
+            Logger::getSingleton().logEvent("LegacyTextParser: skipped unknown image '" + val + "'", LoggingLevel::Error);
+            return;
         }
 
         //!!!TODO TEXT: try to find the same image first!
 
-        auto element = std::make_unique<RenderedTextImage>( PropertyHelper<Image*>::fromString(val) );
+        auto element = std::make_unique<RenderedTextImage>(image);
         element->setColour(d_colours);
         element->setBackgroundColour(d_bgColours);
         element->setUseModulateColour(false);
