@@ -514,7 +514,7 @@ size_t RenderedText::getTextIndexAtPoint(const glm::vec2& pt, float* outRelPos) 
         const auto& p = d_paragraphs[i];
 
         // Find the paragraph at the given height range
-        const float paragraphHeight = p.getHeight();
+        const float paragraphHeight = p.getLineHeight();
         if (localPt.y > paragraphHeight)
         {
             localPt.y -= paragraphHeight;
@@ -731,7 +731,7 @@ size_t RenderedText::findParagraphIndex(size_t textIndex, float& offsetY) const
         if (i + 1 == paragraphCount || d_paragraphs[i + 1].getSourceStartIndex() > textIndex)
             return i;
 
-        offsetY += p.getHeight();
+        offsetY += p.getLineHeight();
     }
 
     return paragraphCount;
