@@ -789,7 +789,7 @@ void ItemView::onSized(ElementEventArgs& e)
 void ItemView::onFontChanged(WindowEventArgs& e)
 {
     Window::onFontChanged(e);
-    resizeToContent();
+    invalidateView(false);
 }
 
 //----------------------------------------------------------------------------//
