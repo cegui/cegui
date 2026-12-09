@@ -653,8 +653,22 @@ void EditboxBase::onCaptureLost(WindowEventArgs& e)
 //----------------------------------------------------------------------------//
 void EditboxBase::onKeyDown(KeyEventArgs& e)
 {
-    if (!isEffectiveDisabled() && !isReadOnly() && hasInputFocus())
-        processKeyDownEvent(e);
+    if (!isEffectiveDisabled() && hasInputFocus())
+    {
+        // Handle Copy before key release, while the shortcut modifiers are still held.
+        if (d_guiContext->isInputSemantic(SemanticValue::Copy, e))
+        {
+            performCopy(*System::getSingleton().getClipboard());
+            ++e.handled;
+        }
+        else if (isReadOnly() && d_guiContext->isInputSemantic(SemanticValue::SelectAll, e))
+        {
+            handleSelectAll();
+            ++e.handled;
+        }
+        else if (!isReadOnly())
+            processKeyDownEvent(e);
+    }
 
     Window::onKeyDown(e);
 }
@@ -662,15 +676,7 @@ void EditboxBase::onKeyDown(KeyEventArgs& e)
 //----------------------------------------------------------------------------//
 void EditboxBase::onKeyUp(KeyEventArgs& e)
 {
-    if (!isEffectiveDisabled() && !isReadOnly() && hasInputFocus())
-    {
-        // Copy auto-repeating makes no sense, handle once on key up
-        if (d_guiContext->isInputSemantic(SemanticValue::Copy, e))
-            if (performCopy(*System::getSingleton().getClipboard()))
-                ++e.handled;
-    }
-
-    Window::onKeyDown(e);
+    Window::onKeyUp(e);
 }
 
 //----------------------------------------------------------------------------//
