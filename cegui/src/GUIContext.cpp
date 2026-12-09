@@ -1127,6 +1127,9 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
             // Finally send mouse up event. Handling click also means handling mouse up, so we pass the same args.
             window->onMouseButtonUp(args);
 
+            if(!window->isCursorPassThroughEnabled() && !window->isCursorInputPropagationEnabled())
+                ++args.handled;
+
             if (args.handled)
             {
                 // Reset clicks if mouse up event was handled by another window
