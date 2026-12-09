@@ -41,6 +41,7 @@ const String ScrolledContainer::EventNamespace("ScrolledContainer");
 //----------------------------------------------------------------------------//
 ScrolledContainer::ScrolledContainer(const String& type, const String& name) :
     Window(type, name),
+    d_contentOffset(0.0f),
     d_childContentArea(this, static_cast<Element::CachedRectf::DataGenerator>(&ScrolledContainer::getChildContentArea_impl))
 {
     setCursorPassThroughEnabled(true); // Improves swipe scrolling experience in a ScrollablePane
