@@ -496,7 +496,16 @@ void Combobox::onTextChanged(WindowEventArgs& e)
 //----------------------------------------------------------------------------//
 bool Combobox::button_PressHandler(const EventArgs&)
 {
-    selectListItemWithEditboxText();
+    ComboDropList* const droplist = getDropList();
+    if (StandardItem* item = droplist->findItemWithText(getEditbox()->getText(), nullptr))
+    {
+        droplist->setIndexSelectionState(item, true);
+        droplist->ensureIndexIsVisible(item);
+    }
+    else
+    {
+        droplist->clearSelections();
+    }
     showDropList();
 	return true;
 }
