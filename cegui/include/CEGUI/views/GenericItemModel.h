@@ -313,7 +313,7 @@ template <typename TGenericItem>
 bool GenericItemModel<TGenericItem>::areIndicesEqual(const ModelIndex& index1,
     const ModelIndex& index2) const
 {
-    return compareIndices(index1, index2) == 0;
+    return index1.d_modelData == index2.d_modelData;
 }
 
 //----------------------------------------------------------------------------//
