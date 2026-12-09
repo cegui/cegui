@@ -818,7 +818,7 @@ bool Window::activate()
 void Window::deactivate()
 {
     if (isActive())
-        if(!d_guiContext->setActiveWindow(getParent(), true))
+        if(!d_guiContext->setActiveWindow(getParent(), false))
             d_guiContext->setActiveWindow(nullptr, false);
 }
 
