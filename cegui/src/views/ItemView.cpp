@@ -838,6 +838,10 @@ bool ItemView::handleSelection(const ModelIndex& index, bool should_select,
             return true;
     }
 
+    // Deselecting an unselected index is a no-op
+    if (!should_select)
+        return false;
+
     if (!is_cumulative)
         d_indexSelectionStates.clear();
 
