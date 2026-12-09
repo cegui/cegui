@@ -83,11 +83,17 @@ GUIContext::~GUIContext()
 
 void GUIContext::destroyTooltips()
 {
-    for(auto record : d_tooltips)
-        if(WindowManager::getSingleton().isAlive(record.second))
-            WindowManager::getSingleton().destroyWindow(record.second);
-
+    // Clear active tooltip state before later source/root detach notifications.
+    hideTooltip(true);
+    d_tooltipSource = nullptr;
+    d_tooltipEventConnections.clear();
+    // Destruction detaches windows and can erase entries through onWindowDetached.
+    // Move ownership out first so those callbacks cannot invalidate this iteration.
+    auto tooltips = std::move(d_tooltips);
     d_tooltips.clear();
+    for (const auto& record : tooltips)
+        if (WindowManager::getSingleton().isAlive(record.second))
+            WindowManager::getSingleton().destroyWindow(record.second);
 }
 
 //----------------------------------------------------------------------------//
