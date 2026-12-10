@@ -31,6 +31,8 @@
 #define _String_h_
 
 #include "CEGUI/Base.h"
+#include <cstddef>
+#include <iterator>
 #include <vector>
 #include <stdexcept>
 
@@ -4565,9 +4567,15 @@ public:
     \brief
         The iterator class for iteration of code points in an UTF-8 String. 
     */
-    class CEGUIEXPORT codepoint_iterator : public std::iterator<std::bidirectional_iterator_tag, char32_t>
+    class CEGUIEXPORT codepoint_iterator
     {
     public:
+        using iterator_category = std::bidirectional_iterator_tag;
+        using value_type = char32_t;
+        using difference_type = std::ptrdiff_t;
+        using pointer = char32_t*;
+        using reference = char32_t&;
+
         codepoint_iterator() {}
         explicit codepoint_iterator(const String::const_iterator& codeUnitIterator,
                                     const String::const_iterator& rangeStart,
