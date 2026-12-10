@@ -249,7 +249,7 @@ namespace boost { namespace python { namespace indexing {
     return std::find_if(
         most_derived::begin(c),
         most_derived::end(c),
-        std::bind1st (comparison(), key));
+        [&key, compare = comparison()](const auto &value) { return compare(key, value); });
   }
 
   /////////////////////////////////////////////////////////////////////////
@@ -290,7 +290,7 @@ namespace boost { namespace python { namespace indexing {
     return std::count_if(
         most_derived::begin(c),
         most_derived::end(c),
-        std::bind1st (comparison(), key));
+        [&key, compare = comparison()](const auto &value) { return compare(key, value); });
   }
 
   /////////////////////////////////////////////////////////////////////////

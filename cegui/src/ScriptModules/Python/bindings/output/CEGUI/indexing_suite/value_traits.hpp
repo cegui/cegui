@@ -54,13 +54,13 @@ namespace boost { namespace python { namespace indexing {
   struct indirect_value_traits : simple_value_traits<Ptr> {
     // Hide the base class versions of the comparisons, using these
     // indirect versions
-    struct less : std::binary_function<Ptr, Ptr, bool> {
+    struct less {
       bool operator() (Ptr const &p1, Ptr const &p2) const {
         return *p1 < *p2;
       }
     };
 
-    struct equal_to : std::binary_function<Ptr, Ptr, bool> {
+    struct equal_to {
       bool operator() (Ptr const &p1, Ptr const &p2) const {
         return *p1 == *p2;
       }

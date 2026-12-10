@@ -61,7 +61,7 @@ namespace boost { namespace python { namespace indexing {
 
     ContainerProxy *m_owner_ptr;             // When attached
     size_t m_index;                          // When attached
-    std::auto_ptr<value_type> m_element_ptr; // When detached
+    std::unique_ptr<value_type> m_element_ptr; // When detached
 
   private:
     // Not implemented
@@ -98,8 +98,7 @@ namespace boost { namespace python { namespace indexing {
   template<class ContainerProxy>
   void shared_proxy_impl<ContainerProxy>::detach ()
   {
-    BOOST_PYTHON_INDEXING_RESET_AUTO_PTR(
-        m_element_ptr, new value_type (**this));
+    m_element_ptr = std::make_unique<value_type>(**this);
     m_owner_ptr = 0;
     m_index = static_cast<size_t>(-1);
   }
