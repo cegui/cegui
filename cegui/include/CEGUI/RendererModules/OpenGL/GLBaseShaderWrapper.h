@@ -50,6 +50,7 @@ class OPENGL_GUIRENDERER_API OpenGLBaseShaderWrapper : public ShaderWrapper
 {
 public:
     OpenGLBaseShaderWrapper(OpenGLBaseShader& shader, OpenGLBaseStateChangeWrapper* stateChangeWrapper);
+    OpenGLBaseShaderWrapper(const OpenGLBaseShaderWrapper&) = delete;
 
     ~OpenGLBaseShaderWrapper();
 
