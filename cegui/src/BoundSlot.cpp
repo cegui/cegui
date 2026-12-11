@@ -51,9 +51,9 @@ void BoundSlot::disconnect()
     // remove the owning Event's reference to us
     if (d_event)
     {
-        // get the event to erase the subscriber functor.
-        d_event->unsubscribe(*this);
+        Event* const event = d_event;
         d_event = nullptr;
+        event->unsubscribe(*this);
     }
 }
 
