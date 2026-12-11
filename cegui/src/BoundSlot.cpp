@@ -40,6 +40,7 @@ BoundSlot::BoundSlot(Group group, const SubscriberSlot& subscriber, Event& event
 BoundSlot::~BoundSlot()
 {
     disconnect();
+    d_subscriber->cleanup();
     delete d_subscriber;
 }
 
