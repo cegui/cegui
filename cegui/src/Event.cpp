@@ -78,6 +78,7 @@ void Event::unsubscribeAll()
 //----------------------------------------------------------------------------//
 void Event::operator()(EventArgs& args)
 {
+    const bool wasBeingInvoked = d_isBeingInvoked;
     d_isBeingInvoked = true;
 
     // Execute all subscribers, updating the 'handled' state as we go.
@@ -99,7 +100,7 @@ void Event::operator()(EventArgs& args)
             ++it;
     }
 
-    d_isBeingInvoked = false;
+    d_isBeingInvoked = wasBeingInvoked;
 }
 
 //----------------------------------------------------------------------------//
@@ -118,7 +119,11 @@ void Event::unsubscribe(const BoundSlot& slot)
         if (d_isBeingInvoked)
             it->second = nullptr;
         else
-            d_slots.erase(it);
+        {
+            // Remove the connection before destroying captures that may call back into the event.
+            auto disconnected = d_slots.extract(it);
+            disconnected.mapped()->d_subscriber->cleanup();
+        }
     }
 }
 
