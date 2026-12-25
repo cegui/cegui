@@ -120,17 +120,17 @@ void BitmapImage::createRenderGeometry(std::vector<GeometryBuffer*>& out,
 //----------------------------------------------------------------------------//
 bool BitmapImage::createVertices(TexturedColouredVertex* out, const ImageRenderSettings& renderSettings) const
 {
+    if (!d_texture)
+        return false;
+
     Rectf destRect = renderSettings.d_destArea;
     destRect.offset(d_scaledOffset);
 
     if (renderSettings.d_alignToPixels)
-    {
         destRect.round();
 
-        // Rounding might shrink a very small rect into an empty one
-        if (destRect.empty())
-            return false;
-    }
+    if (destRect.empty())
+        return false;
 
     // When not clipped, we draw the whole image
     Rectf texRect = d_imageArea;
