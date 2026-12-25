@@ -896,8 +896,6 @@ void Window::insertText(const String& text, const String::size_type position)
     auto it = d_userStrings.find(TextPropertyName);
     if (it == d_userStrings.cend())
         d_userStrings.emplace(TextPropertyName, text);
-    else if ((*it).second == text)
-        return;
     else
         (*it).second.insert(position, text);
 
@@ -914,8 +912,6 @@ void Window::appendText(const String& text)
     auto it = d_userStrings.find(TextPropertyName);
     if (it == d_userStrings.cend())
         d_userStrings.emplace(TextPropertyName, text);
-    else if ((*it).second == text)
-        return;
     else
         (*it).second.append(text);
 
