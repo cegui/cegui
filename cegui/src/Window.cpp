@@ -1412,7 +1412,7 @@ void Window::setCursor(const Image* image)
     d_cursor = image;
 
     if (d_guiContext && d_guiContext->getWindowContainingCursor() == this)
-        d_guiContext->setCursorImage(image);
+        d_guiContext->setCursorImage(getEffectiveCursor());
 }
 
 //----------------------------------------------------------------------------//
