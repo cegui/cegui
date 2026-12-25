@@ -710,9 +710,9 @@ void Element::addChild(Element* element)
     if (!element)
         throw InvalidRequestException("Can't add NULL to Element as a child!");
 
-    if (element == this)
-        throw InvalidRequestException("Can't make element its own child - "
-                                      "this->addChild(this); is forbidden.");
+    if (element == this || isDescendantOf(element))
+        throw InvalidRequestException("Can't make element its own child or ancestor - "
+                                      "cyclic hierarchy is forbidden.");
 
     // if the element is already a child of this Element, this is a NOOP
     if (isChild(element))
