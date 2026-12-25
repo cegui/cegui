@@ -323,9 +323,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + imageOffsets.x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + imageOffsets.x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + imageOffsets.y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + imageOffsets.y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle(leftfactor, rightfactor, topfactor, bottomfactor);
@@ -354,9 +354,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + imageOffsets.x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + imageOffsets.x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + imageOffsets.y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + imageOffsets.y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle(leftfactor, rightfactor, topfactor, bottomfactor);
@@ -385,9 +385,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + imageOffsets.x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + imageOffsets.x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + imageOffsets.y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + imageOffsets.y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle(leftfactor, rightfactor, topfactor, bottomfactor);
@@ -415,9 +415,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle( leftfactor, rightfactor, topfactor, bottomfactor);
@@ -444,9 +444,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle( leftfactor, rightfactor, topfactor, bottomfactor);
@@ -475,9 +475,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle(leftfactor, rightfactor, topfactor, bottomfactor);
@@ -506,9 +506,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle( leftfactor, rightfactor, topfactor, bottomfactor);
@@ -537,9 +537,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (renderSettingDestArea.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
+            leftfactor   = (renderSettingDestArea.left() - destRect.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
             rightfactor  = leftfactor + renderSettingDestArea.getWidth() / destRect.getWidth();
-            topfactor    = (renderSettingDestArea.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
+            topfactor    = (renderSettingDestArea.top() - destRect.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
             bottomfactor = topfactor + renderSettingDestArea.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle( leftfactor, rightfactor, topfactor, bottomfactor);
@@ -556,9 +556,9 @@ void FrameComponent::addImageRenderGeometryToWindow_impl(
         // calculate colours that are to be used to this component image
         if (calcColoursPerImage)
         {
-            leftfactor   = (backgroundRect.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
+            leftfactor   = (backgroundRect.left() - destRect.left() + componentImage->getRenderedOffset().x) / destRect.getWidth();
             rightfactor  = leftfactor + backgroundRect.getWidth() / destRect.getWidth();
-            topfactor    = (backgroundRect.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
+            topfactor    = (backgroundRect.top() - destRect.top() + componentImage->getRenderedOffset().y) / destRect.getHeight();
             bottomfactor = topfactor + backgroundRect.getHeight() / destRect.getHeight();
 
             renderSettingMultiplyColours = renderSettingFinalColours.getSubRectangle( leftfactor, rightfactor, topfactor, bottomfactor);
