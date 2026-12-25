@@ -48,6 +48,8 @@ OpenGLBaseShaderWrapper::OpenGLBaseShaderWrapper(OpenGLBaseShader& shader, OpenG
 //----------------------------------------------------------------------------//
 OpenGLBaseShaderWrapper::~OpenGLBaseShaderWrapper()
 {
+    for (const auto& parameter : d_shaderParameterStates)
+        delete parameter.second;
 }
 
 //----------------------------------------------------------------------------//
