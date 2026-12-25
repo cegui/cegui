@@ -173,9 +173,8 @@ System::System(Renderer& renderer,
         }
         catch (...)
         {
-            // cleanup XML stuff
-            d_xmlParser->cleanup();
-            delete d_xmlParser;
+            // cleanup XML stuff safely (respecting d_ourXmlParser)
+            cleanupXMLParser();
             throw;
         }
     }
