@@ -93,11 +93,14 @@ Rectf ScrolledContainer::getChildExtentsArea() const
 
     Sizef baseSize = d_pixelSize;
 
-    const auto& parentRect = d_parent->getChildContentArea().get();
-    if (isWidthAdjustedToContent())
-        baseSize.d_width = parentRect.getWidth();
-    if (isHeightAdjustedToContent())
-        baseSize.d_height = parentRect.getHeight();
+    if (d_parent)
+    {
+        const auto& parentRect = d_parent->getChildContentArea().get();
+        if (isWidthAdjustedToContent())
+            baseSize.d_width = parentRect.getWidth();
+        if (isHeightAdjustedToContent())
+            baseSize.d_height = parentRect.getHeight();
+    }
 
     for (size_t i = 0; i < childCount; ++i)
     {

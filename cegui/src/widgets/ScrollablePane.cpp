@@ -655,8 +655,10 @@ Rectf ScrollablePane::getViewableArea() const
 void ScrollablePane::destroy(void)
 {
     // detach from events of content pane
-    d_contentChangedConn->disconnect();
-    d_autoSizeChangedConn->disconnect();
+    if (d_contentChangedConn)
+        d_contentChangedConn->disconnect();
+    if (d_autoSizeChangedConn)
+        d_autoSizeChangedConn->disconnect();
     
     // now do the cleanup
     Window::destroy();
