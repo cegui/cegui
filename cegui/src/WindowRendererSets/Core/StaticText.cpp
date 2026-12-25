@@ -126,6 +126,7 @@ void FalagardStaticText::createRenderGeometry()
         {
             case HorizontalTextFormatting::LeftAligned:
             case HorizontalTextFormatting::Justified:
+            case HorizontalTextFormatting::Bidi:
                 destRect.offset(glm::vec2(-horzScrollbar->getScrollPosition(), 0));
                 break;
 
@@ -597,13 +598,15 @@ void FalagardStaticText::setUnitIntervalVerticalScrollPosition(float position)
 //----------------------------------------------------------------------------//
 float FalagardStaticText::getLineHeight() const
 {
-    return d_window->getEffectiveFont()->getFontHeight();
+    const Font* font = d_window->getEffectiveFont();
+    return font ? font->getFontHeight() : 0.f;
 }
 
 //----------------------------------------------------------------------------//
 float FalagardStaticText::getVerticalAdvance() const
 {
-    return d_window->getEffectiveFont()->getFontHeight();
+    const Font* font = d_window->getEffectiveFont();
+    return font ? font->getFontHeight() : 0.f;
 }
 
 //----------------------------------------------------------------------------//
