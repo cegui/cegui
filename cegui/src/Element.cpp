@@ -178,6 +178,18 @@ void Element::notifyScreenAreaChanged(bool adjust_size_to_content)
         const bool needNonClientLayout = (flags & NonClientSized);
         if (needClientLayout || needNonClientLayout)
         {
+            // Children in an area that only moved are not covered by the layouting below. This happens
+            // when only the inner rect was resized, non-client children must still follow our movement.
+            const bool moveClient = !needClientLayout && (flags & (ClientMoved | ClientClippingChanged));
+            const bool moveNonClient = !needNonClientLayout && (flags & (NonClientMoved | NonClientClippingChanged));
+            if (moveClient || moveNonClient)
+            {
+                const auto childrenCopy = d_children;
+                for (Element* child : childrenCopy)
+                    if (isChild(child) && (child->isNonClient() ? moveNonClient : moveClient))
+                        child->handleAreaChangesRecursively((flags & (child->isNonClient() ? NonClientMoved : ClientMoved)) != 0);
+            }
+
             // We need full layouting when child area size changed or when explicitly requested
             performChildLayout(needClientLayout, needNonClientLayout);
         }
@@ -188,8 +200,9 @@ void Element::notifyScreenAreaChanged(bool adjust_size_to_content)
             const bool nonClient = flags & (NonClientMoved | NonClientClippingChanged);
             const bool clientMoved = flags & ClientMoved;
             const bool nonClientMoved = flags & NonClientMoved;
-            for (Element* child : d_children)
-                if (child->isNonClient() ? nonClient : client)
+            const auto childrenCopy = d_children;
+            for (Element* child : childrenCopy)
+                if (isChild(child) && (child->isNonClient() ? nonClient : client))
                     child->handleAreaChangesRecursively(child->isNonClient() ? nonClientMoved : clientMoved);
         }
     }
