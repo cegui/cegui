@@ -203,7 +203,7 @@ void GeometryBuffer::setScale(const glm::vec3& scale)
 //----------------------------------------------------------------------------//
 void GeometryBuffer::setScale(const glm::vec2& scale)
 {
-    setScale(glm::vec3(scale, 0.f));
+    setScale(glm::vec3(scale, 1.f));
 }
 
 //----------------------------------------------------------------------------//
@@ -245,6 +245,8 @@ void GeometryBuffer::reset()
         d_vertexData.clear();
         onGeometryChanged();
     }
+    d_vertexCount = 0;
+    d_postStencilVertexCount = 0;
     d_clippingActive = true;
 }
 
@@ -277,7 +279,8 @@ const Texture* GeometryBuffer::getMainTexture() const
 void GeometryBuffer::updateTextureCoordinates(const Texture* texture, float scaleFactor)
 {
     // Check that the buffer is textured and uses the given texture
-    if (!texture || getMainTexture() != texture)
+    if (!texture || getMainTexture() != texture ||
+        getVertexAttributeElementCount() != static_cast<int>(TEXTURED_VERTEX_FLOAT_COUNT))
         return;
 
     for (size_t i = 0; i < d_vertexCount; ++i)
