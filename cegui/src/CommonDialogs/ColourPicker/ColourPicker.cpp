@@ -95,11 +95,11 @@ void ColourPicker::destroy(void)
 
             if (iter != s_colourPickerWindows.end())
             {
-                if (iter->second > 0)
+                if (--(iter->second) <= 0)
                 {
                     Window *wnd = iter->first;
+                    s_colourPickerWindows.erase(iter);
                     WindowManager::getSingleton().destroyWindow(wnd);
-                    s_colourPickerWindows.erase(wnd);
                 }
             }
         }
@@ -150,7 +150,7 @@ void ColourPicker::initialiseColourPickerControlsWindow()
         std::map<Window*, int>::iterator iter = s_colourPickerWindows.begin();
 
         while (iter != s_colourPickerWindows.end() &&
-                iter->first->getType() == colourPickerControlsStyle)
+                iter->first->getType() != colourPickerControlsStyle)
         {
             ++iter;
         }
@@ -158,6 +158,7 @@ void ColourPicker::initialiseColourPickerControlsWindow()
         if (iter != s_colourPickerWindows.end())
         {
             ++(iter->second);
+            d_colourPickerControlsWindow = static_cast<ColourPickerControls*>(iter->first);
         }
         else
         {
