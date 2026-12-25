@@ -602,8 +602,9 @@ void FrameComponent::createRenderGeometryForImage(
 
         case HorizontalFormatting::Tiled:
             xpos = destRect.left();
-            horzTiles = std::abs(static_cast<int>(
-                (destRect.getWidth() + (imgSz.d_width - 1)) / imgSz.d_width));
+            horzTiles = (imgSz.d_width > 0.0f)
+                ? std::abs(static_cast<int>((destRect.getWidth() + (imgSz.d_width - 1)) / imgSz.d_width))
+                : 0;
             break;
 
         case HorizontalFormatting::LeftAligned:
@@ -637,8 +638,9 @@ void FrameComponent::createRenderGeometryForImage(
 
         case VerticalImageFormatting::Tiled:
             ypos = destRect.top();
-            vertTiles = std::abs(static_cast<int>(
-                (destRect.getHeight() + (imgSz.d_height - 1)) / imgSz.d_height));
+            vertTiles = (imgSz.d_height > 0.0f)
+                ? std::abs(static_cast<int>((destRect.getHeight() + (imgSz.d_height - 1)) / imgSz.d_height))
+                : 0;
             break;
 
         case VerticalImageFormatting::TopAligned:
