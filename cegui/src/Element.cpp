@@ -393,22 +393,26 @@ Sizef Element::calculatePixelSize(bool skipAllPixelAlignment) const
                  lock mode, the result won't be limited by both limits! */
         if (ret.d_width < absMin.d_width)
         {
-            ret.d_height *= absMin.d_width / ret.d_width;
+            if (ret.d_width > 0.f)
+                ret.d_height *= absMin.d_width / ret.d_width;
             ret.d_width = absMin.d_width;
         }
         else if (ret.d_height < absMin.d_height)
         {
-            ret.d_width *= absMin.d_height / ret.d_height;
+            if (ret.d_height > 0.f)
+                ret.d_width *= absMin.d_height / ret.d_height;
             ret.d_height = absMin.d_height;
         }
         else if (absMax.d_width != 0.f  &&  ret.d_width > absMax.d_width)
         {
-            ret.d_height *= absMax.d_width / ret.d_width;
+            if (ret.d_width > 0.f)
+                ret.d_height *= absMax.d_width / ret.d_width;
             ret.d_width = absMax.d_width;
         }
         else if (absMax.d_height != 0.f  &&  ret.d_height > absMax.d_height)
         {
-            ret.d_width *= absMax.d_height / ret.d_height;
+            if (ret.d_height > 0.f)
+                ret.d_width *= absMax.d_height / ret.d_height;
             ret.d_height = absMax.d_height;
         }
     }
