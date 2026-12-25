@@ -324,8 +324,8 @@ void GUIContext::drawContent(std::uint32_t drawModeMask)
                 (d_cursorSize.d_height > 0.0f) ? d_cursorSize.d_height : imgSize.d_height);
 
             const glm::vec2 cursorOffset(
-                cursorSize.d_width / imgSize.d_width * imgOffset.x - imgOffset.x,
-                cursorSize.d_height / imgSize.d_height * imgOffset.y - imgOffset.y);
+                imgSize.d_width > 0.0f ? (cursorSize.d_width / imgSize.d_width * imgOffset.x - imgOffset.x) : 0.0f,
+                imgSize.d_height > 0.0f ? (cursorSize.d_height / imgSize.d_height * imgOffset.y - imgOffset.y) : 0.0f);
 
             ImageRenderSettings imgRenderSettings(Rectf(cursorOffset, cursorSize));
             d_cursorImage->createRenderGeometry(d_cursorGeometry, imgRenderSettings);
@@ -554,7 +554,7 @@ Window* GUIContext::getOrCreateTooltipObject(const String& type)
 //----------------------------------------------------------------------------//
 void GUIContext::showTooltip(bool force)
 {
-    if (!d_tooltipSource)
+    if (!d_tooltipSource || !d_rootWindow)
         return;
 
     const bool wasShown = !!d_tooltipWindow;
@@ -1492,7 +1492,7 @@ void GUIContext::setCursorPosition(const glm::vec2& position)
 void GUIContext::setCursorConstraintArea(const URect& area)
 {
     d_cursorConstraints = area;
-    d_cursorPosition = CoordConverter::asAbsolute(d_cursorConstraints, d_surfaceSize).clampPointToRect(d_cursorPosition);
+    setCursorPosition(d_cursorPosition);
 }
 
 //----------------------------------------------------------------------------//
