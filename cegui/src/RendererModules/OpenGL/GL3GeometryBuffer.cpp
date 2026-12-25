@@ -74,11 +74,14 @@ void OpenGL3GeometryBuffer::draw(std::uint32_t drawModeMask) const
         if (d_preparedClippingRegion.getWidth() <= 0.0f || d_preparedClippingRegion.getHeight() <= 0.0f)
             return;
 
-        const float vp_h = d_owner.getActiveViewPort().getHeight();
-        const GLint x0 = static_cast<GLint>(std::floor(d_preparedClippingRegion.left()));
-        const GLint x1 = static_cast<GLint>(std::ceil(d_preparedClippingRegion.right()));
-        const GLint y0 = static_cast<GLint>(std::floor(vp_h - d_preparedClippingRegion.bottom()));
-        const GLint y1 = static_cast<GLint>(std::ceil(vp_h - d_preparedClippingRegion.top()));
+        const Rectf& vp = d_owner.getActiveViewPort();
+        const float vp_x = vp.left();
+        const float vp_y = vp.top();
+        const float vp_h = vp.getHeight();
+        const GLint x0 = static_cast<GLint>(std::floor(vp_x + d_preparedClippingRegion.left()));
+        const GLint x1 = static_cast<GLint>(std::ceil(vp_x + d_preparedClippingRegion.right()));
+        const GLint y0 = static_cast<GLint>(std::floor(vp_y + vp_h - d_preparedClippingRegion.bottom()));
+        const GLint y1 = static_cast<GLint>(std::ceil(vp_y + vp_h - d_preparedClippingRegion.top()));
         const GLint w = x1 - x0;
         const GLint h = y1 - y0;
         if (w <= 0 || h <= 0)
@@ -293,6 +296,8 @@ void OpenGL3GeometryBuffer::drawDependingOnFillRule() const
         glStencilMask(0x00);
         glStencilFunc(GL_EQUAL, 0xFF, 0xFF);
         glDrawArrays(GL_TRIANGLES, vboPos + postStencilStart, d_postStencilVertexCount);
+        glStencilMask(0xFF);
+        d_glStateChanger->disable(GL_STENCIL_TEST);
     }
     else if (d_polygonFillRule == PolygonFillRule::NonZero)
     {
