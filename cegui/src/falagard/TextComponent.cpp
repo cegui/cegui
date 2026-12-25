@@ -81,7 +81,7 @@ void TextComponent::addImageRenderGeometryToWindow_impl(Window& srcWindow, Rectf
     switch (vertFormatting)
     {
         case VerticalTextFormatting::CentreAligned:
-            destRect.d_min.y += CoordConverter::alignToPixels(destRect.getHeight() - textHeight) * 0.5f;
+            destRect.d_min.y += CoordConverter::alignToPixels((destRect.getHeight() - textHeight) * 0.5f);
             break;
         case VerticalTextFormatting::BottomAligned:
             destRect.d_min.y = destRect.d_max.y - textHeight;
