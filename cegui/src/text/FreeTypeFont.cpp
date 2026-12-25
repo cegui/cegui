@@ -230,7 +230,7 @@ size_t FreeTypeFont::findTextureLineWithFittingSpot(uint32_t glyphWidth, uint32_
             }
             else
             {
-                if (curGlyphYEnd < currentGlyphLine.d_maximumExtentY)
+                if (curGlyphYEnd <= currentGlyphLine.d_maximumExtentY)
                     return i;
             }
         }
@@ -399,6 +399,8 @@ void FreeTypeFont::free()
     d_indexToGlyphMap.clear();
     d_glyphLoadStatus.clear();
     d_glyphs.clear();
+    d_lastTextureBuffer.clear();
+    d_lastTextureBuffer.shrink_to_fit();
 }
 
 //----------------------------------------------------------------------------//
@@ -654,17 +656,17 @@ float FreeTypeFont::getKerning(const FontGlyph* prev, const FontGlyph& curr) con
 
     if (ftPrev)
     {
-        // Do kerning
-        FT_Vector kerning;
-        FT_Get_Kerning(d_fontFace, ftPrev->getGlyphIndex(), ftCurr->getGlyphIndex(), FT_KERNING_DEFAULT, &kerning);
-        kerningX = kerning.x;
+        // Do kerning only when the font actually has a legacy kern table
+        if (FT_HAS_KERNING(d_fontFace))
+        {
+            FT_Vector kerning;
+            FT_Get_Kerning(d_fontFace, ftPrev->getGlyphIndex(), ftCurr->getGlyphIndex(), FT_KERNING_DEFAULT, &kerning);
+            kerningX = kerning.x;
+        }
 
-        // Adjust for side bearing changes due to FreeType auto-hinting
-        kerningX -= ftPrev->getRsbDelta();
+        // Adjust for side bearing changes due to FreeType auto-hinting (pair adjustment only)
+        kerningX += ftCurr->getLsbDelta() - ftPrev->getRsbDelta();
     }
-
-    // Adjust for side bearing changes due to FreeType auto-hinting
-    kerningX += ftCurr->getLsbDelta();
 
     // Return value in pixels
     return kerningX * s_26dot6_toFloat;
@@ -691,10 +693,13 @@ FreeTypeFontGlyph* FreeTypeFont::loadGlyph(uint32_t index)
         return nullptr;
 
     // NB: FontGlyph doesn't own an image (see PixmapFont), so we have to delete an image manually in free()
-    const String name(std::to_string(glyph->getCodePoint()));
     const auto& ft_bitmap = d_fontFace->glyph->bitmap;
-    auto image = rasterise(name, ft_bitmap, d_fontFace->glyph->bitmap_left, d_fontFace->glyph->bitmap_top, ft_bitmap.width, ft_bitmap.rows);
-    glyph->setImage(image);
+    if (ft_bitmap.width > 0 && ft_bitmap.rows > 0)
+    {
+        const String name(std::to_string(glyph->getCodePoint()));
+        auto image = rasterise(name, ft_bitmap, d_fontFace->glyph->bitmap_left, d_fontFace->glyph->bitmap_top, ft_bitmap.width, ft_bitmap.rows);
+        glyph->setImage(image);
+    }
     glyph->setAdvance(d_fontFace->glyph->advance.x * static_cast<float>(s_26dot6_toFloat));
     glyph->setLsbDelta(d_fontFace->glyph->lsb_delta);
     glyph->setRsbDelta(d_fontFace->glyph->rsb_delta);
