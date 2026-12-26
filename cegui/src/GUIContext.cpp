@@ -478,8 +478,12 @@ void GUIContext::updateWindowContainingCursorInternal(Window* windowWithCursor)
         // Inform the previous window that the cursor has left it
         CursorInputEventArgs args(oldWindow, d_cursorPosition);
         oldWindow->onCursorLeaves(args);
-        notifyCursorTransition(root, oldWindow, &Window::onCursorLeavesArea, args);
+        if (oldWindow->getGUIContextPtr() == this)
+            notifyCursorTransition(root, oldWindow, &Window::onCursorLeavesArea, args);
     }
+
+    // Re-read in case an onCursorLeaves handler detached/destroyed windowWithCursor
+    windowWithCursor = d_windowContainingCursor;
 
     // Set the new cursor
     setCursorImage((windowWithCursor && windowWithCursor->getCursor()) ?
@@ -491,7 +495,8 @@ void GUIContext::updateWindowContainingCursorInternal(Window* windowWithCursor)
         // Inform window containing cursor that cursor has entered it
         CursorInputEventArgs args(windowWithCursor, d_cursorPosition);
         windowWithCursor->onCursorEnters(args);
-        notifyCursorTransition(root, windowWithCursor, &Window::onCursorEntersArea, args);
+        if (windowWithCursor->getGUIContextPtr() == this)
+            notifyCursorTransition(root, windowWithCursor, &Window::onCursorEntersArea, args);
     }
 }
 
@@ -1018,7 +1023,15 @@ bool GUIContext::injectMouseButtonDown(MouseButton button)
                 if (setActiveWindow(window, d_moveToFrontOnActivateAllowed && window->isRiseOnCursorActivationEnabled()))
                     ++args.handled;
 
+            // An activation handler destroyed or removed the window
+            if (window->getGUIContextPtr() != this)
+                return true;
+
             window->onMouseButtonDown(args);
+
+            // A mouse-down handler destroyed or removed the window
+            if (window->getGUIContextPtr() != this)
+                return true;
 
             if (args.handled)
             {
@@ -1110,10 +1123,22 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
                     case 3: window->onTripleClick(args); break;
                 }
 
+                if (window->getGUIContextPtr() != this)
+                {
+                    resetClickTracker();
+                    return true;
+                }
+
                 // Then process single clicks. Windows that do not handle multi-clicks are taken a chance to process them as single clicks too.
                 if (!args.handled)
                 {
                     window->onClick(args);
+
+                    if (window->getGUIContextPtr() != this)
+                    {
+                        resetClickTracker();
+                        return true;
+                    }
 
                     // If a multi-click was processed as single, reset tracker to generate subsequent multi-clicks accordingly
                     if (d_clickTracker.clickCount > 1)
