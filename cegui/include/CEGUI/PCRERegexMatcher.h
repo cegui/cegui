@@ -47,6 +47,9 @@ class CEGUIEXPORT PCRERegexMatcher : public RegexMatcher
 {
 public:
 
+    PCRERegexMatcher() = default;
+    PCRERegexMatcher(const PCRERegexMatcher&) = delete;
+    PCRERegexMatcher& operator=(const PCRERegexMatcher&) = delete;
     ~PCRERegexMatcher();
 
     void setRegexString(const String& regex) override;

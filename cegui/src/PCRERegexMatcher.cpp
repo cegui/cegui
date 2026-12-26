@@ -42,26 +42,34 @@ PCRERegexMatcher::~PCRERegexMatcher()
 //----------------------------------------------------------------------------//
 void PCRERegexMatcher::setRegexString(const String& regex)
 {
-    if (d_regex)
-        pcre_free(d_regex);
-
-    d_string.clear();
     // try to compile this new regex string
     const char* prce_error;
     int pcre_erroff;
+#ifdef PCRE_UCP
+    // pcre_compile() refuses PCRE_UCP if the library was built without Unicode property support
+    int hasUcp = 0;
+    pcre_config(PCRE_CONFIG_UNICODE_PROPERTIES, &hasUcp);
+    const int compileOpts = hasUcp ? (PCRE_UTF8 | PCRE_UCP) : PCRE_UTF8;
+#else
+    const int compileOpts = PCRE_UTF8;
+#endif
 #if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII) || (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
-    d_regex = pcre_compile(regex.c_str(), PCRE_UTF8,
+    pcre* const newRegex = pcre_compile(regex.c_str(), compileOpts,
         &prce_error, &pcre_erroff, 0);
 #elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
-    d_regex = pcre_compile(String::convertUtf32ToUtf8(regex.getString()).c_str(), PCRE_UTF8,
+    pcre* const newRegex = pcre_compile(String::convertUtf32ToUtf8(regex.getString()).c_str(), compileOpts,
         &prce_error, &pcre_erroff, nullptr);
 #endif
 
     // handle failure
-    if (!d_regex)
+    if (!newRegex)
         throw InvalidRequestException(
             "Bad RegEx set: '" + regex + "'.  Additional Information: " +
             prce_error);
+
+    if (d_regex)
+        pcre_free(d_regex);
+    d_regex = newRegex;
 
     // set this last so that upon failure object is in consistent state.
     d_string = regex;
@@ -77,17 +85,29 @@ RegexMatchState PCRERegexMatcher::getMatchStateOfString(const String& str) const
 
     int match[3];
 #if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII) || (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
-    const char* utf8_str = str.c_str();
+    const char* utf8_str = str.data();
+    const int len = static_cast<int>(str.size());
 #elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
     std::string utf8StdStr = String::convertUtf32ToUtf8(str.getString());
-    const char* utf8_str = utf8StdStr.c_str();
+    const char* utf8_str = utf8StdStr.data();
+    const int len = static_cast<int>(utf8StdStr.size());
 #endif
-    const int len = static_cast<int>(std::strlen(utf8_str));
 
 #ifdef PCRE_PARTIAL_SOFT
-    // we are using a new version of pcre
-    const std::int32_t result = pcre_exec(d_regex, nullptr, utf8_str, len, 0,
-                                 PCRE_PARTIAL_SOFT | PCRE_ANCHORED, match, 3);
+    // Try full/soft partial match first. If an anchored prefix matched only part of the
+    // string, re-check with PCRE_PARTIAL_HARD so optional suffixes like "123." remain partial.
+    std::int32_t result = pcre_exec(d_regex, nullptr, utf8_str, len, 0,
+                                    PCRE_PARTIAL_SOFT | PCRE_ANCHORED, match, 3);
+    if (result >= 0 && (match[1] - match[0]) != len)
+    {
+#ifdef PCRE_PARTIAL_HARD
+        const std::int32_t hardResult = pcre_exec(d_regex, nullptr, utf8_str, len, 0,
+                                                  PCRE_PARTIAL_HARD | PCRE_ANCHORED, match, 3);
+        if (hardResult == PCRE_ERROR_PARTIAL)
+            return RegexMatchState::Partial;
+#endif
+        return RegexMatchState::Invalid;
+    }
 #else
     // PCRE_PARTIAL is a backwards compatible synonym for PCRE_PARTIAL_SOFT
     // using it is a requirement if we want to support pcre < 8.0
@@ -107,8 +127,9 @@ RegexMatchState PCRERegexMatcher::getMatchStateOfString(const String& str) const
     if (result >= 0)
         return (match[1] - match[0] == len) ? RegexMatchState::Valid : RegexMatchState::Invalid;
 
-    // no match found or if test string or regex is 0
-    if (result == PCRE_ERROR_NOMATCH || result == PCRE_ERROR_NULL)
+    // no match found, invalid UTF-8, or null input
+    if (result == PCRE_ERROR_NOMATCH || result == PCRE_ERROR_NULL ||
+        result == PCRE_ERROR_BADUTF8 || result == PCRE_ERROR_BADUTF8_OFFSET)
         return RegexMatchState::Invalid;
 
     // anything else is an error
