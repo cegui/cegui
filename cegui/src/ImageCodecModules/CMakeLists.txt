@@ -29,3 +29,7 @@ endif()
 if (CEGUI_BUILD_IMAGECODEC_SDL2)
     add_subdirectory(SDL2)
 endif()
+
+if (CEGUI_BUILD_IMAGECODEC_SDL3)
+    add_subdirectory(SDL3)
+endif()
