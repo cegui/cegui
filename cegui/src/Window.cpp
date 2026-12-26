@@ -619,7 +619,7 @@ void Window::setEnabled(bool enabled)
         // upon all ancestor windows being enabled) we do this so that
         // events we fire give an accurate indication of the state of a
         // window.
-        if (!d_parent || !getParent()->isDisabled())
+        if (!d_parent || !getParent()->isEffectiveDisabled())
             onEnabled(args);
     }
     else
