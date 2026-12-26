@@ -639,12 +639,35 @@ Scrollbar* ItemView::getHorzScrollbar() const
 //----------------------------------------------------------------------------//
 void ItemView::updateScrollbars()
 {
-    Rectf render_area = getViewRenderer()->getViewRenderArea();
+    Scrollbar* const vertScrollbar = getVertScrollbar();
+    Scrollbar* const horzScrollbar = getHorzScrollbar();
+    const ItemViewWindowRenderer* const renderer = getViewRenderer();
 
-    updateScrollbar(getVertScrollbar(), render_area.getHeight(),
-        d_renderedTotalHeight, d_vertScrollbarDisplayMode);
-    updateScrollbar(getHorzScrollbar(), render_area.getWidth(),
-        d_renderedMaxWidth, d_horzScrollbarDisplayMode);
+    // A visible scrollbar takes up space, which can make the other one necessary.
+    // Start without them, so that the result doesn't depend on what is visible at the moment.
+    bool showVert = d_vertScrollbarDisplayMode == ScrollbarDisplayMode::Shown;
+    bool showHorz = d_horzScrollbarDisplayMode == ScrollbarDisplayMode::Shown;
+    Rectf area = renderer->getViewRenderArea(showHorz, showVert);
+    for (int i = 0; i < 2; ++i)
+    {
+        if (d_vertScrollbarDisplayMode == ScrollbarDisplayMode::WhenNeeded && d_renderedTotalHeight > area.getHeight())
+            showVert = true;
+        area = renderer->getViewRenderArea(showHorz, showVert);
+        if (d_horzScrollbarDisplayMode == ScrollbarDisplayMode::WhenNeeded && d_renderedMaxWidth > area.getWidth())
+            showHorz = true;
+        area = renderer->getViewRenderArea(showHorz, showVert);
+    }
+
+    const bool isChanged = vertScrollbar->isVisible() != showVert || horzScrollbar->isVisible() != showHorz;
+
+    updateScrollbar(vertScrollbar, area.getHeight(), d_renderedTotalHeight,
+        showVert ? ScrollbarDisplayMode::Shown : ScrollbarDisplayMode::Hidden);
+    updateScrollbar(horzScrollbar, area.getWidth(), d_renderedMaxWidth,
+        showHorz ? ScrollbarDisplayMode::Shown : ScrollbarDisplayMode::Hidden);
+
+    // The length of a scrollbar may depend on the visibility of the other one
+    if (isChanged)
+        performChildLayout(false, false);
 }
 
 //----------------------------------------------------------------------------//

@@ -157,7 +157,18 @@ void ListView::prepareForRender()
         }
     }
 
+    const bool wasVertScrollbarVisible = getVertScrollbar()->isVisible();
     updateScrollbars();
+
+    // The vertical scrollbar reduces the width that is available for the texts
+    if (wasVertScrollbarVisible != getVertScrollbar()->isVisible())
+    {
+        d_renderedMaxWidth = d_renderedTotalHeight = 0;
+        for (auto& item : d_items)
+            updateItem(item, item.d_index, d_renderedMaxWidth, d_renderedTotalHeight);
+        updateScrollbars();
+    }
+
     setIsDirty(false);
     resortListView();
     d_needsFullRender = false;

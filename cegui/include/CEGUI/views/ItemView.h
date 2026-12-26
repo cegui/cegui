@@ -60,6 +60,9 @@ public:
     */
     virtual Rectf getViewRenderArea(void) const = 0;
 
+    //! Returns the render area as it would be with the given scrollbars visible
+    virtual Rectf getViewRenderArea(bool /*hscroll*/, bool /*vscroll*/) const { return getViewRenderArea(); }
+
     /*!
     \brief
         Resize the view such that its content can be displayed without needing

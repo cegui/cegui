@@ -171,6 +171,12 @@ Rectf FalagardTreeView::getViewRenderArea(void) const
 }
 
 //----------------------------------------------------------------------------//
+Rectf FalagardTreeView::getViewRenderArea(bool hscroll, bool vscroll) const
+{
+    return ItemViewRenderer::getViewRenderArea(getView(), hscroll, vscroll);
+}
+
+//----------------------------------------------------------------------------//
 float FalagardTreeView::getSubtreeExpanderXIndent(int depth) const
 {
     return depth * (

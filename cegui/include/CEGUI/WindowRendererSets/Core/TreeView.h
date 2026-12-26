@@ -91,6 +91,7 @@ public:
     Sizef getSubtreeExpanderSize(void) const override;
     float getSubtreeExpanderXIndent(int depth) const override;
     Rectf getViewRenderArea(void) const override;
+    Rectf getViewRenderArea(bool hscroll, bool vscroll) const override;
     inline TreeView* getView() const override;
     void resizeViewToContent(bool fit_width, bool fit_height) const override;
 

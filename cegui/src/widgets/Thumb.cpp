@@ -28,6 +28,7 @@
  ***************************************************************************/
 #include "CEGUI/widgets/Thumb.h"
 #include "CEGUI/CoordConverter.h"
+#include <utility>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -78,9 +79,7 @@ void Thumb::setVertRange(float min, float max)
 	// ensure min <= max, swap if not.
 	if (min > max)
 	{
-		float tmp = min;
-		max = min;
-		min = tmp;
+		std::swap(min, max);
 	}
 
 	d_vertMax = max;
@@ -112,29 +111,25 @@ void Thumb::setVertRange(const glm::vec2& range)
 *************************************************************************/
 void Thumb::setHorzRange(float min, float max)
 {
-    Sizef parentSize(getParentPixelSize());
-
 	// ensure min <= max, swap if not.
 	if (min > max)
 	{
-		float tmp = min;
-		max = min;
-		min = tmp;
+		std::swap(min, max);
 	}
 
 	d_horzMax = max;
 	d_horzMin = min;
 
 	// validate current position.
-	const float cp = CoordConverter::asAbsolute(getXPosition(), parentSize.d_width);
+	const float cp = CoordConverter::asRelative(getXPosition(), getParentPixelSize().d_width);
 
 	if (cp < min)
 	{
-		setXPosition(cegui_absdim(min));
+		setXPosition(cegui_reldim(min));
 	}
 	else if (cp > max)
 	{
-		setXPosition(cegui_absdim(max));
+		setXPosition(cegui_reldim(max));
 	}
 
 }
@@ -194,8 +189,9 @@ void Thumb::onCursorMove(CursorMoveEventArgs& e)
 
         // calculate amount of movement
 		auto delta = e.d_localPos - d_dragPoint;
-        delta.x /= parentSize.d_width;
-        delta.y /= parentSize.d_height;
+        // A scrollbar can shrink to nothing while dragging. A NaN position would stay forever.
+        delta.x = (parentSize.d_width > 0.f) ? delta.x / parentSize.d_width : 0.f;
+        delta.y = (parentSize.d_height > 0.f) ? delta.y / parentSize.d_height : 0.f;
 
 		// Calculate new (pixel) position for thumb
 		UVector2 newPos(getPosition());

@@ -32,6 +32,7 @@
 #include "CEGUI/widgets/Thumb.h"
 #include "CEGUI/widgets/PushButton.h"
 #include "CEGUI/TplWindowRendererProperty.h"
+#include <algorithm>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -78,7 +79,7 @@ namespace CEGUI
             const float wndSize = w->getPixelSize().d_height;
             if (wndSize != 0.0f && posExtent != 0.0f)
             {
-                const float slideExtent = area.getHeight() - theThumb->getPixelSize().d_height;
+                const float slideExtent = std::max(0.f, area.getHeight() - theThumb->getPixelSize().d_height);
                 theThumb->setVertRange(area.top() / wndSize, (area.top() + slideExtent) / wndSize);
                 theThumb->setPosition(UVector2(
                     cegui_absdim(area.left()),
@@ -95,7 +96,7 @@ namespace CEGUI
             const float wndSize = w->getPixelSize().d_width;
             if (wndSize != 0.0f && posExtent != 0.0f)
             {
-                const float slideExtent = area.getWidth() - theThumb->getPixelSize().d_width;
+                const float slideExtent = std::max(0.f, area.getWidth() - theThumb->getPixelSize().d_width);
                 theThumb->setHorzRange(area.left() / wndSize, (area.left() + slideExtent) / wndSize);
                 theThumb->setPosition(UVector2(
                     cegui_reldim((area.left() + (w->getScrollPosition() * (slideExtent / posExtent))) / wndSize),
@@ -122,12 +123,16 @@ namespace CEGUI
 
         if (d_vertical)
         {
-            float slideExtent = area.getHeight() - theThumb->getPixelSize().d_height;
+            const float slideExtent = area.getHeight() - theThumb->getPixelSize().d_height;
+            if (slideExtent <= 0.f) // no room to move the thumb
+                return w->getScrollPosition();
             return (CoordConverter::asAbsolute(theThumb->getYPosition(), w->getPixelSize().d_height) - area.top()) / (slideExtent / posExtent);
         }
         else
         {
-            float slideExtent = area.getWidth() - theThumb->getPixelSize().d_width;
+            const float slideExtent = area.getWidth() - theThumb->getPixelSize().d_width;
+            if (slideExtent <= 0.f)
+                return w->getScrollPosition();
             return (CoordConverter::asAbsolute(theThumb->getXPosition(), w->getPixelSize().d_width) - area.left()) / (slideExtent / posExtent);
         }
     }
