@@ -94,6 +94,12 @@ void OpenGLRendererBase::init(bool init_glew, bool set_glew_experimental)
         if (set_glew_experimental)
             glewExperimental = GL_TRUE;
         GLenum err = glewInit();
+#if defined(GLEW_ERROR_NO_GLX_DISPLAY)
+        // Contexts created with EGL (e.g. on Wayland) have no GLX display. The OpenGL
+        // functions are already loaded then, only the unused GLX ones are missing.
+        if (err == GLEW_ERROR_NO_GLX_DISPLAY)
+            err = GLEW_OK;
+#endif
         if(err != GLEW_OK)
         {
             std::ostringstream err_string;
