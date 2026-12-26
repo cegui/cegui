@@ -374,8 +374,13 @@ String WindowManager::getLayoutAsString(const Window& window) const
 void WindowManager::saveLayoutToFile(const Window& window,
                                      const String& filename) const
 {
-    std::ofstream stream;
-    stream << filename;
+#if defined(_MSC_VER)
+    std::ofstream stream(System::getStringTranscoder().stringToStdWString(filename).c_str());
+#elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
+    std::ofstream stream(String::convertUtf32ToUtf8(filename.getString()).c_str());
+#else
+    std::ofstream stream(filename.c_str());
+#endif
 
     if (!stream.good())
         throw FileIOException(
