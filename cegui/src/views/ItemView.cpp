@@ -351,7 +351,8 @@ bool ItemView::onChildrenWillBeRemoved(const EventArgs& args)
         ModelIndexSelectionState& state = *itor;
 
         if (state.d_childId >= model_args.d_startId &&
-            state.d_childId <= model_args.d_startId + model_args.d_count)
+            state.d_childId < model_args.d_startId + model_args.d_count &&
+            d_itemModel->areIndicesEqual(state.d_parentIndex, model_args.d_parentIndex))
         {
             if (d_itemModel->areIndicesEqual(d_lastSelectedIndex, state.d_selectedIndex))
                 d_lastSelectedIndex = ModelIndex(nullptr);
@@ -368,8 +369,22 @@ bool ItemView::onChildrenWillBeRemoved(const EventArgs& args)
 }
 
 //----------------------------------------------------------------------------//
-bool ItemView::onChildrenRemoved(const EventArgs&)
+bool ItemView::onChildrenRemoved(const EventArgs& args)
 {
+    // The selected items behind the removed ones have moved
+    if (d_itemModel)
+    {
+        const ModelEventArgs& model_args = static_cast<const ModelEventArgs&>(args);
+        for (auto& state : d_indexSelectionStates)
+        {
+            if (state.d_childId >= model_args.d_startId + model_args.d_count &&
+                d_itemModel->areIndicesEqual(state.d_parentIndex, model_args.d_parentIndex))
+            {
+                state.d_childId -= model_args.d_count;
+                state.d_selectedIndex = d_itemModel->makeIndex(state.d_childId, state.d_parentIndex);
+            }
+        }
+    }
 
     ItemViewEventArgs wargs(this);
     onSelectionChanged(wargs);
@@ -450,7 +465,7 @@ void ItemView::onKeyDown(KeyEventArgs& e)
 {
     Window::onKeyDown(e);
 
-    if (e.d_key != Key::Scan::ArrowDown && e.d_key != Key::Scan::ArrowUp)
+    if (!d_itemModel || (e.d_key != Key::Scan::ArrowDown && e.d_key != Key::Scan::ArrowUp))
         return;
 
     ModelIndex parentIndex = d_itemModel->getRootIndex();
@@ -526,6 +541,7 @@ const ColourRect& ItemView::getTextColourRect() const
 void ItemView::setTextColourRect(const ColourRect& colour_rect)
 {
     d_textColourRect = colour_rect;
+    invalidate();
 }
 
 //----------------------------------------------------------------------------//
@@ -545,6 +561,7 @@ const ColourRect& ItemView::getSelectionColourRect() const
 void ItemView::setSelectionColourRect(const ColourRect& colour_rect)
 {
     d_selectionColourRect = colour_rect;
+    invalidate();
 }
 
 //----------------------------------------------------------------------------//
@@ -575,7 +592,7 @@ void ItemView::setIsDirty(bool value)
 int ItemView::getSelectedIndexPosition(const ModelIndex& index) const
 {
     if (d_itemModel == nullptr)
-        return false;
+        return -1;
 
     for (size_t i = 0; i < d_indexSelectionStates.size(); ++i)
     {
@@ -763,7 +780,7 @@ void ItemView::setMultiSelectEnabled(bool enabled)
     d_isMultiSelectEnabled = enabled;
 
     // deselect others
-    if (!d_isItemTooltipsEnabled && d_indexSelectionStates.size() > 1)
+    if (!d_isMultiSelectEnabled && d_indexSelectionStates.size() > 1)
     {
         setIndexSelectionState(d_indexSelectionStates.front().d_selectedIndex, true);
     }
@@ -790,6 +807,16 @@ void ItemView::onFontChanged(WindowEventArgs& e)
 {
     Window::onFontChanged(e);
     invalidateView(false);
+}
+
+//----------------------------------------------------------------------------//
+bool ItemView::handleFontRenderSizeChange(const Font& font)
+{
+    const bool res = Window::handleFontRenderSizeChange(font);
+
+    // The texts of the items can use other fonts than the view as well
+    invalidateView(false);
+    return res || getEffectiveFont() == &font;
 }
 
 //----------------------------------------------------------------------------//
@@ -848,9 +875,14 @@ bool ItemView::handleSelection(const ModelIndex& index, bool should_select,
     ModelIndex parent_index = d_itemModel->getParentIndex(index);
     size_t end_child_id = d_itemModel->getChildId(index);
     size_t start_child_id = end_child_id;
-    if (is_range && is_cumulative && d_lastSelectedIndex.d_modelData != nullptr)
+    if (is_range && is_cumulative && d_lastSelectedIndex.d_modelData != nullptr &&
+        d_itemModel->isValidIndex(d_lastSelectedIndex) &&
+        d_itemModel->areIndicesEqual(d_itemModel->getParentIndex(d_lastSelectedIndex), parent_index))
     {
+        // the range can go up or down
         start_child_id = d_itemModel->getChildId(d_lastSelectedIndex);
+        if (start_child_id > end_child_id)
+            std::swap(start_child_id, end_child_id);
     }
 
     for (size_t id = start_child_id; id <= end_child_id; ++id)
@@ -912,7 +944,12 @@ void ItemView::onViewContentsChanged(WindowEventArgs& args)
 //----------------------------------------------------------------------------//
 void ItemView::clearSelections()
 {
+    if (d_indexSelectionStates.empty())
+        return;
+
     d_indexSelectionStates.clear();
+    d_lastSelectedIndex = ModelIndex(nullptr);
+    invalidateView(false);
 }
 
 //----------------------------------------------------------------------------//
@@ -930,6 +967,12 @@ float ItemView::getRenderedTotalHeight() const
 //----------------------------------------------------------------------------//
 void ItemView::ensureIndexIsVisible(const ModelIndex& index)
 {
+    if (!d_itemModel || !d_itemModel->isValidIndex(index))
+        return;
+
+    // The items and scrollbars may not be up to date, e.g. after the model changed
+    prepareForRender();
+
     Scrollbar* vert_scroll = getVertScrollbar();
     Scrollbar* horz_scroll = getHorzScrollbar();
     Rectf render_area = getViewRenderer()->getViewRenderArea();
@@ -958,17 +1001,18 @@ void ItemView::ensureIndexIsVisible(const ModelIndex& index)
         vert_scroll->setScrollPosition(currPos + bottom - view_height);
     }
 
+    currPos = horz_scroll->getScrollPosition();
     const float left = rect.left() - currPos;
     const float right = left + rect.getWidth();
 
     // if left is left of the view area, or if item too big
-    if ((left < render_area.d_min.x) || ((right - left) > view_width))
+    if ((left < 0.0f) || ((right - left) > view_width))
     {
         // scroll item to left
         horz_scroll->setScrollPosition(currPos + left);
     }
     // if right is right of the view area
-    else if (right >= render_area.d_max.x)
+    else if (right >= view_width)
     {
         // scroll item to right of list
         horz_scroll->setScrollPosition(currPos + right - view_width);
@@ -978,7 +1022,7 @@ void ItemView::ensureIndexIsVisible(const ModelIndex& index)
 //----------------------------------------------------------------------------//
 void ItemView::setAutoResizeHeightEnabled(bool enabled)
 {
-    if (d_isAutoResizeHeightEnabled != enabled)
+    if (d_isAutoResizeHeightEnabled == enabled)
         return;
 
     d_isAutoResizeHeightEnabled = enabled;
@@ -994,7 +1038,7 @@ bool ItemView::isAutoResizeHeightEnabled() const
 //----------------------------------------------------------------------------//
 void ItemView::setAutoResizeWidthEnabled(bool enabled)
 {
-    if (d_isAutoResizeWidthEnabled != enabled)
+    if (d_isAutoResizeWidthEnabled == enabled)
         return;
 
     d_isAutoResizeWidthEnabled = enabled;

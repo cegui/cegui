@@ -110,6 +110,7 @@ void ListView::setHorizontalFormatting(HorizontalTextFormatting h_fmt)
         setWordWrapEnabled(true);
 
     d_needsFullRender = true;
+    invalidateView(false);
 }
 
 //----------------------------------------------------------------------------//
@@ -120,6 +121,7 @@ void ListView::setWordWrapEnabled(bool wrap)
 
     d_wordWrap = wrap;
     d_needsFullRender = true;
+    invalidateView(false);
 }
 
 //----------------------------------------------------------------------------//
@@ -129,9 +131,14 @@ void ListView::prepareForRender()
     if (d_itemModel == nullptr || !isDirty())
         return;
 
+    // Changes of the model may have been missed, e.g. because of an exception in a handler
+    if (d_items.size() != d_itemModel->getChildCount(d_itemModel->getRootIndex()))
+        d_needsFullRender = true;
+
+    d_renderedMaxWidth = 0; // all items are measured again below
     if (d_needsFullRender)
     {
-        d_renderedMaxWidth = d_renderedTotalHeight = 0;
+        d_renderedTotalHeight = 0;
         d_items.clear();
     }
 
@@ -254,11 +261,16 @@ void ListView::updateItem(ListViewItemRenderingState &item, ModelIndex index, fl
 //----------------------------------------------------------------------------//
 bool ListView::onChildrenAdded(const EventArgs& args)
 {
-    ItemView::onChildrenAdded(args);
     const ModelEventArgs& margs = static_cast<const ModelEventArgs&>(args);
 
     if (!d_itemModel->areIndicesEqual(margs.d_parentIndex, d_itemModel->getRootIndex()))
-        return true;
+        return ItemView::onChildrenAdded(args);
+
+    if (d_items.size() != d_itemModel->getChildCount(margs.d_parentIndex) - margs.d_count)
+    {
+        d_needsFullRender = true;
+        return ItemView::onChildrenAdded(args);
+    }
 
     std::vector<ListViewItemRenderingState> items;
     for (size_t i = 0; i < margs.d_count; ++i)
@@ -276,18 +288,24 @@ bool ListView::onChildrenAdded(const EventArgs& args)
 
     //TODO: insert in the right place directly!
     resortListView();
-    invalidateView(false);
-    return true;
+
+    return ItemView::onChildrenAdded(args);
 }
 
 //----------------------------------------------------------------------------//
 bool ListView::onChildrenRemoved(const EventArgs& args)
 {
-    ItemView::onChildrenRemoved(args);
     const ModelEventArgs& margs = static_cast<const ModelEventArgs&>(args);
 
     if (!d_itemModel->areIndicesEqual(margs.d_parentIndex, d_itemModel->getRootIndex()))
-        return true;
+        return ItemView::onChildrenRemoved(args);
+
+    if (d_items.size() != d_itemModel->getChildCount(margs.d_parentIndex) + margs.d_count)
+    {
+        d_needsFullRender = true;
+        invalidateView(false);
+        return ItemView::onChildrenRemoved(args);
+    }
 
     auto begin = d_items.begin() + margs.d_startId;
     auto end = begin + margs.d_count;
@@ -296,14 +314,22 @@ bool ListView::onChildrenRemoved(const EventArgs& args)
 
     d_items.erase(begin, end);
 
+    // The remaining items have other indices now.
+    for (size_t i = margs.d_startId; i < d_items.size(); ++i)
+        d_items[i].d_index = d_itemModel->makeIndex(i, margs.d_parentIndex);
+
     resortListView();
     invalidateView(false);
-    return true;
+
+    // Fires events, so the items must be up to date before
+    return ItemView::onChildrenRemoved(args);
 }
 
 //----------------------------------------------------------------------------//
 Rectf ListView::getIndexRect(const ModelIndex& index)
 {
+    prepareForRender();
+
     int child_id = d_itemModel->getChildId(index);
     if (child_id == -1)
     {
@@ -311,12 +337,14 @@ Rectf ListView::getIndexRect(const ModelIndex& index)
     }
 
     glm::vec2 pos(0, 0);
-
-    for (size_t i = 0; i < static_cast<size_t>(child_id); ++i)
+    const ListViewItemRenderingState* const item = &d_items.at(static_cast<size_t>(child_id));
+    for (const auto* sortedItem : d_sortedItems)
     {
-        pos.y += d_items.at(i).d_size.d_height;
+        if (sortedItem == item)
+            break;
+        pos.y += sortedItem->d_size.d_height;
     }
 
-    return Rectf(pos, d_items.at(static_cast<size_t>(child_id)).d_size);
+    return Rectf(pos, item->d_size);
 }
 }
