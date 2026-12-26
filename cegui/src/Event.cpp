@@ -106,15 +106,16 @@ void Event::operator()(EventArgs& args)
 //----------------------------------------------------------------------------//
 void Event::unsubscribe(const BoundSlot& slot)
 {
-    // Try to find the slot in our collection
-    auto it = std::find_if(d_slots.begin(), d_slots.end(), [&slot](const std::pair<const Group, Connection>& groupAndSlot)
+    // Try to find the slot in our collection using its group bucket
+    const auto range = d_slots.equal_range(slot.d_group);
+    auto it = std::find_if(range.first, range.second, [&slot](const std::pair<const Group, Connection>& groupAndSlot)
     {
-        return (*groupAndSlot.second) == slot;
+        return groupAndSlot.second && (*groupAndSlot.second) == slot;
     });
 
     // Erase our reference to the slot, if we had one.
     // Delay erasing if we are in the middle of the invocation loop.
-    if (it != d_slots.end())
+    if (it != range.second)
     {
         if (d_isBeingInvoked)
             it->second = nullptr;
