@@ -412,6 +412,7 @@ protected:
 
     virtual void onSized(ElementEventArgs& e) override;
     virtual void onFontChanged(WindowEventArgs& e) override;
+    bool handleFontRenderSizeChange(const Font& font) override;
     virtual void onTargetSurfaceChanged(RenderingSurface* newSurface) override;
 
     Event::Connection d_eventChildrenWillBeAddedConnection;
