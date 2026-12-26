@@ -753,9 +753,29 @@ public:
 
     /*!
     \brief
-        Return, in pixels, the height of the highest item in the given row.
+        Return the height of the highest item (in pixels) in the given row.
     */
     float   getHighestRowItemHeight(unsigned int row_idx) const;
+
+    /*!
+    \brief
+        Return the height of all rows (in pixels) above the given row. The row count is valid as well.
+
+        The row heights are kept until the items change, see handleUpdatedItemData().
+    */
+    float   getRowTop(unsigned int row_idx) const;
+
+    /*!
+    \brief
+        Return the index of the row at the given distance from the top of the first row (the row count if there is none).
+    */
+    unsigned int getRowAtHeight(float height) const;
+
+    /*!
+    \brief
+        Return the first row that is visible at the scroll position.
+    */
+    unsigned int getFirstVisibleRow() const;
 
     /*!
     \brief
@@ -1681,6 +1701,7 @@ protected:
 		RowItems	d_items;
 		unsigned int		d_sortColumn;
 		unsigned int		d_rowID;
+		mutable float		d_height = -1.f;	//!< height of the highest item, negative if it has to be measured
 
 		// operators
 		ListboxItem* const& operator[](unsigned int idx) const	{return d_items[idx];}
@@ -1723,6 +1744,16 @@ protected:
 
     //! whether header size will be considered when auto-sizing columns.
     bool d_autoSizeColumnUsesHeader;
+
+    //! forgets the heights of all rows
+    void invalidateRowHeights() const;
+    void updateRowTops() const;
+
+    //! distance of each row from the first one
+    mutable std::vector<double> d_rowTops;
+    mutable bool d_rowTopsValid = false;
+    //! the font the row heights were measured with
+    mutable const Font* d_rowHeightsFont = nullptr;
 
     friend class MultiColumnListWindowRenderer;
 
