@@ -72,6 +72,7 @@ public:
         UndoActionType  d_type;     //!< Undo type
         size_t          d_startIdx; //!< Starting index for this line.
         String          d_text;
+        bool            d_joinsPrevious = false; //!< Undone and redone together with the action before it.
     };
 
     typedef std::deque<UndoAction>   UndoList;   //!< Type for collection of UndoActions.
@@ -99,6 +100,13 @@ public:
         Add a single record to undo history
     */
     void addUndoHistory(UndoAction &action);
+
+    /*!
+    \brief
+        Add the insertion or removal of a single letter. Letters of the same word
+        that follow each other become one undo step.
+    */
+    void addUndoHistoryLetter(UndoAction &action);
 
     /*!
     \brief
@@ -140,12 +148,27 @@ public:
     */
     UndoAction getLastAction();
 
+    /*!
+    \brief
+        Set the text of the attached window without clearing the undo history.
+
+    \return
+        - false if an event handler replaced the text. The history doesn't
+          match the text then and is cleared.
+    */
+    bool applyText(const String& text);
+
+    //! True while applyText is running, i.e. the change is a recorded edit.
+    bool isApplyingText() const { return d_applyingText; }
+
 private:
     UndoList    d_undoList;         //!< Holds the undo history
     size_t      d_undoLimit;        //!< Maximum numer of undo entries
     int         d_undoPosition;     //!< Position in undo list
+    bool        d_canMerge = false; //!< The next letter can continue the last action
     Window*     d_attachedWindow;   //!< Pointer to window that we will handle
     bool        d_lastUndo;         //!< True if last function called was undo
+    bool        d_applyingText = false; //!< True while a recorded edit changes the text
 };
 
 

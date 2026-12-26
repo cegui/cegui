@@ -40,6 +40,7 @@
 #elif defined(CEGUI_REGEX_MATCHER_STD)
 #   include "CEGUI/StdRegexMatcher.h"
 #endif
+#include <algorithm>
 #include <string.h>
 
 namespace CEGUI
@@ -56,6 +57,16 @@ const String EditboxBase::EventTextSelectionChanged("TextSelectionChanged");
 const String EditboxBase::EventEditboxFull("EditboxFull");
 const String EditboxBase::EventValidationStringChanged("ValidationStringChanged");
 const String EditboxBase::EventTextValidityChanged("TextValidityChanged");
+
+//----------------------------------------------------------------------------//
+static bool isSingleLetter(const String& text)
+{
+#if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
+    return !text.empty() && String::getCodePointSize(text[0]) == text.size();
+#else
+    return text.size() == 1;
+#endif
+}
 
 //----------------------------------------------------------------------------//
 static RegexMatcher* createRegexMatcher()
@@ -434,11 +445,20 @@ bool EditboxBase::insertString(String&& strToInsert)
     undoInsert.d_startIdx = insertPos;
     undoInsert.d_text = std::move(strToInsert);
 
-    setText(tmp);
-
-    d_undoHandler->addUndoHistory(undoInsert);
-    if (selLength)
-        d_undoHandler->addUndoHistory(undoDeleteSelection);
+    // Record in the order of execution, undo replays it backwards
+    if (d_undoHandler->applyText(tmp))
+    {
+        if (selLength)
+        {
+            // Both are one step
+            d_undoHandler->addUndoHistory(undoDeleteSelection);
+            undoInsert.d_joinsPrevious = true;
+        }
+        if (isSingleLetter(undoInsert.d_text))
+            d_undoHandler->addUndoHistoryLetter(undoInsert);
+        else
+            d_undoHandler->addUndoHistory(undoInsert);
+    }
 
     clearSelection();
     setCaretIndex(insertPos + undoInsert.d_text.size());
@@ -456,6 +476,8 @@ void EditboxBase::deleteRange(size_t start, size_t length)
     const auto& text = getText();
     if (start >= text.size())
         return;
+
+    length = std::min(length, text.size() - start);
 
     UndoHandler::UndoAction undoDelete;
     undoDelete.d_type = UndoHandler::UndoActionType::Delete;
@@ -478,9 +500,13 @@ void EditboxBase::deleteRange(size_t start, size_t length)
     clearSelection();
     ensureCaretIsVisible();
 
-    setText(tmp);
-
-    d_undoHandler->addUndoHistory(undoDelete);
+    if (d_undoHandler->applyText(tmp))
+    {
+        if (isSingleLetter(undoDelete.d_text))
+            d_undoHandler->addUndoHistoryLetter(undoDelete);
+        else
+            d_undoHandler->addUndoHistory(undoDelete);
+    }
 }
 
 //----------------------------------------------------------------------------//
@@ -797,6 +823,9 @@ void EditboxBase::onFontChanged(WindowEventArgs& e)
 //----------------------------------------------------------------------------//
 void EditboxBase::onTextChanged(WindowEventArgs& e)
 {
+    if (!d_undoHandler->isApplyingText())
+        d_undoHandler->clearUndoHistory();
+
     Window::onTextChanged(e);
 
     clearSelection();
