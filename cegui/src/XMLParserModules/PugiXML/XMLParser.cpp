@@ -43,24 +43,22 @@ PugiXMLParser::PugiXMLParser()
 }
 
 //----------------------------------------------------------------------------//
-static void processNode(XMLHandler& handler, pugi::xml_node node)
+static void processNode(XMLHandler& handler, pugi::xml_node node, XMLAttributes& attrs)
 {
     const String nodeName = node.name();
 
-    {
-        XMLAttributes attrs;
-        for (auto attr : node.attributes())
-            attrs.add(attr.name(), attr.value());
+    attrs.clear();
+    for (auto attr : node.attributes())
+        attrs.add(attr.name(), attr.value());
 
-        handler.elementStart(nodeName, attrs);
-    }
+    handler.elementStart(nodeName, attrs);
 
     for (auto childNode : node.children())
     {
         switch (childNode.type())
         {
             case pugi::xml_node_type::node_element:
-                processNode(handler, childNode);
+                processNode(handler, childNode, attrs);
                 break;
             case pugi::xml_node_type::node_pcdata:
                 if (*childNode.value())
@@ -85,7 +83,10 @@ void PugiXMLParser::parseXML(XMLHandler& handler,
             "parsing the XML document: " + String(result.description()));
 
     if (doc.document_element())
-        processNode(handler, doc.document_element());
+    {
+        XMLAttributes attrs;
+        processNode(handler, doc.document_element(), attrs);
+    }
 }
 
 //----------------------------------------------------------------------------//
