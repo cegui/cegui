@@ -47,7 +47,7 @@ ListWidget::~ListWidget()
 void ListWidget::initialiseComponents()
 {
     ListView::initialiseComponents();
-    setModel(&d_itemModel);
+    setModel(&d_standardItemModel);
 }
 
 //----------------------------------------------------------------------------//
@@ -60,7 +60,7 @@ void ListWidget::setIndexSelectionState(size_t item_index, bool state)
     }
 
     ListView::setIndexSelectionState(
-        d_itemModel.makeIndex(item_index, d_itemModel.getRootIndex()), state);
+        d_standardItemModel.makeIndex(item_index, d_standardItemModel.getRootIndex()), state);
 }
 
 //----------------------------------------------------------------------------//
@@ -71,7 +71,7 @@ void ListWidget::setIndexSelectionState(StandardItem* item, bool /*state*/)
         throw InvalidRequestException("the item passed was null.");
     }
 
-    ListView::setSelectedIndex(d_itemModel.getIndexForItem(item));
+    ListView::setSelectedIndex(d_standardItemModel.getIndexForItem(item));
 }
 //----------------------------------------------------------------------------//
 StandardItem* ListWidget::getFirstSelectedItem()
@@ -85,7 +85,7 @@ StandardItem* ListWidget::getNextSelectedItem(const StandardItem* start_item)
     if (d_indexSelectionStates.empty())
         return nullptr;
 
-    int child_id = d_itemModel.getChildId(start_item);
+    int child_id = d_standardItemModel.getChildId(start_item);
     if (start_item != nullptr && child_id == -1)
         return nullptr;
 
@@ -104,39 +104,39 @@ StandardItem* ListWidget::getNextSelectedItem(const StandardItem* start_item)
 }
 
 //----------------------------------------------------------------------------//
-StandardItemModel* ListWidget::getModel()
+StandardItemModel* ListWidget::getModel() const
 {
-    return static_cast<StandardItemModel*>(&d_itemModel);
+    return const_cast<StandardItemModel*>(&d_standardItemModel);
 }
 
 //----------------------------------------------------------------------------//
 void ListWidget::addItem(const String& text)
 {
-    d_itemModel.addItem(text);
+    d_standardItemModel.addItem(text);
 }
 
 //----------------------------------------------------------------------------//
 void ListWidget::addItem(StandardItem* item)
 {
-    d_itemModel.addItem(item);
+    d_standardItemModel.addItem(item);
 }
 
 //----------------------------------------------------------------------------//
 void ListWidget::insertItem(StandardItem* item, const StandardItem* position)
 {
-    d_itemModel.insertItem(item, position);
+    d_standardItemModel.insertItem(item, position);
 }
 
 //----------------------------------------------------------------------------//
 void ListWidget::removeItem(const StandardItem* item)
 {
-    d_itemModel.removeItem(item);
+    d_standardItemModel.removeItem(item);
 }
 
 //----------------------------------------------------------------------------//
 size_t ListWidget::getItemCount() const
 {
-    return d_itemModel.getChildCount(d_itemModel.getRootIndex());
+    return d_standardItemModel.getChildCount(d_standardItemModel.getRootIndex());
 }
 
 //----------------------------------------------------------------------------//
@@ -148,14 +148,14 @@ size_t ListWidget::getSelectedItemsCount() const
 //----------------------------------------------------------------------------//
 StandardItem* ListWidget::getItemAtIndex(size_t index)
 {
-    return d_itemModel.getItemForIndex(
-        d_itemModel.makeIndex(index, d_itemModel.getRootIndex()));
+    return d_standardItemModel.getItemForIndex(
+        d_standardItemModel.makeIndex(index, d_standardItemModel.getRootIndex()));
 }
 
 //----------------------------------------------------------------------------//
 StandardItem* ListWidget::findItemWithText(const String& text, const StandardItem* start_item)
 {
-    int child_id = d_itemModel.getChildId(start_item);
+    int child_id = d_standardItemModel.getChildId(start_item);
     if (start_item != nullptr && child_id == -1)
         return nullptr;
 
@@ -179,7 +179,7 @@ StandardItem* ListWidget::findItemWithText(const String& text, const StandardIte
 //----------------------------------------------------------------------------//
 void ListWidget::clearList()
 {
-    d_itemModel.clear(true);
+    d_standardItemModel.clear(true);
 
     WindowEventArgs args(this);
     onViewContentsChanged(args);
@@ -189,11 +189,11 @@ void ListWidget::clearList()
 bool ListWidget::isItemInList(const StandardItem* item)
 {
     //TODO: move this logic to the model?
-    size_t child_count = d_itemModel.getChildCount(d_itemModel.getRootIndex());
+    size_t child_count = d_standardItemModel.getChildCount(d_standardItemModel.getRootIndex());
     for (size_t i = 0; i < child_count; ++i)
     {
-        if (item == d_itemModel.getItemForIndex(
-                d_itemModel.makeIndex(i, d_itemModel.getRootIndex())))
+        if (item == d_standardItemModel.getItemForIndex(
+                d_standardItemModel.makeIndex(i, d_standardItemModel.getRootIndex())))
             return true;
     }
 
@@ -206,7 +206,7 @@ bool ListWidget::isItemSelected(const StandardItem* item)
     for (SelectionStatesVector::const_iterator itor = getIndexSelectionStates().begin();
         itor != getIndexSelectionStates().end(); ++itor)
     {
-        if (item == d_itemModel.getItemForIndex(itor->d_selectedIndex))
+        if (item == d_standardItemModel.getItemForIndex(itor->d_selectedIndex))
         {
             return true;
         }
@@ -219,13 +219,13 @@ bool ListWidget::isItemSelected(const StandardItem* item)
 bool ListWidget::isIndexSelected(size_t index)
 {
     //TODO: make a macro/inline function for lists that makes an index - since Root is always the parent
-    return ListView::isIndexSelected(d_itemModel.makeIndex(index, d_itemModel.getRootIndex()));
+    return ListView::isIndexSelected(d_standardItemModel.makeIndex(index, d_standardItemModel.getRootIndex()));
 }
 
 //----------------------------------------------------------------------------//
 void ListWidget::ensureIndexIsVisible(const StandardItem* item)
 {
-    ListView::ensureIndexIsVisible(d_itemModel.getIndexForItem(item));
+    ListView::ensureIndexIsVisible(d_standardItemModel.getIndexForItem(item));
 }
 
 }

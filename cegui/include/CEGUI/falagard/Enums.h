@@ -122,6 +122,8 @@ namespace CEGUI
                 return HorizontalTextFormatting::CentreAligned;
             case HorizontalTextFormatting::WordWrapJustified:
                 return HorizontalTextFormatting::Justified;
+            default:
+                break;
         }
 
         if (wordWrap)

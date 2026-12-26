@@ -49,14 +49,14 @@ public:
     static const String EventNamespace;
 
     TreeWidget(const String& type, const String& name);
-    virtual ~TreeWidget();
+    ~TreeWidget() override;
 
-    virtual StandardItemModel* getModel();
+    StandardItemModel* getModel() const override;
 
     void addItem(StandardItem* item);
 protected:
     void initialiseComponents() override;
-    StandardItemModel d_itemModel;
+    StandardItemModel d_standardItemModel;
 };
 
 }
