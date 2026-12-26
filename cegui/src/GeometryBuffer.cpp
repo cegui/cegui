@@ -308,13 +308,23 @@ void GeometryBuffer::updateRenderTargetData(const RenderTarget* activeRenderTarg
 //----------------------------------------------------------------------------//
 glm::mat4 GeometryBuffer::getModelMatrix() const
 {
-    glm::mat4 modelMatrix = glm::translate(glm::mat4(1.0f), d_translation + d_pivot);
+    static const glm::mat4 identityMat(1.0f);
+    if (d_rotation == glm::quat(1.f, 0.f, 0.f, 0.f) &&
+        d_scale == glm::vec3(1.f, 1.f, 1.f) &&
+        d_customTransform == identityMat)
+    {
+        return (d_translation == glm::vec3(0.f, 0.f, 0.f))
+            ? identityMat
+            : glm::translate(identityMat, d_translation);
+    }
 
-    const glm::mat4 scale_matrix(glm::scale(glm::mat4(1.0f), d_scale));
+    glm::mat4 modelMatrix = glm::translate(identityMat, d_translation + d_pivot);
+
+    const glm::mat4 scale_matrix(glm::scale(identityMat, d_scale));
     modelMatrix *= glm::mat4_cast(d_rotation) * scale_matrix;
 
-    const glm::mat4 translMatrix = glm::translate(glm::mat4(1.0f), -d_pivot);
-    modelMatrix *=  translMatrix * d_customTransform;
+    const glm::mat4 translMatrix = glm::translate(identityMat, -d_pivot);
+    modelMatrix *= translMatrix * d_customTransform;
 
     return modelMatrix;
 }
