@@ -506,6 +506,8 @@ protected:
 
     size_t getPrevTextIndex(size_t idx) const;
     size_t getNextTextIndex(size_t idx) const;
+    //! Position of a word jump from the caret.
+    size_t getWordJumpIndex(bool forward) const;
 
     virtual bool insertString(String&& strToInsert);
     void deleteRange(size_t start, size_t length);
