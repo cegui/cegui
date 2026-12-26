@@ -63,18 +63,35 @@ void RenderedTextParagraph::setupGlyphs(const std::u32string& text,
         if (auto element = elements[glyph.elementIndex].get())
             element->setupGlyph(glyph, codePoint);
 
-        // Always breakable after whitespace and before/after wordbreak characters
+        // Always breakable after whitespace, CJK ideographs, and before/after wordbreak characters
         const bool isBreakable = (TextUtils::UTF32_NON_BREAKABLE_CHARACTERS.find(codePoint) == std::u32string::npos);
         const bool isBreakableWhitespace = (glyph.isWhitespace && isBreakable);
-        if (breakNext)
+        const bool isCjkIdeograph =
+            (codePoint >= 0x3040 && codePoint <= 0x30FF) || // Hiragana & Katakana
+            (codePoint >= 0x3400 && codePoint <= 0x4DBF) || // CJK Unified Ideographs Ext A
+            (codePoint >= 0x4E00 && codePoint <= 0x9FFF) || // CJK Unified Ideographs
+            (codePoint >= 0xAC00 && codePoint <= 0xD7AF) || // Hangul Syllables
+            (codePoint >= 0xF900 && codePoint <= 0xFAFF);   // CJK Compatibility Ideographs
+        const bool isCjkClosingPunct =
+            codePoint == 0x3001 || codePoint == 0x3002 || codePoint == 0xFF0C || codePoint == 0xFF0E ||
+            codePoint == 0xFF01 || codePoint == 0xFF1F || codePoint == 0xFF1A || codePoint == 0xFF1B ||
+            codePoint == 0xFF09 || codePoint == 0x3009 || codePoint == 0x300B || codePoint == 0x300D ||
+            codePoint == 0x300F || codePoint == 0x3011;
+        const bool isCjkOpeningPunct =
+            codePoint == 0xFF08 || codePoint == 0x3008 || codePoint == 0x300A || codePoint == 0x300C ||
+            codePoint == 0x300E || codePoint == 0x3010;
+        const bool elementBreakable = glyph.isBreakable;
+        if (breakNext && !isCjkClosingPunct)
         {
             glyph.isBreakable = true;
-            breakNext = isBreakableWhitespace;
+            breakNext = isBreakableWhitespace || isCjkIdeograph;
         }
         else
         {
-            glyph.isBreakable = isBreakableWhitespace;
-            breakNext = (isBreakable && (TextUtils::UTF32_WORDBREAK_CHARACTERS.find(codePoint) != std::u32string::npos)) || isBreakableWhitespace;
+            glyph.isBreakable = elementBreakable || isBreakableWhitespace || (isCjkIdeograph && !isCjkClosingPunct);
+            breakNext = !isCjkOpeningPunct && (
+                (isBreakable && (TextUtils::UTF32_WORDBREAK_CHARACTERS.find(codePoint) != std::u32string::npos)) ||
+                isBreakableWhitespace || isCjkIdeograph || isCjkClosingPunct);
         }
     }
 }
