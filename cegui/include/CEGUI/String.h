@@ -5436,9 +5436,9 @@ namespace std
 template<>
 struct hash<CEGUI::String>
 {
-    std::size_t operator()(const CEGUI::String& str) const
+    std::size_t operator()(const CEGUI::String& str) const noexcept
     {
-        return std::hash<std::basic_string<CEGUI::String::value_type>>()(str.c_str());
+        return std::hash<std::basic_string<CEGUI::String::value_type>>()(str.getString());
     }
 };
 
