@@ -433,6 +433,17 @@ size_t EditboxBase::getNextTextIndex(size_t idx) const
 }
 
 //----------------------------------------------------------------------------//
+size_t EditboxBase::getWordJumpIndex(bool forward) const
+{
+    // Don't show where the words of a masked text are
+    if (d_textMaskingEnabled)
+        return forward ? getText().size() : 0;
+
+    return forward ? TextUtils::getNextWordStartIndex(getText(), d_caretPos) :
+        TextUtils::getWordStartIndex(getText(), d_caretPos);
+}
+
+//----------------------------------------------------------------------------//
 bool EditboxBase::insertString(String&& strToInsert)
 {
     if (isReadOnly() || strToInsert.empty())
@@ -768,13 +779,13 @@ void EditboxBase::processKeyDownEvent(KeyEventArgs& e)
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectNextCharacter, e))
         handleCaretMovement(getNextTextIndex(d_caretPos), true);
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToPreviousWord, e))
-        handleCaretMovement(TextUtils::getWordStartIndex(getText(), d_caretPos), false);
+        handleCaretMovement(getWordJumpIndex(false), false);
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToNextWord, e))
-        handleCaretMovement(TextUtils::getNextWordStartIndex(getText(), d_caretPos), false);
+        handleCaretMovement(getWordJumpIndex(true), false);
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectPreviousWord, e))
-        handleCaretMovement(TextUtils::getWordStartIndex(getText(), d_caretPos), true);
+        handleCaretMovement(getWordJumpIndex(false), true);
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectNextWord, e))
-        handleCaretMovement(TextUtils::getNextWordStartIndex(getText(), d_caretPos), true);
+        handleCaretMovement(getWordJumpIndex(true), true);
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToStartOfDocument, e))
         handleCaretMovement(0, false);
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToEndOfDocument, e))
