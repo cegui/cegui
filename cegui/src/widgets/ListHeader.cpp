@@ -562,6 +562,8 @@ void ListHeader::removeColumn(unsigned int column)
 		// remove from the list of segments
 		d_segments.erase(d_segments.begin() + column);
 
+		const ListHeaderSegment::SortDirection previousSortDir = d_sortDir;
+
 		// have we removed the sort column?
 		if (d_sortSegment == seg)
 		{
@@ -591,6 +593,13 @@ void ListHeader::removeColumn(unsigned int column)
 		// Fire segment removed event.
 		WindowEventArgs args(this);
 		onSegmentRemoved(args);
+
+		// the sorting was lost with its column
+		if (d_sortDir != previousSortDir)
+		{
+			WindowEventArgs sortArgs(this);
+			onSortDirectionChanged(sortArgs);
+		}
 	}
 
 }
