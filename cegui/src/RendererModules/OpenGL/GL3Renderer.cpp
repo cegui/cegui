@@ -450,6 +450,24 @@ void OpenGL3Renderer::uploadBuffers(const std::vector<GeometryBuffer*>& buffers)
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::addGeometry(const std::vector<GeometryBuffer*>& buffers)
 {
+    size_t addSolid = 0;
+    size_t addTextured = 0;
+    for (auto buffer : buffers)
+    {
+        const size_t sz = buffer->getVertexData().size();
+        if (!sz)
+            continue;
+        if (buffer->getVertexAttributeElementCount() == 9)
+            addTextured += sz;
+        else
+            addSolid += sz;
+    }
+
+    if (addSolid)
+        d_vertex_data_solid.reserve(d_vertex_data_solid.size() + addSolid);
+    if (addTextured)
+        d_vertex_data_textured.reserve(d_vertex_data_textured.size() + addTextured);
+
     for (auto buffer : buffers)
     {
         const auto& data = buffer->getVertexData();
@@ -460,8 +478,7 @@ void OpenGL3Renderer::addGeometry(const std::vector<GeometryBuffer*>& buffers)
         auto& destBuffer = (element_count == 9) ? d_vertex_data_textured : d_vertex_data_solid;
 
         static_cast<OpenGL3GeometryBuffer*>(buffer)->d_verticesVBOPosition = destBuffer.size() / element_count;
-        destBuffer.reserve(destBuffer.size() + data.size());
-        std::copy(data.begin(), data.end(), std::back_inserter(destBuffer));
+        destBuffer.insert(destBuffer.end(), data.begin(), data.end());
     }
 }
 
@@ -473,16 +490,18 @@ void OpenGL3Renderer::uploadVertexData(std::vector<float>& vertex_data, GLuint v
         return;
     }
 
+    const GLsizeiptr byteSize = static_cast<GLsizeiptr>(vertex_data.size() * sizeof(float));
     d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, vbo_id);
-    // need a bigger buffer
-    if(vertex_data.size() * sizeof(float) > vbo_max_size)
+    // Orphan previous buffer storage to avoid implicit GPU/CPU pipeline stalls
+    if (static_cast<GLuint>(byteSize) > vbo_max_size)
     {
-        glBufferData(GL_ARRAY_BUFFER, vertex_data.size() * sizeof(float), &vertex_data[0], GL_DYNAMIC_DRAW);
-        vbo_max_size = static_cast<GLuint>(vertex_data.size() * sizeof(float));
+        glBufferData(GL_ARRAY_BUFFER, byteSize, vertex_data.data(), GL_STREAM_DRAW);
+        vbo_max_size = static_cast<GLuint>(byteSize);
     }
     else
     {
-        glBufferSubData(GL_ARRAY_BUFFER, 0, vertex_data.size() * sizeof(float), &vertex_data[0]);
+        glBufferData(GL_ARRAY_BUFFER, vbo_max_size, nullptr, GL_STREAM_DRAW);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, byteSize, vertex_data.data());
     }
 }
 
