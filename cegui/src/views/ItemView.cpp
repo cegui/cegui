@@ -417,7 +417,9 @@ void ItemView::onSelectionChanged(ItemViewEventArgs& args)
 //----------------------------------------------------------------------------//
 bool ItemView::onScrollPositionChanged(const EventArgs&)
 {
-    invalidateView(false);
+    // The position is applied when drawing, the layout of the items doesn't depend on it
+    updateScrollbars();
+    invalidate();
     return true;
 }
 

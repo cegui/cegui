@@ -71,6 +71,10 @@ struct CEGUIEXPORT ListViewItemRenderingState final
     String d_text;
     ListView* d_attachedListView = nullptr;
     bool d_isSelected = false;
+
+    // The font and parser d_renderedText was created with
+    const Font* d_font = nullptr;
+    const TextParser* d_textParser = nullptr;
 };
 
 /*!
@@ -109,6 +113,8 @@ public:
 
 protected:
 
+    bool handleFontRenderSizeChange(const Font& font) override;
+    void onFontChanged(WindowEventArgs& e) override;
     bool onChildrenAdded(const EventArgs& args) override;
     bool onChildrenRemoved(const EventArgs& args) override;
 

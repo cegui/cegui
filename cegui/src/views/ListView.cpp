@@ -242,10 +242,17 @@ void ListView::resortView()
 //----------------------------------------------------------------------------//
 void ListView::updateItem(ListViewItemRenderingState &item, ModelIndex index, float& max_width, float& total_height)
 {
-    item.d_text = d_itemModel->getData(index);
+    String text = d_itemModel->getData(index);
+    TextParser* const parser = getTextParser();
+    Font* const font = getEffectiveFont();
 
-    TextParser* parser = getTextParser();
-    item.d_renderedText.renderText(item.d_text, getTextParser(), getEffectiveFont(), DefaultParagraphDirection::LeftToRight);
+    if (!font || item.d_font != font || item.d_textParser != parser || item.d_text != text)
+    {
+        item.d_text = std::move(text);
+        item.d_font = font;
+        item.d_textParser = parser;
+        item.d_renderedText.renderText(item.d_text, parser, font, DefaultParagraphDirection::LeftToRight);
+    }
 
     Sizef itemsAreaSize = getPixelSize();
     const Scrollbar* const vertScrollbar = getVertScrollbar();
@@ -267,6 +274,20 @@ void ListView::updateItem(ListViewItemRenderingState &item, ModelIndex index, fl
     total_height += item.d_size.d_height;
 
     item.d_isSelected = isIndexSelected(index);
+}
+
+//----------------------------------------------------------------------------//
+void ListView::onFontChanged(WindowEventArgs& e)
+{
+    d_needsFullRender = true;
+    ItemView::onFontChanged(e);
+}
+
+//----------------------------------------------------------------------------//
+bool ListView::handleFontRenderSizeChange(const Font& font)
+{
+    d_needsFullRender = true;
+    return ItemView::handleFontRenderSizeChange(font);
 }
 
 //----------------------------------------------------------------------------//

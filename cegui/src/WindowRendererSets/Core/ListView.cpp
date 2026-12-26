@@ -76,6 +76,15 @@ void FalagardListView::createRenderGeometry(ListView* list_view)
 
         size.d_width = std::max(items_area.getWidth(), size.d_width);
 
+        // Only visible items need geometry
+        if (item_pos.y >= items_area.bottom())
+            break;
+        if (item_pos.y + size.d_height <= items_area.top())
+        {
+            item_pos.y += size.d_height;
+            continue;
+        }
+
         Rectf item_rect;
         item_rect.left(item_pos.x);
         item_rect.top(item_pos.y);
