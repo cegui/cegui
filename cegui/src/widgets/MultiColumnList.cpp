@@ -398,7 +398,7 @@ ListboxItem* MultiColumnList::findColumnItemWithText(const String& text, unsigne
 	for ( ; i < getRowCount(); ++i)
 	{
 		// does this item match?
-		if (d_grid[i][col_idx]->getText() == text)
+		if (d_grid[i][col_idx] && d_grid[i][col_idx]->getText() == text)
 		{
 			return d_grid[i][col_idx];
 		}
@@ -430,7 +430,7 @@ ListboxItem* MultiColumnList::findRowItemWithText(const String& text, unsigned i
 	for ( ; i < getColumnCount(); ++i)
 	{
 		// does this item match?
-		if (d_grid[row_idx][i]->getText() == text)
+		if (d_grid[row_idx][i] && d_grid[row_idx][i]->getText() == text)
 		{
 			return d_grid[row_idx][i];
 		}
@@ -466,12 +466,14 @@ ListboxItem* MultiColumnList::findListItemWithText(const String& text, const Lis
 		for (unsigned int j = startRef.column; j < getColumnCount(); ++j)
 		{
 			// does this item match?
-			if (d_grid[i][j]->getText() == text)
+			if (d_grid[i][j] && d_grid[i][j]->getText() == text)
 			{
 				return d_grid[i][j];
 			}
 
 		}
+
+		startRef.column = 0; // only the first row starts behind the start item
 
 	}
 
@@ -526,6 +528,8 @@ ListboxItem* MultiColumnList::getNextSelected(const ListboxItem* start_item) con
 			}
 
 		}
+
+		startRef.column = 0; // only the first row starts behind the start item
 
 	}
 
@@ -727,9 +731,17 @@ void MultiColumnList::insertColumn(const String& text, unsigned int col_id, cons
 		position = getColumnCount();
 	}
 
+	// Insert a blank entry at the appropriate position in each row. The header fires events, its handlers need matching rows.
+	for (unsigned int i = 0; i < getRowCount(); ++i)
+	{
+        d_grid[i].d_items.insert(
+            d_grid[i].d_items.begin() + position,
+            static_cast<ListboxItem*>(nullptr));
+	}
+    ++d_columnCount;
+
 	// set-up the header for the new column.
 	getListHeader()->insertColumn(text, col_id, width, position);
-    ++d_columnCount;
 
     // Set the font equal to that of our list
     ListHeaderSegment& segment = getHeaderSegmentForColumn(position);
@@ -739,13 +751,7 @@ void MultiColumnList::insertColumn(const String& text, unsigned int col_id, cons
     segment.banPropertyFromXML("Text");
     segment.banPropertyFromXML("Font");
 
-	// Insert a blank entry at the appropriate position in each row.
-	for (unsigned int i = 0; i < getRowCount(); ++i)
-	{
-        d_grid[i].d_items.insert(
-            d_grid[i].d_items.begin() + position,
-            static_cast<ListboxItem*>(nullptr));
-	}
+	updateRowSortColumns();
 
 	// update stored nominated selection column if that has changed.
 	if ((d_nominatedSelectCol >= position) && (getColumnCount() > 1))
@@ -777,12 +783,18 @@ void MultiColumnList::removeColumn(unsigned int col_idx)
 		{
 			d_nominatedSelectCol = 0;
 		}
+		else if (d_nominatedSelectCol > col_idx)
+		{
+			--d_nominatedSelectCol;
+		}
 
 		// remove the column from each row
 		for (unsigned int i = 0; i < getRowCount(); ++i)
 		{
 			// extract the item pointer.
 			ListboxItem* item = d_grid[i][col_idx];
+			if (item == d_lastSelected)
+				d_lastSelected = nullptr;
 
 			// remove the column entry from the row
 			d_grid[i].d_items.erase(d_grid[i].d_items.begin() + col_idx);
@@ -795,9 +807,10 @@ void MultiColumnList::removeColumn(unsigned int col_idx)
 
 		}
 
-		// remove header segment
-		getListHeader()->removeColumn(col_idx);
+		// remove header segment. It fires events, its handlers need the new number of columns.
         --d_columnCount;
+		getListHeader()->removeColumn(col_idx);
+		updateRowSortColumns();
 
 		// signal a change to the list contents
 		WindowEventArgs args(this);
@@ -918,6 +931,9 @@ unsigned int MultiColumnList::insertRow(ListboxItem* item, unsigned int col_id, 
 	}
 	else
 	{
+		// throws before anything is changed. An empty row does not need the column.
+		const unsigned int col_idx = item ? getColumnWithID(col_id) : 0;
+
 		// Build the new row (empty)
 		ListRow row;
 		row.d_sortColumn = getSortColumn();
@@ -933,7 +949,11 @@ unsigned int MultiColumnList::insertRow(ListboxItem* item, unsigned int col_id, 
 		d_grid.insert(d_grid.begin() + row_idx, row);
 
 		// set the initial item in the new row
-		setItem(item, col_id, row_idx);
+		if (item)
+		{
+			item->setOwnerWindow(this);
+			d_grid[row_idx][col_idx] = item;
+		}
 
 		// signal a change to the list contents
 		WindowEventArgs args(this);
@@ -962,6 +982,8 @@ void MultiColumnList::removeRow(unsigned int row_idx)
 		for (unsigned int i = 0; i < getColumnCount(); ++i)
 		{
 			ListboxItem* item = d_grid[row_idx][i];
+			if (item == d_lastSelected)
+				d_lastSelected = nullptr;
 
 			if ((item != nullptr) && item->isAutoDeleted())
 			{
@@ -977,6 +999,10 @@ void MultiColumnList::removeRow(unsigned int row_idx)
 		if (d_nominatedSelectRow == row_idx)
 		{
 			d_nominatedSelectRow = 0;
+		}
+		else if (d_nominatedSelectRow > row_idx)
+		{
+			--d_nominatedSelectRow;
 		}
 
 		// signal a change to the list contents
@@ -1007,6 +1033,8 @@ void MultiColumnList::setItem(ListboxItem* item, const MCLGridRef& position)
 
 	// delete old item as required
 	ListboxItem* oldItem = d_grid[position.row][position.column];
+	if (oldItem == d_lastSelected)
+		d_lastSelected = nullptr;
 
 	if ((oldItem != nullptr) && oldItem->isAutoDeleted())
 	{
@@ -1019,6 +1047,10 @@ void MultiColumnList::setItem(ListboxItem* item, const MCLGridRef& position)
 
 	d_grid[position.row][position.column] = item;
 
+	if (getSortDirection() != ListHeaderSegment::SortDirection::NoSorting && position.column == getSortColumn())
+	{
+		d_sortPending = true;
+	}
 
 	// signal a change to the list contents
 	WindowEventArgs args(this);
@@ -1643,7 +1675,8 @@ bool MultiColumnList::setItemSelectState_impl(const MCLGridRef grid_ref, bool st
 	}
 
 	// only do this if the setting is changing
-	if (d_grid[grid_ref.row][grid_ref.column]->isSelected() != state)
+	ListboxItem* targetItem = d_grid[grid_ref.row][grid_ref.column];
+	if (targetItem && targetItem->isSelected() != state)
 	{
 		// if using nominated selection row and/ or column, check that they match.
 		if ((!d_useNominatedCol || (d_nominatedSelectCol == grid_ref.column)) &&
@@ -1737,9 +1770,9 @@ void MultiColumnList::moveColumn_impl(unsigned int col_idx, unsigned int positio
 	else
 	{
 		// if position is too big, insert at end.
-		if (position > getColumnCount())
+		if (position >= getColumnCount())
 		{
-			position = getColumnCount();
+			position = getColumnCount() - 1;
 		}
 
 		// update select column index value if needed
@@ -1768,6 +1801,8 @@ void MultiColumnList::moveColumn_impl(unsigned int col_idx, unsigned int positio
 			// insert entry at its new position
 			d_grid[i].d_items.insert(d_grid[i].d_items.begin() + position, item);
 		}
+
+		updateRowSortColumns();
 
 	}
 
@@ -2674,18 +2709,47 @@ bool MultiColumnList::ListRow::operator>(const ListRow& rhs) const
 /*************************************************************************
     Cause list content to be (re)sorted
 *************************************************************************/
+void MultiColumnList::updateRowSortColumns()
+{
+    if (!getColumnCount())
+        return;
+
+    const unsigned int col = getSortColumn();
+    for (ListRow& row : d_grid)
+    {
+        row.d_sortColumn = col;
+    }
+}
+
+//----------------------------------------------------------------------------//
+void MultiColumnList::drawSelf(const RenderingContext& ctx, std::uint32_t drawModeMask)
+{
+    if (d_sortPending)
+    {
+        resortList();
+    }
+
+    Window::drawSelf(ctx, drawModeMask);
+}
+
+//----------------------------------------------------------------------------//
 void MultiColumnList::resortList()
 {
-    // re-sort list according to direction
+    d_sortPending = false;
+
+    if (!getColumnCount()) // rows without cells
+        return;
+
+    // re-sort list according to direction, equal rows keep their order
     ListHeaderSegment::SortDirection dir = getSortDirection();
 
     if (dir == ListHeaderSegment::SortDirection::Descending)
     {
-        std::sort(d_grid.begin(), d_grid.end(), pred_descend);
+        std::stable_sort(d_grid.begin(), d_grid.end(), pred_descend);
     }
     else if (dir == ListHeaderSegment::SortDirection::Ascending)
     {
-        std::sort(d_grid.begin(), d_grid.end());
+        std::stable_sort(d_grid.begin(), d_grid.end());
     }
     // else no (or invalid) direction, so do not sort.
 }

@@ -1570,6 +1570,12 @@ protected:
     */
     void resortList();
 
+    //! Takes over the sort column of the header for all rows (its index changes when columns are added or removed).
+    void updateRowSortColumns();
+
+    //! Sorts first if setItem() changed a cell of the sort column.
+    void drawSelf(const RenderingContext& ctx, std::uint32_t drawModeMask) override;
+
 	/*************************************************************************
 		New event handlers for multi column list
 	*************************************************************************/
@@ -1723,6 +1729,8 @@ protected:
 
     //! whether header size will be considered when auto-sizing columns.
     bool d_autoSizeColumnUsesHeader;
+    //! a cell of the sort column was set since the last sort (Rows keep their index until the list is drawn).
+    bool d_sortPending = false;
 
     friend class MultiColumnListWindowRenderer;
 
