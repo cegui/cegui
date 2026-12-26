@@ -586,7 +586,7 @@ void Scheme::unloadFalagardMappings()
                 (iter.getCurrentValue().d_lookName == (*falagard).lookName))
             {
                 // assume this mapping is ours and delete it
-                wfmgr.removeFalagardWindowMapping((*falagard).targetName);
+                wfmgr.removeFalagardWindowMapping((*falagard).windowName);
             }
         }
     }
