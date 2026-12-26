@@ -81,6 +81,7 @@ public:
     void createRenderGeometry() override;
 
     Rectf getViewRenderArea(void) const override;
+    Rectf getViewRenderArea(bool hscroll, bool vscroll) const override;
     void resizeViewToContent(bool fit_width, bool fit_height) const override;
 
 private:

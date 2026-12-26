@@ -1379,6 +1379,17 @@ void MultiColumnList::configureScrollbars(void)
     Scrollbar* horzScrollbar = getHorzScrollbar();
 	float totalHeight	= getTotalRowsHeight();
 	float fullWidth		= getListHeader()->getTotalSegmentsPixelExtent();
+	const bool wasVertVisible = vertScrollbar->isVisible();
+	const bool wasHorzVisible = horzScrollbar->isVisible();
+
+	// A visible scrollbar takes up space, which can make the other one necessary.
+	// Check again without both if the content could fit.
+	if (wasVertVisible && wasHorzVisible && !d_forceVertScroll && !d_forceHorzScroll &&
+		totalHeight <= d_pixelSize.d_height && fullWidth <= d_pixelSize.d_width)
+	{
+		vertScrollbar->hide();
+		horzScrollbar->hide();
+	}
 
 	//
 	// First show or hide the scroll bars as needed (or requested)
@@ -1424,6 +1435,10 @@ void MultiColumnList::configureScrollbars(void)
 		}
 
 	}
+
+	// The length of a scrollbar may depend on the visibility of the other one
+	if (wasVertVisible != vertScrollbar->isVisible() || wasHorzVisible != horzScrollbar->isVisible())
+		performChildLayout(false, false);
 
 	//
 	// Set up scroll bar values

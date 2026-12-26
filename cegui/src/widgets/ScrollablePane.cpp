@@ -288,6 +288,19 @@ void ScrollablePane::configureScrollbars()
     Scrollbar* const vertScrollbar = getVertScrollbar();
     Scrollbar* const horzScrollbar = getHorzScrollbar();
 
+    // A visible scrollbar takes up space, which can make the other one necessary.
+    // Check again without both if the content could fit.
+    if (!d_forceVertScroll && !d_forceHorzScroll && vertScrollbar->isVisible() && horzScrollbar->isVisible())
+    {
+        const Sizef contentSize = getScrolledContainer()->getPixelSize();
+        if (contentSize.d_width <= d_pixelSize.d_width && contentSize.d_height <= d_pixelSize.d_height)
+        {
+            vertScrollbar->hide();
+            horzScrollbar->hide();
+            notifyScreenAreaChanged();
+        }
+    }
+
     // update vertical scrollbar state
     {
         const bool show = d_forceVertScroll ||

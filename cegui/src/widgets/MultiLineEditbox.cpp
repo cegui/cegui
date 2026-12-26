@@ -73,6 +73,20 @@ void MultiLineEditbox::updateFormatting()
 
     Scrollbar* const vertScrollbar = getVertScrollbar();
     Scrollbar* const horzScrollbar = getHorzScrollbar();
+    const bool wasVertVisible = vertScrollbar->isVisible();
+    const bool wasHorzVisible = horzScrollbar->isVisible();
+
+    // A visible scrollbar takes up space, which can make the other one necessary.
+    // Check again without both if the text could fit.
+    if (wasVertVisible && wasHorzVisible && !d_forceVertScroll && !d_forceHorzScroll &&
+        d_renderedText.getExtents().d_width <= d_pixelSize.d_width &&
+        d_renderedText.getExtents().d_height <= d_pixelSize.d_height)
+    {
+        vertScrollbar->hide();
+        horzScrollbar->hide();
+        textArea = wr->getTextRenderArea();
+        d_renderedText.updateFormatting(textArea.getWidth() - caretWidth);
+    }
 
     // Update vertical scrollbar state
     {
@@ -109,6 +123,10 @@ void MultiLineEditbox::updateFormatting()
             d_renderedText.updateFormatting(textArea.getWidth() - caretWidth);
         }
     }
+
+    // The length of a scrollbar may depend on the visibility of the other one
+    if (wasVertVisible != vertScrollbar->isVisible() || wasHorzVisible != horzScrollbar->isVisible())
+        performChildLayout(false, false);
 
     vertScrollbar->setDocumentSize(d_renderedText.getExtents().d_height);
     vertScrollbar->setPageSize(textArea.getHeight());

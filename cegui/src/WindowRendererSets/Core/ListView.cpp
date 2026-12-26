@@ -114,6 +114,12 @@ Rectf FalagardListView::getViewRenderArea(void) const
 }
 
 //----------------------------------------------------------------------------//
+Rectf FalagardListView::getViewRenderArea(bool hscroll, bool vscroll) const
+{
+    return ItemViewRenderer::getViewRenderArea(getView(), hscroll, vscroll);
+}
+
+//----------------------------------------------------------------------------//
 void FalagardListView::resizeViewToContent(bool fit_width, bool fit_height) const
 {
     ItemViewRenderer::resizeViewToContent(getView(), fit_width, fit_height);
