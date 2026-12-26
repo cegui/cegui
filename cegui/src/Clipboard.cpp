@@ -131,17 +131,10 @@ void Clipboard::setText(const String& text)
 {
 #if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
     const std::string utf8String = String::convertUtf32ToUtf8(text.getString());
-    // Get the pointer for the String content
-    const char* characterArray = utf8String.c_str();
+    setData("text/plain", utf8String.data(), utf8String.size());
 #else
-    // Get the pointer for the String content
-    const char* characterArray = text.c_str();
+    setData("text/plain", text.data(), text.size());
 #endif
-    
-    // Get the number of characters until the null-character \0 is encountered
-    const size_t characterCount = std::char_traits<char>::length(characterArray);
-    
-    setData("text/plain", static_cast<const void*>(characterArray), characterCount);
 }
 
 //----------------------------------------------------------------------------//
@@ -155,9 +148,9 @@ String Clipboard::getText()
     // the native clipboard provider!
     getData(mimeType, buffer, size);
 
-    if (mimeType == "text/plain" && size != 0)
+    if (mimeType == "text/plain" && size != 0 && buffer != nullptr)
     {
-        return String(static_cast<const char*>(d_buffer), d_bufferSize);
+        return String(static_cast<const char*>(buffer), size);
     }
 
     // the held mime type differs, it's not plain text so we can't
