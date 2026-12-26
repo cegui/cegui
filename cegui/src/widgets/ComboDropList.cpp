@@ -192,8 +192,10 @@ void ComboDropList::onCaptureLost(WindowEventArgs& e)
     // ensure 'sticky' selection remains.
     if (d_lastItemSelected && isItemSelected(d_lastItemSelected))
     {
+        // clearSelections() triggers onSelectionChanged() which resets d_lastItemSelected while inactive
+        StandardItem* const item = d_lastItemSelected;
         clearSelections();
-        setIndexSelectionState(d_lastItemSelected, true);
+        setIndexSelectionState(item, true);
     }
 }
 
