@@ -28,6 +28,7 @@
 #include "CEGUI/widgets/Thumb.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/Exceptions.h"
+#include "CEGUI/GUIContext.h"
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -48,21 +49,58 @@ const String Scrollbar::IncreaseButtonName("__auto_incbtn__");
 const String Scrollbar::DecreaseButtonName("__auto_decbtn__");
 
 //----------------------------------------------------------------------------//
+// Choose the scrollbar that reacts to the wheel
+static Scrollbar* chooseScrollbar(Scrollbar* vert, Scrollbar* horz, bool horzOnly)
+{
+    const auto isUsable = [](const Scrollbar* bar)
+    {
+        return bar && bar->isEffectiveVisible() && bar->getDocumentSize() > bar->getPageSize();
+    };
+
+    if (!horzOnly && isUsable(vert))
+        return vert;
+
+    return isUsable(horz) ? horz : nullptr;
+}
+
+//----------------------------------------------------------------------------//
+static bool canScroll(const Scrollbar& bar, float delta)
+{
+    const float maxPosition = bar.getDocumentSize() - bar.getPageSize();
+    const float position = bar.getScrollPosition();
+    return (delta > 0.f) ? position < maxPosition - 0.01f : (delta < 0.f && position > 0.01f);
+}
+
+//----------------------------------------------------------------------------//
 bool Scrollbar::standardProcessing(Scrollbar* vert, Scrollbar* horz, float delta, bool horzOnly)
 {
-    if (!horzOnly && vert && vert->isEffectiveVisible() && vert->getDocumentSize() > vert->getPageSize())
+    Scrollbar* const bar = chooseScrollbar(vert, horz, horzOnly);
+    if (!bar)
+        return false;
+
+    if (canScroll(*bar, delta))
     {
-        vert->setScrollPosition(vert->getScrollPosition() + vert->getStepSize() * delta);
+        bar->setScrollPosition(bar->getScrollPosition() + bar->getStepSize() * delta);
         return true;
     }
 
-    if (horz && horz->isEffectiveVisible() && horz->getDocumentSize() > horz->getPageSize())
+    // We are at the end. Leave the event to an outer scrollable widget if there is one that
+    // can move, otherwise consume it so that it doesn't reach anything behind the GUI.
+    const Window* const modalWindow = bar->d_guiContext ? bar->d_guiContext->getModalWindow() : nullptr;
+    for (const Window* wnd = bar->getParent(); wnd && wnd != modalWindow;)
     {
-        horz->setScrollPosition(horz->getScrollPosition() + horz->getStepSize() * delta);
-        return true;
+        wnd = wnd->getParent();
+        if (!wnd)
+            break;
+
+        const Scrollbar* const outerBar = chooseScrollbar(
+            dynamic_cast<Scrollbar*>(wnd->findChild("__auto_vscrollbar__")),
+            dynamic_cast<Scrollbar*>(wnd->findChild("__auto_hscrollbar__")), horzOnly);
+        if (outerBar && canScroll(*outerBar, delta))
+            return false;
     }
 
-    return false;
+    return true;
 }
 
 //----------------------------------------------------------------------------//

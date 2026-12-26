@@ -126,7 +126,14 @@ public:
     //! Widget name for the decrease button component.
     static const String DecreaseButtonName;
 
-    //! Standard processing logic for up to two scrollbars (vert & horz) in one host window
+    /*!
+    \brief
+        Standard processing logic for up to two scrollbars (vert & horz) in one host window
+
+    \return
+        - true if the event was handled.
+        - false if there is nothing to scroll, or if the end is reached and an outer window can scroll instead.
+    */
     static bool standardProcessing(Scrollbar* vert, Scrollbar* horz, float delta, bool horzOnly = false);
 
     /*!
