@@ -1147,6 +1147,9 @@ void MultiColumnList::setSelectionMode(MultiColumnList::SelectionMode sel_mode)
 *************************************************************************/
 void MultiColumnList::setNominatedSelectionColumnID(unsigned int col_id)
 {
+	if (getColumnCount() == 0)
+		return;
+
 	setNominatedSelectionColumn(getColumnWithID(col_id));
 }
 
@@ -2246,7 +2249,7 @@ void MultiColumnList::addMultiColumnListProperties(void)
 
     CEGUI_DEFINE_PROPERTY(MultiColumnList, unsigned int,
         "NominatedSelectionColumnID", "Property to get/set the nominated selection column (via ID).  Value is an unsigned integer number.",
-        &MultiColumnList::setNominatedSelectionColumn, &MultiColumnList::getNominatedSelectionColumnID, 0 /* TODO: Inconsistency */
+        &MultiColumnList::setNominatedSelectionColumnID, &MultiColumnList::getNominatedSelectionColumnID, 0
     );
 
     CEGUI_DEFINE_PROPERTY(MultiColumnList, unsigned int,
@@ -2572,15 +2575,17 @@ void MultiColumnList::ensureColumnIsVisible(unsigned int col_idx)
         float left = 0.0f;
         float listWidth = getListRenderArea().getWidth();
 
+        const float headerWidth = getListHeader()->getPixelSize().d_width;
+
         // get distance to left edge of item
         unsigned int col;
         for (col = 0; col < col_idx; ++col)
             left += CoordConverter::asAbsolute(getColumnHeaderWidth(col),
-                                               getParentPixelSize().d_width);
+                                               headerWidth);
 
         // get the distance to the right edge of the item
         right = left + CoordConverter::asAbsolute(getColumnHeaderWidth(col),
-                                                  getParentPixelSize().d_width);
+                                                  headerWidth);
 
         // account for current scrollbar value
         float currPos = horzScrollbar->getScrollPosition();
