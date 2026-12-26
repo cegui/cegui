@@ -27,6 +27,7 @@
 #include "CEGUI/LinkedEvent.h"
 #include "CEGUI/EventArgs.h"
 #include "CEGUI/EventSet.h"
+#include "CEGUI/Exceptions.h"
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -37,7 +38,13 @@ LinkedEvent::LinkedEvent(const String& event_name, EventSet* target_event_set) :
     d_owner(target_event_set)
 {
     if (target_event_set)
+    {
+        if (target_event_set->isEventPresent(event_name))
+            throw AlreadyExistsException(
+                "An event named '" + event_name + "' already exists in the EventSet.");
+
         target_event_set->addEvent(*this);
+    }
 }
 
 //----------------------------------------------------------------------------//

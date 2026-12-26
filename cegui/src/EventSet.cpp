@@ -50,10 +50,11 @@ void EventSet::addEvent(Event& event)
 {
     if (isEventPresent(event.getName()))
     {
+        const String name(event.getName());
         delete &event;
 
         throw AlreadyExistsException(
-            "An event named '" + event.getName() + "' already exists in the EventSet.");
+            "An event named '" + name + "' already exists in the EventSet.");
     }
 
     d_events.emplace(event.getName(), &event);
