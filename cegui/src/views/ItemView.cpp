@@ -670,7 +670,8 @@ void ItemView::updateScrollbar(Scrollbar* scrollbar, float available_area,
 {
     scrollbar->setDocumentSize(rendered_area);
     scrollbar->setPageSize(available_area);
-    scrollbar->setStepSize(std::max(1.0f, rendered_area / 10.0f));
+    // a part of the visible area: a long list must not scroll faster than a short one
+    scrollbar->setStepSize(std::max(1.0f, available_area / 5.0f));
     scrollbar->setScrollPosition(scrollbar->getScrollPosition());
 
     if (display_mode == ScrollbarDisplayMode::Hidden)
