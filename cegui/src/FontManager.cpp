@@ -106,14 +106,13 @@ Font* FontManager::handleResourceExistsAction(
         }
         case XmlResourceExistsAction::Throw:
         {
-            destroy(font_name);
+            // The existing font stays, windows may use it
             throw AlreadyExistsException(
                 "an object of type '" + FontManager::ResourceTypeName + "' named '" +
                 font_name + "' already exists in the collection.");
         }
         default:
         {
-            destroy(font_name);
             throw InvalidRequestException(
                 "Invalid CEGUI::XmlResourceExistsAction was specified.");
         }
