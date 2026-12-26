@@ -55,8 +55,9 @@ public:
     static const String EventNamespace;
 
     ListWidget(const String& type, const String& name);
-    virtual ~ListWidget();
+    ~ListWidget() override;
 
+    using ListView::setIndexSelectionState;
     void setIndexSelectionState(size_t item_index, bool state);
     void setIndexSelectionState(StandardItem* item, bool state);
 
@@ -91,12 +92,13 @@ public:
 
     bool isItemInList(const StandardItem* item);
     bool isItemSelected(const StandardItem* item);
+    using ListView::isIndexSelected;
     bool isIndexSelected(size_t index);
 
     size_t getItemCount() const;
     size_t getSelectedItemsCount() const;
 
-    virtual StandardItemModel* getModel();
+    StandardItemModel* getModel() const override;
 
     void addItem(const String& text);
     void addItem(StandardItem* item);
@@ -106,12 +108,13 @@ public:
     //! Clears the items in this list and deletes all associated items.
     void clearList();
 
+    using ListView::ensureIndexIsVisible;
     virtual void ensureIndexIsVisible(const StandardItem* item);
 
 protected:
     void initialiseComponents() override;
 
-    StandardItemModel d_itemModel;
+    StandardItemModel d_standardItemModel;
 };
 
 }

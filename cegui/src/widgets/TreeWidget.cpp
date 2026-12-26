@@ -48,18 +48,18 @@ TreeWidget::~TreeWidget()
 void TreeWidget::initialiseComponents()
 {
     TreeView::initialiseComponents();
-    setModel(&d_itemModel);
+    setModel(&d_standardItemModel);
 }
 
 //----------------------------------------------------------------------------//
-StandardItemModel* TreeWidget::getModel()
+StandardItemModel* TreeWidget::getModel() const
 {
-    return &d_itemModel;
+    return const_cast<StandardItemModel*>(&d_standardItemModel);
 }
 
 //----------------------------------------------------------------------------//
 void TreeWidget::addItem(StandardItem* item)
 {
-    d_itemModel.addItem(item);
+    d_standardItemModel.addItem(item);
 }
 }
