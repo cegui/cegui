@@ -28,7 +28,8 @@
 #define _CEGUIXMLAttributes_h_
 
 #include "CEGUI/String.h"
-#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #if defined(_MSC_VER)
 #	pragma warning(push)
@@ -219,9 +220,12 @@ namespace CEGUI
         */
         float getValueAsFloat(const String& attrName, float def = 0.0f) const;
 
+        //! \brief Removes all attributes while keeping allocated storage for reuse.
+        void clear() { d_attrs.clear(); }
+
     protected:
 
-        std::unordered_map<String, String> d_attrs;
+        std::vector<std::pair<String, String>> d_attrs;
     };
 
 } // End of  CEGUI namespace section
