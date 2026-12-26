@@ -165,10 +165,16 @@ void GUILayout_xmlHandler::cleanupLoadedWindows(void)
             WindowManager::getSingleton().destroyWindow(wnd);
         }
 
+        // the root window is the first one on the stack
+        if (d_stack.size() == 1)
+            d_root = nullptr;
+
         // pop window from stack
         d_stack.pop_back();
     }
 
+    if (d_root)
+        WindowManager::getSingleton().destroyWindow(d_root);
     d_root = nullptr;
 }
 
@@ -219,7 +225,17 @@ void GUILayout_xmlHandler::elementWindowStart(const XMLAttributes& attributes)
 
         // add this window to the current parent (if any)
         if (!d_stack.empty())
-            d_stack.back().first->addChild(wnd);
+        {
+            try
+            {
+                d_stack.back().first->addChild(wnd);
+            }
+            catch (...)
+            {
+                WindowManager::getSingleton().destroyWindow(wnd);
+                throw;
+            }
+        }
         else
             d_root = wnd;
 
@@ -385,10 +401,11 @@ void GUILayout_xmlHandler::elementPropertyStart(const XMLAttributes& attributes)
 *************************************************************************/
 void GUILayout_xmlHandler::elementLayoutImportStart(const XMLAttributes& attributes)
 {
+    Window* subLayout = nullptr;
     try
     {
         // attempt to load the imported sub-layout
-        Window* subLayout = WindowManager::getSingleton().loadLayoutFromFile(
+        subLayout = WindowManager::getSingleton().loadLayoutFromFile(
                 attributes.getValueAsString(LayoutImportFilenameAttribute),
                 attributes.getValueAsString(LayoutImportResourceGroupAttribute),
                 d_propertyCallback,
@@ -401,6 +418,10 @@ void GUILayout_xmlHandler::elementLayoutImportStart(const XMLAttributes& attribu
     // something failed when loading the sub-layout
     catch (Exception&)
     {
+        // loaded, but could not be attached
+        if (subLayout && !subLayout->getParent())
+            WindowManager::getSingleton().destroyWindow(subLayout);
+
         // delete all windows created so far
         cleanupLoadedWindows();
 
