@@ -448,6 +448,7 @@ RenderedText RenderedText::clone() const
     copy.d_horzFormatting = d_horzFormatting;
     copy.d_lastJustifiedLineFormatting = d_lastJustifiedLineFormatting;
     copy.d_wordWrap = d_wordWrap;
+    copy.d_extents = d_extents;
     return copy;
 }
 

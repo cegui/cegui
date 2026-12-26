@@ -1015,6 +1015,8 @@ size_t RenderedTextParagraph::prevTextIndex(size_t textIndex) const
 {
     if (textIndex >= d_sourceEndIndex)
     {
+        if (d_sourceEndIndex == 0)
+            return 0;
         // Handle paragraph ending (newline) which has no glyph
         const auto idx = getNearestGlyphIndex(d_sourceEndIndex - 1);
         return (idx == npos) ? d_sourceEndIndex : d_glyphs[idx].sourceIndex;
