@@ -72,7 +72,7 @@ void Win32ClipboardProvider::sendToClipboard(const String& mime_type, void* buff
     String str(static_cast<char*>(buffer), size);
 
     const char16_t* utf16str = System::getSingleton().getStringTranscoder().stringToUTF16(str);
-    const size_t size_in_bytes = (str.size() + 1) * sizeof(char16_t);
+    const size_t size_in_bytes = (std::char_traits<char16_t>::length(utf16str) + 1) * sizeof(char16_t);
 
     // Copy to clipboard
     ::EmptyClipboard();
@@ -83,8 +83,8 @@ void Win32ClipboardProvider::sendToClipboard(const String& mime_type, void* buff
         ::GlobalUnlock(clipboard_data);
         // CF_UNICODETEXT is for UTF-16 encoded strings
         ::SetClipboardData(CF_UNICODETEXT, clipboard_data);
-        ::CloseClipboard();
     }
+    ::CloseClipboard();
 
     delete[] utf16str;
 }
