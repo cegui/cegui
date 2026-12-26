@@ -396,7 +396,8 @@ void FrameWindow::onCursorMove(CursorMoveEventArgs& e)
 
     // if we are not the window containing the cursor, do NOT change the indicator
     const Window* wndUnderCursor = getGUIContext().getWindowContainingCursor();
-    if (wndUnderCursor != this && wndUnderCursor != getTitlebar())
+    if (wndUnderCursor != this &&
+        !(wndUnderCursor && wndUnderCursor->getParent() == this && wndUnderCursor->getName() == TitlebarName))
         return;
 
     if (isSizingEnabled())
