@@ -1219,7 +1219,8 @@ void ColourPickerControls::onCancelButtonClicked(WindowEventArgs& e)
 //----------------------------------------------------------------------------//
 void ColourPickerControls::onAcceptButtonClicked(WindowEventArgs& e)
 {
-    d_callingColourPicker->setColour(d_selectedColour);
+    if (d_callingColourPicker)
+        d_callingColourPicker->setColour(d_selectedColour);
 
     if (this->getParent() != nullptr)
         this->getParent()->removeChild(this);
