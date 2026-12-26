@@ -40,6 +40,7 @@
 #elif defined(CEGUI_REGEX_MATCHER_STD)
 #   include "CEGUI/StdRegexMatcher.h"
 #endif
+#include <algorithm>
 #include <string.h>
 
 namespace CEGUI
@@ -94,13 +95,48 @@ RenderedText& EditboxBase::getRenderedText()
 }
 
 //----------------------------------------------------------------------------//
+// The masked text has one mask character per code point, but the size of a UTF-8 string is in bytes
+static size_t countCodePoints(const String& text, size_t end = String::npos)
+{
+    end = std::min(end, text.size());
+#if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
+    return std::count_if(text.begin(), text.begin() + end,
+        [](auto ch) { return (static_cast<unsigned char>(ch) & 0xC0) != 0x80; });
+#else
+    return end;
+#endif
+}
+
+//----------------------------------------------------------------------------//
+size_t EditboxBase::getRenderedTextIndex(size_t textIdx) const
+{
+    if (!d_textMaskingEnabled)
+        return textIdx;
+
+    return countCodePoints(getText(), textIdx) * String(1, static_cast<char32_t>(d_textMaskingCodepoint)).size();
+}
+
+//----------------------------------------------------------------------------//
+size_t EditboxBase::getTextIndexFromRenderedIndex(size_t renderedIdx) const
+{
+    if (!d_textMaskingEnabled || renderedIdx == String::npos)
+        return renderedIdx;
+
+    const size_t textLen = getText().size();
+    size_t idx = 0;
+    for (size_t left = renderedIdx / String(1, static_cast<char32_t>(d_textMaskingCodepoint)).size(); left > 0 && idx < textLen; --left)
+        idx = getNextTextIndex(idx);
+    return idx;
+}
+
+//----------------------------------------------------------------------------//
 void EditboxBase::updateRenderedText()
 {
     if (d_renderedTextDirty)
     {
         if (d_textMaskingEnabled)
         {
-            const String maskedText(getText().size(), static_cast<char32_t>(d_textMaskingCodepoint));
+            const String maskedText(countCodePoints(getText()), static_cast<char32_t>(d_textMaskingCodepoint));
             d_renderedText.renderText(maskedText, nullptr, getEffectiveFont(), d_defaultParagraphDirection);
         }
         else
@@ -185,7 +221,7 @@ void EditboxBase::setTextMaskingCodepoint(std::uint32_t codePoint)
 
     if (d_textMaskingEnabled)
     {
-        d_renderedTextDirty = false;
+        d_renderedTextDirty = true;
         invalidate();
     }
 
@@ -750,22 +786,22 @@ void EditboxBase::processKeyDownEvent(KeyEventArgs& e)
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToStartOfLine, e))
     {
         updateRenderedText();
-        handleCaretMovement(d_renderedText.lineStartTextIndex(d_caretPos), false);
+        handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.lineStartTextIndex(getRenderedTextIndex(d_caretPos))), false);
     }
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToEndOfLine, e))
     {
         updateRenderedText();
-        handleCaretMovement(d_renderedText.lineEndTextIndex(d_caretPos), false);
+        handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.lineEndTextIndex(getRenderedTextIndex(d_caretPos))), false);
     }
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectToStartOfLine, e))
     {
         updateRenderedText();
-        handleCaretMovement(d_renderedText.lineStartTextIndex(d_caretPos), true);
+        handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.lineStartTextIndex(getRenderedTextIndex(d_caretPos))), true);
     }
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectToEndOfLine, e))
     {
         updateRenderedText();
-        handleCaretMovement(d_renderedText.lineEndTextIndex(d_caretPos), true);
+        handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.lineEndTextIndex(getRenderedTextIndex(d_caretPos))), true);
     }
     else
     {
@@ -931,7 +967,7 @@ size_t EditboxBase::getTextIndexFromPosition(const glm::vec2& localPos)
     const auto localPt = localPos - wr->getTextRenderArea().d_min + getTextOffset();
 
     float relPos;
-    const auto idx = d_renderedText.getTextIndexAtPoint(localPt, &relPos);
+    const auto idx = getTextIndexFromRenderedIndex(d_renderedText.getTextIndexAtPoint(localPt, &relPos));
     return (relPos >= 0.5f) ? getNextTextIndex(idx) : idx;
 }
 

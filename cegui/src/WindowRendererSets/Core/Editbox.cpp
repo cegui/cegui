@@ -95,7 +95,7 @@ Rectf FalagardEditbox::getCaretRect() const
 
     Rectf caretGlyphRect;
     bool isRightToLeft;
-    if (!w->getRenderedText().getTextIndexBounds(w->getCaretIndex(), caretGlyphRect, &isRightToLeft))
+    if (!w->getRenderedText().getTextIndexBounds(w->getRenderedTextIndex(w->getCaretIndex()), caretGlyphRect, &isRightToLeft))
         return {};
 
     if (isRightToLeft)
@@ -171,8 +171,8 @@ void FalagardEditbox::createRenderGeometryForText(const Rectf& textArea)
     const glm::vec2 pos = textArea.d_min - w->getTextOffset();
     const ColourRect normalTextCol = getOptionalColour(UnselectedTextColourPropertyName);
 
-    const size_t selStart = w->getSelectionStart();
-    const size_t selEnd = w->getSelectionEnd();
+    const size_t selStart = w->getRenderedTextIndex(w->getSelectionStart());
+    const size_t selEnd = w->getRenderedTextIndex(w->getSelectionEnd());
     SelectionInfo* selection = nullptr;
     SelectionInfo selectionInfo;
     if (selStart < selEnd)

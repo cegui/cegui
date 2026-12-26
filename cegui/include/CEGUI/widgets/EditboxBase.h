@@ -409,6 +409,9 @@ public:
     */
     RegexMatchState getTextMatchState() const { return d_validatorMatchState; }
 
+    //! Index of a text position in the rendered text, which has other indices if the text is masked.
+    size_t getRenderedTextIndex(size_t textIdx) const;
+
     /*!
     \brief
         return the currently set validation string
@@ -497,6 +500,9 @@ protected:
         position \a pt.
     */
     size_t getTextIndexFromPosition(const glm::vec2& localPos);
+
+    //! Converts an index in the rendered (could be masked) text to an index in the text.
+    size_t getTextIndexFromRenderedIndex(size_t renderedIdx) const;
 
     virtual bool validateWindowRenderer(const WindowRenderer* renderer) const override;
     virtual bool handleFontRenderSizeChange(const Font& font) override;

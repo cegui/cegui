@@ -182,7 +182,7 @@ void MultiLineEditbox::handleLineUp(bool select)
         d_desiredCaretOffsetX = wr->getCaretRect().left();
 
     updateRenderedText();
-    handleCaretMovement(d_renderedText.lineUpTextIndex(d_caretPos, d_desiredCaretOffsetX), select);
+    handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.lineUpTextIndex(getRenderedTextIndex(d_caretPos), d_desiredCaretOffsetX)), select);
 
     d_desiredCaretOffsetXDirty = false;
 }
@@ -198,7 +198,7 @@ void MultiLineEditbox::handleLineDown(bool select)
         d_desiredCaretOffsetX = wr->getCaretRect().left();
 
     updateRenderedText();
-    handleCaretMovement(d_renderedText.lineDownTextIndex(d_caretPos, d_desiredCaretOffsetX), select);
+    handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.lineDownTextIndex(getRenderedTextIndex(d_caretPos), d_desiredCaretOffsetX)), select);
 
     d_desiredCaretOffsetXDirty = false;
 }
@@ -216,7 +216,7 @@ void MultiLineEditbox::handlePageUp(bool select)
         d_desiredCaretOffsetX = wr->getCaretRect().left();
 
     updateRenderedText();
-    handleCaretMovement(d_renderedText.pageUpTextIndex(d_caretPos, d_desiredCaretOffsetX, pageHeight), select);
+    handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.pageUpTextIndex(getRenderedTextIndex(d_caretPos), d_desiredCaretOffsetX, pageHeight)), select);
 
     d_desiredCaretOffsetXDirty = false;
 }
@@ -234,7 +234,7 @@ void MultiLineEditbox::handlePageDown(bool select)
         d_desiredCaretOffsetX = wr->getCaretRect().left();
 
     updateRenderedText();
-    handleCaretMovement(d_renderedText.pageDownTextIndex(d_caretPos, d_desiredCaretOffsetX, pageHeight), select);
+    handleCaretMovement(getTextIndexFromRenderedIndex(d_renderedText.pageDownTextIndex(getRenderedTextIndex(d_caretPos), d_desiredCaretOffsetX, pageHeight)), select);
 
     d_desiredCaretOffsetXDirty = false;
 }
