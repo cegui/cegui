@@ -814,6 +814,7 @@ void MultiColumnList::removeColumn(unsigned int col_idx)
 
 		// signal a change to the list contents
 		WindowEventArgs args(this);
+		invalidateRowHeights();
 		onListContentsChanged(args);
 	}
 
@@ -1040,6 +1041,9 @@ void MultiColumnList::setItem(ListboxItem* item, const MCLGridRef& position)
 	{
 		delete oldItem;
 	}
+
+	// the new item may be higher or lower
+	d_grid[position.row].d_height = -1.f;
 
 	// set new item.
 	if (item)
@@ -1353,6 +1357,7 @@ void MultiColumnList::setItemSelectState(const MCLGridRef& grid_ref, bool state)
 *************************************************************************/
 void MultiColumnList::handleUpdatedItemData(void)
 {
+    invalidateRowHeights();
     resortList();
 	configureScrollbars();
 	invalidate();
@@ -1505,14 +1510,80 @@ bool MultiColumnList::selectRange(const MCLGridRef& start, const MCLGridRef& end
 *************************************************************************/
 float MultiColumnList::getTotalRowsHeight(void) const
 {
-	float height = 0.0f;
+	return getRowTop(getRowCount());
+}
 
-	for (unsigned int i = 0; i < getRowCount(); ++i)
-	{
-		height += getHighestRowItemHeight(i);
-	}
+//----------------------------------------------------------------------------//
+void MultiColumnList::invalidateRowHeights() const
+{
+    for (const ListRow& row : d_grid)
+        row.d_height = -1.f;
+    d_rowTopsValid = false;
+}
 
-	return height;
+//----------------------------------------------------------------------------//
+void MultiColumnList::updateRowTops() const
+{
+    // The effective font also changes without an event if the list is attached to a context
+    const Font* const font = getEffectiveFont();
+    if (font != d_rowHeightsFont)
+    {
+        d_rowHeightsFont = font;
+        invalidateRowHeights();
+    }
+
+    const unsigned int rowCount = getRowCount();
+    if (d_rowTopsValid && d_rowTops.size() == rowCount + 1u)
+        return;
+
+    d_rowTops.assign(rowCount + 1u, 0.0);
+    for (unsigned int i = 0; i < rowCount; ++i)
+    {
+        if (d_grid[i].d_height < 0.f)
+            d_grid[i].d_height = getHighestRowItemHeight(i);
+        d_rowTops[i + 1] = d_rowTops[i] + d_grid[i].d_height;
+    }
+    d_rowTopsValid = true;
+}
+
+//----------------------------------------------------------------------------//
+float MultiColumnList::getRowTop(unsigned int row_idx) const
+{
+    if (row_idx > getRowCount())
+        throw InvalidRequestException("specified row is out of range.");
+
+    updateRowTops();
+    return static_cast<float>(d_rowTops[row_idx]);
+}
+
+//----------------------------------------------------------------------------//
+unsigned int MultiColumnList::getRowAtHeight(float height) const
+{
+    updateRowTops();
+    if (height < 0.f)
+        return getRowCount();
+
+    // the first row that ends below the height
+    const auto it = std::upper_bound(d_rowTops.begin() + 1, d_rowTops.end(), height);
+    return static_cast<unsigned int>(std::distance(d_rowTops.begin() + 1, it));
+}
+
+//----------------------------------------------------------------------------//
+unsigned int MultiColumnList::getFirstVisibleRow() const
+{
+    const float position = std::max(getVertScrollbar()->getScrollPosition(), 0.f);
+    const float viewHeight = getListRenderArea().getHeight();
+    const unsigned int first = getRowAtHeight(position);
+    for (unsigned int i = first; i < getRowCount() && d_rowTops[i] < position + viewHeight; ++i)
+    {
+        if (getHighestRowItemHeight(i) != d_grid[i].d_height)
+        {
+            invalidateRowHeights();
+            return getRowAtHeight(position);
+        }
+    }
+
+    return first;
 }
 
 
@@ -1645,27 +1716,22 @@ ListboxItem* MultiColumnList::getItemAtPoint(const glm::vec2& localPos) const
     if(y > localPos.y)
         return nullptr;
 
-    for (unsigned int i = 0; i < getRowCount(); ++i)
+    const unsigned int row = getRowAtHeight(localPos.y - y);
+    if (row >= getRowCount())
+        return nullptr;
+
+    // scan across to find column that was clicked
+    float seg_x = 0.0f;
+    for (unsigned int j = 0; j < getColumnCount(); ++j)
     {
-        y += getHighestRowItemHeight(i);
+        const ListHeaderSegment& seg = header->getSegmentFromColumn(j);
+        seg_x += CoordConverter::asAbsolute(seg.getWidth(), header->getPixelSize().d_width);
 
-        // have we located the row?
-        if (localPos.y < y)
+        // was this the column?
+        if (localPos.x < x + seg_x)
         {
-            float seg_x = 0.0f;
-            // scan across to find column that was clicked
-            for (unsigned int j = 0; j < getColumnCount(); ++j)
-            {
-                const ListHeaderSegment& seg = header->getSegmentFromColumn(j);
-                seg_x += CoordConverter::asAbsolute(seg.getWidth(), header->getPixelSize().d_width);
-
-                // was this the column?
-                if (localPos.x < x + seg_x)
-                {
-                    // return contents of grid element that was clicked.
-                    return d_grid[i][j];
-                }
-            }
+            // return contents of grid element that was clicked.
+            return d_grid[row][j];
         }
     }
 
@@ -1887,6 +1953,7 @@ void MultiColumnList::onSelectionChanged(WindowEventArgs& e)
 *************************************************************************/
 void MultiColumnList::onListContentsChanged(WindowEventArgs& e)
 {
+	d_rowTopsValid = false;
 	configureScrollbars();
 	invalidate();
 	fireEvent(EventListContentsChanged, e, EventNamespace);
@@ -1940,6 +2007,13 @@ bool MultiColumnList::handleFontRenderSizeChange(const Font& font)
             if (auto item = d_grid[i][j])
                 handled |= item->handleFontRenderSizeChange(&font);
 
+    if (handled)
+    {
+        invalidateRowHeights();
+        configureScrollbars();
+        invalidate();
+    }
+
     for (unsigned int col = 0; col < getColumnCount(); ++col)
     {
         if (getHeaderSegmentForColumn(col).getFont() == &font)
@@ -1962,6 +2036,8 @@ void MultiColumnList::onFontChanged(WindowEventArgs& e)
     // Set the font equal to that of our list
     for (unsigned int col = 0; col < getColumnCount(); ++col)
         getHeaderSegmentForColumn(col).setFont(d_font);
+
+    invalidateRowHeights();
 
     // Call base class handler
     Window::onFontChanged(e);
@@ -2575,16 +2651,11 @@ void MultiColumnList::ensureRowIsVisible(unsigned int row_idx)
     else
     {
         float bottom;
-        float top = 0.0f;
+        float top = getRowTop(row_idx);
         float listHeight = getListRenderArea().getHeight();
 
-        // get distance to top of item
-        unsigned int row;
-        for (row = 0; row < row_idx; ++row)
-            top += getHighestRowItemHeight(row);
-
         // calculate distance to bottom of item
-        bottom = top + getHighestRowItemHeight(row);
+        bottom = getRowTop(row_idx + 1);
 
         // account for current scrollbar value
         float currPos = vertScrollbar->getScrollPosition();
@@ -2772,6 +2843,8 @@ void MultiColumnList::resortList()
         std::stable_sort(d_grid.begin(), d_grid.end());
     }
     // else no (or invalid) direction, so do not sort.
+
+    d_rowTopsValid = false;
 }
 
 //////////////////////////////////////////////////////////////////////////

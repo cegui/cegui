@@ -102,7 +102,7 @@ namespace CEGUI
         Rectf itemsArea(getListRenderArea());
 
         // set up initial positional details for items
-        itemPos.y = itemsArea.top() - vertScrollbar->getScrollPosition();
+        const float scrollPosition = vertScrollbar->getScrollPosition();
         itemPos.z = 0.0f;
 
         const float alpha = w->getEffectiveAlpha();
@@ -112,9 +112,14 @@ namespace CEGUI
             w->isActive() ? ActiveSelectionColourPropertyName : InactiveSelectionColourPropertyName,
             ListboxItem::DefaultSelectionColour);
 
-        // loop through the items
-        for (unsigned int i = 0; i < w->getRowCount(); ++i)
+        // loop through the visible rows
+        const unsigned int rowCount = w->getRowCount();
+        for (unsigned int i = w->getFirstVisibleRow(); i < rowCount; ++i)
         {
+            itemPos.y = itemsArea.top() + (w->getRowTop(i) - scrollPosition);
+            if (itemPos.y >= itemsArea.bottom())
+                break;
+
             // set initial x position for this row.
             itemPos.x = itemsArea.left() - horzScrollbar->getScrollPosition();
 
@@ -155,9 +160,6 @@ namespace CEGUI
                 // update position for next column.
                 itemPos.x += itemSize.d_width;
             }
-
-            // update position ready for next row
-            itemPos.y += itemSize.d_height;
         }
     }
 
