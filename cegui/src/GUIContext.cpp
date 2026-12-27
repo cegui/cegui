@@ -193,21 +193,90 @@ bool GUIContext::isWindowActive(const Window* window) const
 }
 
 //----------------------------------------------------------------------------//
-// TODO: need stack to show one modal dialog inside of another?
 bool GUIContext::setModalWindow(Window* window)
 {
-    if (window)
-    {
-        setActiveWindow(window, true);
-        if (d_activeWindow == window)
-            d_modalWindow = window;
-    }
-    else
+    d_windowContainingCursorIsUpToDate = false;
+
+    if (!window)
     {
         d_modalWindow = nullptr;
+        d_suspendedModalWindows.clear();
+        return true;
+    }
+
+    Window* focusedWindow = (d_modalWindow && isWindowActive(d_modalWindow)) ? d_activeWindow : nullptr;
+    setActiveWindow(window, true);
+
+    // An activation handler of the window may pass the focus on to a child, e.g. to an edit box
+    if (isWindowActive(window) && window != d_modalWindow)
+    {
+        auto& suspended = d_suspendedModalWindows;
+        suspended.erase(std::remove_if(suspended.begin(), suspended.end(), [window](const SuspendedModalWindow& entry)
+        {
+            return entry.window == window || !entry.window->isEffectiveVisible();
+        }), suspended.end());
+
+        if (d_modalWindow && d_modalWindow->isEffectiveVisible())
+        {
+            // An event handler may have removed the window that had the focus
+            if (!WindowManager::getSingleton().isAlive(focusedWindow) || focusedWindow->getGUIContextPtr() != this)
+                focusedWindow = nullptr;
+
+            suspended.push_back({ d_modalWindow, focusedWindow });
+        }
+
+        d_modalWindow = window;
     }
 
     return d_modalWindow == window;
+}
+
+//----------------------------------------------------------------------------//
+void GUIContext::releaseModalWindow(Window* window)
+{
+    if (!window)
+        return;
+
+    if (window == d_modalWindow)
+    {
+        restorePreviousModalWindow();
+        return;
+    }
+
+    auto& suspended = d_suspendedModalWindows;
+    suspended.erase(std::remove_if(suspended.begin(), suspended.end(),
+        [window](const SuspendedModalWindow& entry) { return entry.window == window; }), suspended.end());
+}
+
+//----------------------------------------------------------------------------//
+void GUIContext::restorePreviousModalWindow()
+{
+    const Window* const releasedWindow = d_modalWindow;
+    d_modalWindow = nullptr;
+    d_windowContainingCursorIsUpToDate = false;
+
+    while (!d_suspendedModalWindows.empty())
+    {
+        const SuspendedModalWindow previous = d_suspendedModalWindows.back();
+        d_suspendedModalWindows.pop_back();
+
+        if (!previous.window->isEffectiveVisible())
+            continue;
+
+        d_modalWindow = previous.window;
+
+        // Keep the focus if it was already moved to a child of the previous window
+        if (isWindowActive(d_modalWindow) && d_activeWindow != d_modalWindow && !isWindowActive(releasedWindow))
+            return;
+
+        if (previous.focusedWindow)
+            setActiveWindow(previous.focusedWindow, false);
+
+        // NB: event handlers can change the modal window
+        if (d_modalWindow && (!isWindowActive(d_modalWindow) || isWindowActive(releasedWindow)))
+            setActiveWindow(d_modalWindow, false);
+        return;
+    }
 }
 
 //----------------------------------------------------------------------------//
@@ -432,8 +501,11 @@ void GUIContext::onWindowDetached(Window* window)
     if (window == d_rootWindow)
         d_rootWindow = nullptr;
 
-    if (window == d_modalWindow)
-        d_modalWindow = nullptr;
+    for (auto& suspended : d_suspendedModalWindows)
+        if (suspended.focusedWindow == window)
+            suspended.focusedWindow = nullptr;
+
+    releaseModalWindow(window);
 
     if (window == d_oldCaptureWindow)
         d_oldCaptureWindow = nullptr;
@@ -771,6 +843,19 @@ void GUIContext::updateInputAutoRepeating(float timeElapsed)
 }
 
 //----------------------------------------------------------------------------//
+Window* GUIContext::getVisibleModalWindow() const
+{
+    if (d_modalWindow && d_modalWindow->isEffectiveVisible())
+        return d_modalWindow;
+
+    for (auto it = d_suspendedModalWindows.rbegin(); it != d_suspendedModalWindows.rend(); ++it)
+        if (it->window->isEffectiveVisible())
+            return it->window;
+
+    return nullptr;
+}
+
+//----------------------------------------------------------------------------//
 Window* GUIContext::getCursorTargetWindow(const glm::vec2& pt, bool allow_disabled) const
 {
     // If there is no GUI sheet visible, then there is nowhere to send input
@@ -793,8 +878,9 @@ Window* GUIContext::getCursorTargetWindow(const glm::vec2& pt, bool allow_disabl
     }
 
     // Modal target overrules
-    if (d_modalWindow && !destWnd->isInHierarchyOf(d_modalWindow))
-        destWnd = d_modalWindow;
+    Window* const modalWindow = getVisibleModalWindow();
+    if (modalWindow && !destWnd->isInHierarchyOf(modalWindow))
+        destWnd = modalWindow;
 
     return destWnd;
 }
@@ -809,8 +895,8 @@ Window* GUIContext::getInputTargetWindow() const
     if (d_captureWindow)
         return (d_activeWindow && d_activeWindow->isInHierarchyOf(d_captureWindow)) ? d_activeWindow : d_captureWindow;
 
-    if (d_modalWindow)
-        return (d_activeWindow && d_activeWindow->isInHierarchyOf(d_modalWindow)) ? d_activeWindow : d_modalWindow;
+    if (Window* const modalWindow = getVisibleModalWindow())
+        return isWindowActive(modalWindow) ? d_activeWindow : modalWindow;
 
     return d_activeWindow;
 }
@@ -859,6 +945,7 @@ bool GUIContext::injectMouseMove(float dx, float dy)
     // Update window under cursor and use it as an event receiver
     d_windowContainingCursorIsUpToDate = false;
     auto window = getWindowContainingCursor();
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         CursorMoveEventArgs args(window, d_cursorPosition, d_mouseButtons, d_modifierKeys, delta);
@@ -866,7 +953,7 @@ bool GUIContext::injectMouseMove(float dx, float dy)
         if (args.handled && !window->isCursorInputPropagationEnabled())
             return true;
 
-        if (window == d_modalWindow)
+        if (window == modalWindow)
             break;
 
         window = window->getParent();
@@ -885,6 +972,7 @@ bool GUIContext::injectMouseLeaves()
 //----------------------------------------------------------------------------//
 bool GUIContext::sendScrollEvent(float delta, Window* window)
 {
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         ScrollEventArgs args(window, d_cursorPosition, d_mouseButtons, d_modifierKeys, delta);
@@ -892,7 +980,7 @@ bool GUIContext::sendScrollEvent(float delta, Window* window)
         if (args.handled)
             return true;
 
-        if (window == d_modalWindow)
+        if (window == modalWindow)
             break;
 
         window = window->getParent();
@@ -957,6 +1045,7 @@ bool GUIContext::injectMouseButtonDown(MouseButton button)
 
     bool consumed = false;
     auto window = getCursorTargetWindow(d_cursorPosition, false);
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         if (!window->isCursorPassThroughEnabled())
@@ -1014,7 +1103,9 @@ bool GUIContext::injectMouseButtonDown(MouseButton button)
             args.d_generatedClickEventOrder = d_clickTracker.clickCount;
 
             // Activate a window with left click. Treat input as handled if the window changed its Z-order in response.
-            if (button == MouseButton::Left)
+            // A click outside of the modal window is redirected to it but must not take the focus from its children.
+            const bool outsideModal = window == modalWindow && isWindowActive(window) && !window->isHit(d_cursorPosition, true);
+            if (button == MouseButton::Left && !outsideModal)
                 if (setActiveWindow(window, d_moveToFrontOnActivateAllowed && window->isRiseOnCursorActivationEnabled()))
                     ++args.handled;
 
@@ -1043,7 +1134,7 @@ bool GUIContext::injectMouseButtonDown(MouseButton button)
             consumed = true;
         }
 
-        if (window == d_modalWindow || !window->isCursorInputPropagationEnabled())
+        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1071,6 +1162,7 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
     bool clickSent = false;
     Window* windowUnderCursor = nullptr;
     auto window = getCursorTargetWindow(d_cursorPosition, false);
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         if (!window->isCursorPassThroughEnabled())
@@ -1143,7 +1235,7 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
             consumed = true;
         }
 
-        if (window == d_modalWindow || !window->isCursorInputPropagationEnabled())
+        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1159,6 +1251,7 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
 bool GUIContext::injectMouseButtonClick(MouseButton button)
 {
     auto window = getCursorTargetWindow(d_cursorPosition, false);
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         MouseButtonEventArgs args(window, d_cursorPosition, d_mouseButtons, d_modifierKeys, button);
@@ -1166,7 +1259,7 @@ bool GUIContext::injectMouseButtonClick(MouseButton button)
         if (args.handled)
             return true;
 
-        if (window == d_modalWindow || !window->isCursorInputPropagationEnabled())
+        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1179,6 +1272,7 @@ bool GUIContext::injectMouseButtonClick(MouseButton button)
 bool GUIContext::injectMouseButtonDoubleClick(MouseButton button)
 {
     auto window = getCursorTargetWindow(d_cursorPosition, false);
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         MouseButtonEventArgs args(window, d_cursorPosition, d_mouseButtons, d_modifierKeys, button);
@@ -1186,7 +1280,7 @@ bool GUIContext::injectMouseButtonDoubleClick(MouseButton button)
         if (args.handled)
             return true;
 
-        if (window == d_modalWindow || !window->isCursorInputPropagationEnabled())
+        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1199,6 +1293,7 @@ bool GUIContext::injectMouseButtonDoubleClick(MouseButton button)
 bool GUIContext::injectMouseButtonTripleClick(MouseButton button)
 {
     auto window = getCursorTargetWindow(d_cursorPosition, false);
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         MouseButtonEventArgs args(window, d_cursorPosition, d_mouseButtons, d_modifierKeys, button);
@@ -1206,7 +1301,7 @@ bool GUIContext::injectMouseButtonTripleClick(MouseButton button)
         if (args.handled)
             return true;
 
-        if (window == d_modalWindow || !window->isCursorInputPropagationEnabled())
+        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1221,6 +1316,7 @@ bool GUIContext::injectKeyDown(Key::Scan scanCode)
     d_modifierKeys += ModifierFromScanCode(scanCode);
 
     auto window = getInputTargetWindow();
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         KeyEventArgs args(window, scanCode, d_modifierKeys);
@@ -1228,7 +1324,7 @@ bool GUIContext::injectKeyDown(Key::Scan scanCode)
         if (args.handled)
             return true;
 
-        if (window == d_modalWindow)
+        if (window == modalWindow)
             break;
 
         window = window->getParent();
@@ -1252,6 +1348,7 @@ bool GUIContext::injectKeyUp(Key::Scan scanCode)
     d_modifierKeys -= ModifierFromScanCode(scanCode);
 
     auto window = getInputTargetWindow();
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         KeyEventArgs args(window, scanCode, d_modifierKeys);
@@ -1259,7 +1356,7 @@ bool GUIContext::injectKeyUp(Key::Scan scanCode)
         if (args.handled)
             return true;
 
-        if (window == d_modalWindow)
+        if (window == modalWindow)
             break;
 
         window = window->getParent();
@@ -1281,6 +1378,7 @@ bool GUIContext::injectKeyUp(Key::Scan scanCode)
 bool GUIContext::injectChar(char32_t codePoint)
 {
     auto window = getInputTargetWindow();
+    const Window* const modalWindow = getVisibleModalWindow();
     while (window)
     {
         TextEventArgs args(window, codePoint);
@@ -1288,7 +1386,7 @@ bool GUIContext::injectChar(char32_t codePoint)
         if (args.handled)
             return true;
 
-        if (window == d_modalWindow)
+        if (window == modalWindow)
             break;
 
         window = window->getParent();
