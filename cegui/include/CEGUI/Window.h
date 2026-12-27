@@ -1650,11 +1650,11 @@ public:
         Move the Window to the bottom of the Z order.
 
         - If the window is non always-on-top the Window is sent to the very
-          bottom of its sibling windows and the process repeated for all
-          ancestors.
+          bottom of its sibling windows.
         - If the window is always-on-top, the Window is sent to the bottom of
-          all sibling always-on-top windows and the process repeated for all
-          ancestors.
+          all sibling always-on-top windows.
+
+        Ancestors keep their Z order, unlike with moveToFront().
     */
     void moveToBack();
 
@@ -1732,6 +1732,8 @@ public:
     \param setting
         - true to have the Window appear on top of all normal (non-topmost) windows.
         - false to allow the window to be covered by other normal windows.
+
+        A change moves the window in front of the siblings with the same setting.
     */
     void setAlwaysOnTop(bool setting);
 
