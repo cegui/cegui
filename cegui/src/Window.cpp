@@ -997,9 +997,6 @@ void Window::moveToBack()
         // notify relevant windows about the z-order change.
         onZChange_impl();
     }
-
-    // FIXME: what for?
-    getParent()->moveToBack();
 }
 
 //----------------------------------------------------------------------------//
@@ -1122,20 +1119,13 @@ void Window::setAlwaysOnTop(bool setting)
 
     d_alwaysOnTop = setting;
 
-    // we only proceed if we have a parent (otherwise we can have no siblings)
     if (d_parent)
     {
-        if (d_zOrderingEnabled)
-        {
-            // remove us from our parent's draw list
-            getParent()->removeWindowFromDrawList(*this);
-            // re-attach ourselves to our parent's draw list which will move us
-            // in behind sibling windows with the same 'always-on-top' setting
-            // as we have.
-            getParent()->addWindowToDrawList(*this, true);
-            // notify relevant windows about the z-order change.
-            onZChange_impl();
-        }
+        // The draw list stores topmost windows after the normal ones, so the
+        // window should change its place even if z-ordering is disabled.
+        getParent()->removeWindowFromDrawList(*this);
+        getParent()->addWindowToDrawList(*this);
+        onZChange_impl();
     }
 
     WindowEventArgs args(this);
