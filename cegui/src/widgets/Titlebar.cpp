@@ -161,14 +161,14 @@ void Titlebar::onDoubleClick(MouseButtonEventArgs& e)
 //----------------------------------------------------------------------------//
 void Titlebar::onCaptureLost(WindowEventArgs& e)
 {
-    // Base class processing
-    Window::onCaptureLost(e);
-
     // when we lose out hold on the cursor inputs, we are no longer dragging.
     d_dragging = false;
 
     // restore old constraint area
     getGUIContext().setCursorConstraintArea(d_oldCursorArea);
+
+    // Base class processing. Must be last because an event handler may detach the window.
+    Window::onCaptureLost(e);
 }
 
 //----------------------------------------------------------------------------//

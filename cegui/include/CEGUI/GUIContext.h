@@ -362,6 +362,10 @@ protected:
     void updateInputAutoRepeating(float timeElapsed);
     bool sendScrollEvent(float delta, Window* window);
 
+    //! Notify the window, unless it is already handling the same event
+    void notifyDeactivated(Window* window, Window* otherWindow);
+    void notifyCaptureLost(Window* window, WindowEventArgs& args);
+
     void drawWindowContentToTarget(std::uint32_t drawModeMask);
     void drawContent(std::uint32_t drawModeMask = DrawModeMaskAll) override;
 
@@ -389,6 +393,8 @@ protected:
     Window* d_tooltipWindow = nullptr;
     Window* d_tooltipSource = nullptr;
     Window* d_activeWindow = nullptr;
+    Window* d_deactivatingWindow = nullptr;  //!< its deactivation event is being handled
+    Window* d_captureLosingWindow = nullptr; //!< its capture lost event is being handled
     WindowNavigator* d_windowNavigator = nullptr;
 
     Font* d_defaultFont = nullptr;

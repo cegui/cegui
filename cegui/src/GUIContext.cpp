@@ -38,9 +38,32 @@
 #include "CEGUI/GlobalEventSet.h"
 #include "CEGUI/CoordConverter.h"
 #include <algorithm>
+#include <utility>
 
 namespace CEGUI
 {
+//! Temporarily changes a variable, the old value is restored when the scope ends
+template <typename T>
+class ScopedAssignment final
+{
+public:
+
+    ScopedAssignment(T& variable, T value) :
+        d_variable(variable),
+        d_previous(std::exchange(variable, std::move(value)))
+    {}
+
+    ~ScopedAssignment() { d_variable = std::move(d_previous); }
+
+    ScopedAssignment(const ScopedAssignment&) = delete;
+    ScopedAssignment& operator=(const ScopedAssignment&) = delete;
+
+private:
+
+    T& d_variable;
+    T d_previous;
+};
+
 //----------------------------------------------------------------------------//
 const String GUIContext::EventRootWindowChanged("RootWindowChanged");
 const String GUIContext::EventCursorImageChanged("CursorImageChanged");
@@ -143,14 +166,21 @@ bool GUIContext::setActiveWindow(Window* window, bool moveToFront)
         {
             releaseInputCapture(false, curr);
 
-            ActivationEventArgs args(curr);
-            args.otherWindow = window;
-            curr->onDeactivated(args);
+            if (d_activeWindow == prevActiveWindow)
+                notifyDeactivated(curr, window);
+
+            // An event handler moved the focus, for example by destroying the window. Continue from the window that has it now.
+            if (d_activeWindow != prevActiveWindow)
+                return setActiveWindow(window, false) || zOrderChanged;
 
             curr = curr->getParent();
         }
         while (curr != commonAncestor);
     }
+
+    // An event handler may have detached the new window
+    if (window && window->getGUIContextPtr() != this)
+        window = nullptr;
 
     d_activeWindow = window;
 
@@ -172,10 +202,13 @@ bool GUIContext::setActiveWindow(Window* window, bool moveToFront)
                 reversedList.push_back(curr);
                 curr = curr->getParent();
             }
-            while (curr != commonAncestor);
+            while (curr && curr != commonAncestor);
 
             for (auto it = reversedList.rbegin(); it != reversedList.rend(); ++it)
             {
+                if ((*it)->getGUIContextPtr() != this)
+                    break;
+
                 ActivationEventArgs args((*it));
                 args.otherWindow = prevActiveWindow;
                 (*it)->onActivated(args);
@@ -184,6 +217,18 @@ bool GUIContext::setActiveWindow(Window* window, bool moveToFront)
     }
 
     return zOrderChanged;
+}
+
+//----------------------------------------------------------------------------//
+void GUIContext::notifyDeactivated(Window* window, Window* otherWindow)
+{
+    if (window == d_deactivatingWindow)
+        return;
+
+    const ScopedAssignment scope(d_deactivatingWindow, window);
+    ActivationEventArgs args(window);
+    args.otherWindow = otherWindow;
+    window->onDeactivated(args);
 }
 
 //----------------------------------------------------------------------------//
@@ -227,17 +272,25 @@ bool GUIContext::captureInput(Window* window)
         if (window->restoresOldCapture())
             d_oldCaptureWindow = d_captureWindow;
 
-        d_captureWindow->onCaptureLost(args);
+        notifyCaptureLost(d_captureWindow, args);
         args.handled = 0;
 
         d_autoRepeatMouseButton = MouseButton::Invalid;
         d_windowContainingCursorIsUpToDate = false;
+
+        // An event handler may have detached the new window
+        if (window->getGUIContextPtr() != this)
+        {
+            d_captureWindow = nullptr;
+            d_oldCaptureWindow = nullptr;
+            return false;
+        }
     }
 
     d_captureWindow = window;
     window->onCaptureGained(args);
 
-    return true;
+    return d_captureWindow == window;
 }
 
 //----------------------------------------------------------------------------//
@@ -251,8 +304,13 @@ void GUIContext::releaseInputCapture(bool allowRestoreOld, Window* exactWindow)
     if (exactWindow && d_captureWindow != exactWindow)
         return;
 
-    WindowEventArgs args(d_captureWindow);
-    d_captureWindow->onCaptureLost(args);
+    Window* const releasedWindow = d_captureWindow;
+    WindowEventArgs args(releasedWindow);
+    notifyCaptureLost(releasedWindow, args);
+
+    // The capture was already released or passed on if an event handler detached the window
+    if (d_captureWindow != releasedWindow)
+        return;
 
     d_autoRepeatMouseButton = MouseButton::Invalid;
     d_windowContainingCursorIsUpToDate = false;
@@ -271,6 +329,16 @@ void GUIContext::releaseInputCapture(bool allowRestoreOld, Window* exactWindow)
     }
 
     d_oldCaptureWindow = nullptr;
+}
+
+//----------------------------------------------------------------------------//
+void GUIContext::notifyCaptureLost(Window* window, WindowEventArgs& args)
+{
+    if (window == d_captureLosingWindow)
+        return;
+
+    const ScopedAssignment scope(d_captureLosingWindow, window);
+    window->onCaptureLost(args);
 }
 
 //----------------------------------------------------------------------------//
@@ -759,15 +827,17 @@ void GUIContext::updateInputAutoRepeating(float timeElapsed)
         return;
 
     // Send events according to elapsed time
-    MouseButtonEventArgs args(d_captureWindow, d_cursorPosition, d_mouseButtons, d_modifierKeys, d_autoRepeatMouseButton);
+    Window* const window = d_captureWindow;
+    MouseButtonEventArgs args(window, d_cursorPosition, d_mouseButtons, d_modifierKeys, d_autoRepeatMouseButton);
     args.d_generatedClickEventOrder = d_clickTracker.clickCount;
     do
     {
         args.handled = 0;
-        d_captureWindow->onMouseButtonDown(args);
+        window->onMouseButtonDown(args);
         d_autoRepeatElapsed -= repeatRate;
     }
-    while (d_autoRepeatElapsed >= repeatRate);
+    // An event handler can release the capture (e.g. by hiding the window), which also ends the repeating
+    while (d_captureWindow == window && d_autoRepeatMouseButton != MouseButton::Invalid && d_autoRepeatElapsed >= repeatRate);
 }
 
 //----------------------------------------------------------------------------//

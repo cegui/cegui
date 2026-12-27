@@ -502,6 +502,9 @@ void FrameWindow::onTextChanged(WindowEventArgs& e)
 void FrameWindow::onActivated(ActivationEventArgs& e)
 {
     Window::onActivated(e);
+    if (d_destructionStarted) // by an event handler
+        return;
+
     getTitlebar()->invalidate();
 }
 
@@ -509,6 +512,9 @@ void FrameWindow::onActivated(ActivationEventArgs& e)
 void FrameWindow::onDeactivated(ActivationEventArgs& e)
 {
     Window::onDeactivated(e);
+    if (d_destructionStarted) // by an event handler
+        return;
+
     getTitlebar()->invalidate();
 }
 
