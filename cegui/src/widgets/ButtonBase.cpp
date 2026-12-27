@@ -127,7 +127,8 @@ void ButtonBase::onCaptureLost(WindowEventArgs& e)
 	Window::onCaptureLost(e);
 
 	d_pushed = false;
-    d_guiContext->updateWindowContainingCursor();
+    if (d_guiContext) // an event handler may have detached the button
+        d_guiContext->updateWindowContainingCursor();
 	invalidate();
 	++e.handled;
 }
