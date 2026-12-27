@@ -155,11 +155,21 @@ The reference for each element is arranged into sections, as described below:
       from which the target value of this key frame will be fetched.  If this
       attribute is not specified, you should specify the @c value attribute.
     - @c progression: Optional attribute indicating the method of progression
-      towards this key frame value over time.  The available options are:
-        - @c "linear" (default value(.
+      towards this key frame value over time.  "in" starts slowly, "out" ends
+      slowly and "in out" does both.  "back" and "elastic" leave the range
+      between both key frames for a moment.  The available options are:
+        - @c "linear" (default value).
         - @c "discrete"
         - @c "quadratic accelerating"
         - @c "quadratic decelerating"
+        - @c "sine in", @c "sine out", @c "sine in out"
+        - @c "quadratic in", @c "quadratic out", @c "quadratic in out"
+        - @c "cubic in", @c "cubic out", @c "cubic in out"
+        - @c "quartic in", @c "quartic out", @c "quartic in out"
+        - @c "exponential in", @c "exponential out", @c "exponential in out"
+        - @c "back in", @c "back out", @c "back in out"
+        - @c "elastic out"
+        - @c "bounce out"
 
 - Usage:
     - The \<KeyFrame\> element may only appear as sub-elements of the
