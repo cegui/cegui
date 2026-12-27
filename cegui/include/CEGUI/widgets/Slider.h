@@ -152,7 +152,7 @@ public:
     value_type getStepSize() const { return d_stepSize; }
 
     //! \brief Return the fraction of the current value between min (0) and max (1).
-    float getValueFraction() const { return static_cast<float>(d_currentValue - d_minValue) / static_cast<float>(d_maxValue - d_minValue); }
+    float getValueFraction() const { return d_maxValue > d_minValue ? static_cast<float>(d_currentValue - d_minValue) / static_cast<float>(d_maxValue - d_minValue) : 0.f; }
 
     //! \brief Round the value passed to the nearest step
     value_type roundToStep(value_type value) const;
@@ -211,6 +211,9 @@ public:
     Thumb* getThumb() const;
 
 protected:
+
+    //! \brief Add to the current slider value. A discrete slider goes from its maximum to the last step below.
+    void changeCurrentValue(value_type delta);
 
     // Delegated to the window renderer
     virtual void updateThumb();
