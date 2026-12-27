@@ -40,6 +40,9 @@
 #include "CEGUI/Animation_xmlHandler.h"
 #include "CEGUI/Quaternion.h"
 #include "CEGUI/SharedStringStream.h"
+#include <memory>
+#include <utility>
+#include <vector>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -283,18 +286,18 @@ void AnimationManager::destroyAnimationInstance(AnimationInstance* instance)
             return;
         }
     }
-
-    throw InvalidRequestException("Given animation instance not found.");
 }
 
 //----------------------------------------------------------------------------//
 void AnimationManager::destroyAnimationInstances(PropertySet* target)
 {
+    // Destroying a running instance fires an event, its handler may access the instances
+    std::vector<std::unique_ptr<AnimationInstance>> destroyed;
     for (auto it = d_animationInstances.begin(); it != d_animationInstances.end(); /**/)
     {
         if (it->second->getTarget() == target)
         {
-            delete it->second;
+            destroyed.emplace_back(it->second);
             it = d_animationInstances.erase(it);
         }
         else
@@ -307,18 +310,19 @@ void AnimationManager::destroyAnimationInstances(PropertySet* target)
 //----------------------------------------------------------------------------//
 void AnimationManager::destroyAllInstancesOfAnimation(Animation* animation)
 {
+    std::vector<std::unique_ptr<AnimationInstance>> destroyed;
     const auto range = d_animationInstances.equal_range(animation);
     for (auto it = range.first; it != range.second; ++it)
-        delete it->second;
+        destroyed.emplace_back(it->second);
     d_animationInstances.erase(range.first, range.second);
 }
 
 //----------------------------------------------------------------------------//
 void AnimationManager::destroyAllAnimationInstances()
 {
-    for (const auto& pair : d_animationInstances)
+    const auto destroyed = std::exchange(d_animationInstances, {});
+    for (const auto& pair : destroyed)
         delete pair.second;
-    d_animationInstances.clear();
 }
 
 //----------------------------------------------------------------------------//
@@ -356,9 +360,15 @@ size_t AnimationManager::getNumAnimationInstances() const
 //----------------------------------------------------------------------------//
 void AnimationManager::autoStepInstances(float delta)
 {
+    // Event handlers may create and destroy instances
+    std::vector<std::pair<AnimationInstance*, std::weak_ptr<const void>>> instances;
+    instances.reserve(d_animationInstances.size());
     for (const auto& pair : d_animationInstances)
-    	if (pair.second->isAutoSteppingEnabled())
-            pair.second->step(delta);
+        instances.emplace_back(pair.second, pair.second->getLifetimeToken());
+
+    for (const auto& [instance, lifetime] : instances)
+        if (!lifetime.expired() && instance->isAutoSteppingEnabled())
+            instance->step(delta);
 }
 
 //----------------------------------------------------------------------------//

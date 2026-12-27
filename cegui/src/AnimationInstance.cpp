@@ -147,8 +147,10 @@ void AnimationInstance::start(bool skipNextStep)
         Logger::getSingleton().logEvent(
             "AnimationInstance::start - Starting an animation instance with "
             "no animation definition or 0 duration has no effect!", LoggingLevel::Informative);
+        const auto lifetime = getLifetimeToken();
         onAnimationStarted();
-        onAnimationEnded();
+        if (!lifetime.expired())
+            onAnimationEnded();
     }
 }
 
@@ -182,8 +184,10 @@ void AnimationInstance::unpause(bool skipNextStep)
         Logger::getSingleton().logEvent(
             "AnimationInstance::unpause - Unpausing an animation instance with "
             "no animation definition or 0 duration has no effect!", LoggingLevel::Informative);
+        const auto lifetime = getLifetimeToken();
         onAnimationUnpaused();
-        onAnimationEnded();
+        if (!lifetime.expired())
+            onAnimationEnded();
     }
 }
 
@@ -201,8 +205,11 @@ void AnimationInstance::finish()
 {
     if (d_definition)
     {
+        const auto lifetime = getLifetimeToken();
         setPosition(d_definition->getDuration());
         apply();
+        if (lifetime.expired())
+            return;
     }
 
     d_running = false;
@@ -254,6 +261,7 @@ void AnimationInstance::step(float delta)
         delta = 0.0f;
     }
 
+    const auto lifetime = getLifetimeToken();
     const float duration = d_definition->getDuration();
 
     // we modify the delta according to playback speed
@@ -271,10 +279,16 @@ void AnimationInstance::step(float delta)
 
         if (newPosition >= duration)
         {
-            newPosition = duration;
+            // Apply the final state first, the event handlers may restart or destroy this instance
+            d_running = false;
+            setPosition(duration);
+            apply();
 
-            stop();
-            onAnimationEnded();
+            if (!lifetime.expired())
+                onAnimationStopped();
+            if (!lifetime.expired())
+                onAnimationEnded();
+            return;
         }
 
         setPosition(newPosition);
@@ -288,6 +302,8 @@ void AnimationInstance::step(float delta)
         {
             newPosition -= duration;
             onAnimationLooped();
+            if (lifetime.expired())
+                return;
         }
 
         setPosition(newPosition);
@@ -310,6 +326,8 @@ void AnimationInstance::step(float delta)
 
                 newPosition = -newPosition;
                 onAnimationLooped();
+                if (lifetime.expired())
+                    return;
             }
 
             if (newPosition > duration)
@@ -318,6 +336,8 @@ void AnimationInstance::step(float delta)
 
                 newPosition = 2.0f * duration - newPosition;
                 onAnimationLooped();
+                if (lifetime.expired())
+                    return;
             }
         }
 

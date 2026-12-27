@@ -25,6 +25,8 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "CEGUI/Window.h"
+#include "CEGUI/WindowManager.h"
 #include "CEGUI/Animation.h"
 #include "CEGUI/AnimationInstance.h"
 #include "CEGUI/AnimationManager.h"
@@ -113,6 +115,64 @@ BOOST_AUTO_TEST_CASE(PlayLoopReplayMode)
     BOOST_CHECK_CLOSE(instance->getPosition(), 1.0f, 0.0001f);
 
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
+}
+
+BOOST_AUTO_TEST_CASE(DestroyInstanceInEventHandler)
+{
+    using CEGUI::AnimationInstance;
+    using ReplayMode = CEGUI::Animation::ReplayMode;
+    auto& manager = CEGUI::AnimationManager::getSingleton();
+    const size_t instanceCount = manager.getNumAnimationInstances();
+
+    const auto check = [&](CEGUI::Animation* definition, const CEGUI::String& eventName, ReplayMode mode)
+    {
+        BOOST_TEST_CONTEXT(eventName)
+        {
+            CEGUI::EventSet receiver;
+            receiver.subscribeEvent(eventName, [&manager](const CEGUI::EventArgs& args)
+            {
+                manager.destroyAnimationInstance(static_cast<const CEGUI::AnimationEventArgs&>(args).instance);
+            });
+
+            definition->setReplayMode(mode);
+            for (int i = 0; i < 2; ++i)
+            {
+                AnimationInstance* instance = manager.instantiateAnimation(definition);
+                instance->setEventReceiver(&receiver);
+                instance->start(false);
+            }
+
+            manager.autoStepInstances(0.8f);
+            manager.autoStepInstances(0.8f);
+            BOOST_CHECK_EQUAL(manager.getNumAnimationInstances(), instanceCount);
+        }
+    };
+
+    check(d_zeroToOne, AnimationInstance::EventAnimationStopped, ReplayMode::PlayOnce);
+    check(d_zeroToOne, AnimationInstance::EventAnimationEnded, ReplayMode::PlayOnce);
+    check(d_zeroToOne, AnimationInstance::EventAnimationLooped, ReplayMode::Loop);
+    check(d_zeroToOne, AnimationInstance::EventAnimationLooped, ReplayMode::Bounce);
+    check(d_zeroDuration, AnimationInstance::EventAnimationStarted, ReplayMode::PlayOnce);
+}
+
+BOOST_AUTO_TEST_CASE(DestroyTargetInPropertyHandler)
+{
+    auto& manager = CEGUI::AnimationManager::getSingleton();
+    auto& windowManager = CEGUI::WindowManager::getSingleton();
+    const size_t instanceCount = manager.getNumAnimationInstances();
+    d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::PlayOnce);
+
+    CEGUI::Window* window = windowManager.createWindow("DefaultWindow");
+    window->subscribeEvent(CEGUI::Window::EventAlphaChanged, [&windowManager, window]
+    {
+        windowManager.destroyWindow(window);
+    });
+
+    CEGUI::AnimationInstance* instance = manager.instantiateAnimation(d_zeroToOne);
+    instance->setTargetWindow(window);
+    instance->start(false);
+    instance->step(0.5f);
+    BOOST_CHECK_EQUAL(manager.getNumAnimationInstances(), instanceCount);
 }
 
 BOOST_AUTO_TEST_CASE(PlayBounceReplayMode)

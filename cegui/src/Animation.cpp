@@ -279,8 +279,14 @@ void Animation::savePropertyValues(AnimationInstance* instance)
 //----------------------------------------------------------------------------//
 void Animation::apply(AnimationInstance* instance)
 {
+    // Event handlers of the changed properties may destroy the instance and this definition
+    const auto lifetime = instance->getLifetimeToken();
     for (Affector* affector : d_affectors)
+    {
         affector->apply(instance);
+        if (lifetime.expired())
+            return;
+    }
 }
 
 //----------------------------------------------------------------------------//

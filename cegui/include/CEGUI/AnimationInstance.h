@@ -32,6 +32,7 @@
 #include "CEGUI/EventArgs.h"
 #include "CEGUI/Event.h"
 #include <map>
+#include <memory>
 #include <vector>
 
 #if defined(_MSC_VER)
@@ -401,6 +402,9 @@ public:
 	*/
     void apply();
 
+    //! Expires when this instance is destroyed, which any event handler may do
+    std::weak_ptr<const void> getLifetimeToken() const { return d_lifetimeToken; }
+
 private:
     //! this is called when animation starts
     void onAnimationStarted();
@@ -457,6 +461,8 @@ private:
 
     //! tracks auto event connections we make.
     std::vector<Event::Connection> d_autoConnections;
+
+    const std::shared_ptr<const void> d_lifetimeToken = std::make_shared<bool>();
 };
 
 } // End of  CEGUI namespace section

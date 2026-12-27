@@ -298,6 +298,8 @@ void Window::destroy()
     }
 
     AnimationManager::getSingleton().destroyAnimationInstances(this);
+    d_showAnimInst = nullptr;
+    d_hideAnimInst = nullptr;
 
     cleanupChildren();
 
@@ -696,8 +698,13 @@ void Window::setVisible(bool setting, bool force)
 
     if (animToPlay)
     {
+        const auto lifetime = animToPlay->getLifetimeToken();
         if (!animToPlay->isRunning())
             animToPlay->start();
+
+        // An event handler may have destroyed the window
+        if (lifetime.expired())
+            return;
 
         if (force)
             animToPlay->setPosition(animToPlay->getDefinition()->getDuration());
