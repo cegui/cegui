@@ -278,8 +278,7 @@ void TabControl::addTab(Window* wnd)
         wnd->setVisible(false);
 
 	// when adding the 1st page, autosize tab pane height
-    if (d_tabHeight.d_scale == 0 && d_tabHeight.d_offset == -1)
-        d_tabHeight.d_offset = 8 + getEffectiveFont()->getFontHeight();
+    initialiseTabHeight();
 
     // Just request redraw
     performChildLayout(false, false);
@@ -431,7 +430,7 @@ void TabControl::makeTabVisible_impl(Window* wnd)
     if (!tb)
         return;
 
-    float ww = getPixelSize().d_width;
+    float ww = getTabButtonPane()->getPixelSize().d_width;
     float x = CoordConverter::asAbsolute(tb->getPosition().d_x, ww);
     float w = tb->getPixelSize().d_width;
     float lx = 0, rx = ww;
@@ -531,14 +530,28 @@ void TabControl::onSelectionChanged(WindowEventArgs& e)
 /*************************************************************************
 Font changed event
 *************************************************************************/
-void TabControl::onFontChanged(WindowEventArgs&)
+void TabControl::onFontChanged(WindowEventArgs& e)
 {
+    if (!d_tabButtonVector.empty())
+        initialiseTabHeight();
+
     // Propagate font change to buttons
     for (size_t i = 0; i < d_tabButtonVector.size(); ++i)
-    {
         d_tabButtonVector[i]->setFont(getEffectiveFont());
-        calculateTabButtonSizePosition(i);
-    }
+
+    // Lays out the buttons and fires the event
+    Window::onFontChanged(e);
+}
+/*************************************************************************
+	Derive the tab height from the font
+*************************************************************************/
+void TabControl::initialiseTabHeight()
+{
+    if (d_tabHeight != UDim(0.f, -1.f))
+        return;
+
+    if (const Font* const font = getEffectiveFont())
+        d_tabHeight.d_offset = 8 + font->getFontHeight();
 }
 /*************************************************************************
 	Calculate size and position for a tab button
@@ -557,7 +570,8 @@ void TabControl::calculateTabButtonSizePosition(size_t index)
 
     btn->setArea(position, size);
 
-    const float x = position.d_x.d_offset;
+    // The position has a relative part if the padding is relative
+    const float x = CoordConverter::asAbsolute(position.d_x, getTabButtonPane()->getPixelSize().d_width);
     btn->setVisible((x < getPixelSize().d_width) && (x + btn->getPixelSize().d_width > 0));
     btn->invalidate();
 }
@@ -609,9 +623,9 @@ void TabControl::performChildLayout(bool client, bool nonClient)
 
         // Now check if tab pane wasn't scrolled too far
         --i;
-        float xmax = d_tabButtonVector [i]->getXPosition ().d_offset +
-            d_tabButtonVector [i]->getPixelSize ().d_width;
         float width = tabButtonPane->getPixelSize ().d_width;
+        float xmax = CoordConverter::asAbsolute(d_tabButtonVector [i]->getXPosition (), width) +
+            d_tabButtonVector [i]->getPixelSize ().d_width;
 
         // If right button margin exceeds right window margin,
         // or leftmost button is at offset 0, finish
@@ -819,9 +833,10 @@ bool TabControl::handleScrollPane(const EventArgs& e)
 
 bool TabControl::handleDraggedPane(const EventArgs& e)
 {
-    const MouseButtonEventArgs& pe = static_cast<const MouseButtonEventArgs&>(e);
+    // The event is fired for a middle button press and for cursor moves after it
+    const CursorInputEventArgs& pe = static_cast<const CursorInputEventArgs&>(e);
 
-    if (pe.d_button == MouseButton::Middle)
+    if (dynamic_cast<const MouseButtonEventArgs*>(&e))
     {
         // This is the middle cursor source activate event, remember initial drag position
         Window *but_pane = getTabButtonPane();
@@ -829,7 +844,7 @@ bool TabControl::handleDraggedPane(const EventArgs& e)
             but_pane->getOuterRectClipper().d_min.x) -
             d_firstTabOffset;
     }
-    else if (pe.d_button == MouseButton::Invalid)
+    else
     {
         // Regular cursor move event
         Window *but_pane = getTabButtonPane();

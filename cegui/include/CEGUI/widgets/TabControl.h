@@ -487,6 +487,9 @@ protected:
     */
     void calculateTabButtonSizePosition(size_t index);
 
+    //! Derive the tab height from the font if it is not set yet
+    void initialiseTabHeight();
+
 protected:
     /*************************************************************************
 		Private methods
