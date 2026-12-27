@@ -82,18 +82,23 @@ void Titlebar::onCursorMove(CursorMoveEventArgs& e)
 //----------------------------------------------------------------------------//
 void Titlebar::onMouseButtonDown(MouseButtonEventArgs& e)
 {
-    Window::onMouseButtonDown(e);
-
     if (e.d_button == MouseButton::Left)
     {
         // Sizing border events are propagated to the owning FrameWindow
         auto frameWnd = dynamic_cast<FrameWindow*>(d_parent);
-        if (frameWnd && frameWnd->isSizingEnabled())
+        if (frameWnd && frameWnd->getSizingBorderAtPoint(e.d_localPos) != FrameWindow::SizingLocation::Invalid)
         {
-            if (frameWnd->getSizingBorderAtPoint(e.d_localPos) != FrameWindow::SizingLocation::Invalid)
-                return;
+            // The event is already handled if this click has moved the window to the front
+            e.handled = 0;
+            Window::onMouseButtonDown(e);
+            return;
         }
+    }
 
+    Window::onMouseButtonDown(e);
+
+    if (e.d_button == MouseButton::Left)
+    {
         if (d_parent && d_dragEnabled)
         {
             // we want all cursor inputs from now on
