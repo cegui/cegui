@@ -191,21 +191,24 @@ public:
 
     /*!
     \brief
-        Set the modal state for this Window.
+        Activate a window and make it the modal target of this context.
 
-    \note
-        This returns the previous modal window into normal state.
-
-    \param state
-        Boolean value defining if this Window should be the modal target.
-        - true if this Window should be activated and set as the modal target.
-        - false if the modal target should be cleared if this Window is
-          currently the modal target.
+    \param window
+        The new modal window. A previous modal window that is still visible is
+        remembered and becomes modal again when the new one is released, hidden
+        or destroyed. nullptr clears the modal window and all remembered ones.
 
     \return
         true if the \a window became modal for this context
     */
     bool setModalWindow(Window* window);
+
+    /*!
+    \brief
+        End the modal state of the given window only. If it was the current modal
+        window, the previous one becomes modal again and gets its focus back.
+    */
+    void releaseModalWindow(Window* window);
 
     //! Return a pointer to the Window that is currently set as modal.
     Window* getModalWindow() const { return d_modalWindow; }
@@ -384,10 +387,21 @@ protected:
     //! returns whether the window containing the cursor had changed.
     void updateWindowContainingCursorInternal(Window* windowWithCursor);
     Window* getCursorTargetWindow(const glm::vec2& pt, bool allow_disabled) const;
+    //! Returns the topmost modal window that can be seen. A hidden one should not block the input of the other windows.
+    Window* getVisibleModalWindow() const;
+    void restorePreviousModalWindow();
+
+    //! A modal window that waits until the ones opened over it are closed
+    struct SuspendedModalWindow
+    {
+        Window* window;
+        Window* focusedWindow; //!< had the focus when another window became modal, can be nullptr
+    };
 
     Window* d_rootWindow = nullptr;
     Window* d_windowContainingCursor = nullptr;
     Window* d_modalWindow = nullptr;
+    std::vector<SuspendedModalWindow> d_suspendedModalWindows;
     Window* d_captureWindow = nullptr;
     Window* d_oldCaptureWindow = nullptr;
     Window* d_tooltipWindow = nullptr;
