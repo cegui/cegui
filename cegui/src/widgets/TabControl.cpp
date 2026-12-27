@@ -33,6 +33,7 @@
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/Logger.h"
+#include <algorithm>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -117,6 +118,10 @@ void TabControl::initialiseComponents()
         buttonScrollRight->subscribeEvent (
             PushButton::EventClicked, Event::Subscriber(
                 &CEGUI::TabControl::handleScrollPane, this));
+
+    // Contents can also leave the pane without removeTab(), for example when they are destroyed
+    getTabPane()->subscribeEvent(Window::EventChildRemoved,
+        Event::Subscriber(&TabControl::handleContentWindowRemoved, this));
 }
 /*************************************************************************
 Get the number of tabs
@@ -248,13 +253,26 @@ void TabControl::addTab(Window* wnd)
         return;
     }
 
+    // Add the window to the content pane
+    Window* const contentPane = getTabPane();
+    contentPane->addChild(wnd);
+
+    // An event handler may have moved or destroyed the window
+    if (wnd->getParent() != contentPane)
+        return;
+
     // Create a new TabButton
     addButtonForTabContent(wnd);
-    // Add the window to the content pane
-    getTabPane()->addChild(wnd);
+
+    // Subscribe to changes of the text and the name to update the button
+    d_eventConnections.emplace(wnd, wnd->subscribeEvent(Window::EventTextChanged,
+        Event::Subscriber(&TabControl::handleContentWindowTextChanged, this)));
+    d_eventConnections.emplace(wnd, wnd->subscribeEvent(Window::EventNameChanged,
+        Event::Subscriber(&TabControl::handleContentWindowNameChanged, this)));
+
     // Auto-select?
     if (getTabCount() == 1)
-        setSelectedTab(wnd->getName());
+        selectTab_impl(wnd);
     else
         // initialise invisible content
         wnd->setVisible(false);
@@ -266,11 +284,6 @@ void TabControl::addTab(Window* wnd)
     // Just request redraw
     performChildLayout(false, false);
     invalidate();
-    // Subscribe to text changed event so that we can resize as needed
-    d_eventConnections[wnd] =
-        wnd->subscribeEvent(Window::EventTextChanged,
-            Event::Subscriber(&TabControl::handleContentWindowTextChanged,
-                              this));
 }
 /*************************************************************************
 Remove a tab
@@ -301,10 +314,9 @@ void TabControl::addButtonForTabContent(Window* wnd)
     tb->setFont(getEffectiveFont());
     // Set target window
     tb->setTargetWindow(wnd);
-    // Instert into map
-    d_tabButtonVector.push_back(tb);
     // add the button
     getTabButtonPane()->addChild(tb);
+    d_tabButtonVector.push_back(tb);
     // Subscribe to clicked event so that we can change tab
     tb->subscribeEvent(TabButton::EventClicked,
         Event::Subscriber(&TabControl::handleTabButtonClicked, this));
@@ -319,32 +331,32 @@ void TabControl::addButtonForTabContent(Window* wnd)
 *************************************************************************/
 TabButton* TabControl::getButtonForTabContents(Window* wnd) const
 {
-    for (size_t i = 0; i < d_tabButtonVector.size (); ++i)
-        if (d_tabButtonVector [i]->getTargetWindow () == wnd)
-            return d_tabButtonVector [i];
+    if (TabButton* const button = findButtonForTabContents(wnd))
+        return button;
 
     throw UnknownObjectException(
         "The Window object is not a tab contents.");
+}
+/*************************************************************************
+    Return the tab button for the given tab content window, if any
+*************************************************************************/
+TabButton* TabControl::findButtonForTabContents(const Window* wnd) const
+{
+    const auto it = std::find_if(d_tabButtonVector.cbegin(), d_tabButtonVector.cend(),
+        [wnd](TabButton* button) { return button->getTargetWindow() == wnd; });
+    return (it != d_tabButtonVector.cend()) ? *it : nullptr;
 }
 /*************************************************************************
 Remove tab button
 *************************************************************************/
 void TabControl::removeButtonForTabContent(Window* wnd)
 {
-    // get
-    TabButton* tb = static_cast<TabButton*>(
-        getTabButtonPane()->getChild(makeButtonName(wnd)));
-    // remove
-    TabButtonVector::iterator i;
-    for (i = d_tabButtonVector.begin (); i < d_tabButtonVector.end (); ++i)
-        if (*i == tb)
-        {
-            d_tabButtonVector.erase (i);
-            break;
-        }
-    getTabButtonPane()->removeChild(tb);
-	// destroy
-	WindowManager::getSingleton().destroyWindow(tb);
+    TabButton* const button = getButtonForTabContents(wnd);
+    d_tabButtonVector.erase(std::find(d_tabButtonVector.begin(), d_tabButtonVector.end(), button));
+
+    // The button pane may have been destroyed first
+    if (WindowManager::getSingleton().isAlive(button))
+        WindowManager::getSingleton().destroyWindow(button);
 }
 /*************************************************************************
 Remove tab button
@@ -358,25 +370,42 @@ Select tab implementation
 *************************************************************************/
 void TabControl::selectTab_impl(Window* wnd)
 {
+    // Keep the current selection if there is no such tab
+    TabButton* const selectedButton = findButtonForTabContents(wnd);
+    if (!selectedButton)
+        return;
+
     makeTabVisible_impl(wnd);
 
-    bool modified = false;
-    // Iterate in order of tab index
-    for (size_t i = 0; i < d_tabButtonVector.size(); ++i)
+    // Event handlers can remove tabs, select another one or destroy this control
+    const auto isStillSelected = [this, wnd, selectedButton]
     {
-        // get corresponding tab button and content window
-        TabButton* tb = d_tabButtonVector [i];
-        Window* child = tb->getTargetWindow();
-        // Should we be selecting?
-        bool selectThis = (child == wnd);
-        // Are we modifying this tab?
-        modified = modified || (tb->isSelected() != selectThis);
-        // Select tab & set visible if this is the window, not otherwise
-        tb->setSelected(selectThis);
-        child->setVisible(selectThis);
+        return !d_destructionStarted &&
+            findButtonForTabContents(wnd) == selectedButton &&
+            selectedButton->isSelected();
+    };
+
+    bool modified = !selectedButton->isSelected();
+    selectedButton->setSelected(true);
+    wnd->setVisible(true);
+
+    const auto buttons = d_tabButtonVector;
+    for (TabButton* const button : buttons)
+    {
+        if (!isStillSelected())
+            return;
+
+        Window* const contents = button->getTargetWindow();
+        if (button == selectedButton || findButtonForTabContents(contents) != button)
+            continue;
+
+        modified = modified || button->isSelected();
+        button->setSelected(false);
+        contents->setVisible(false);
     }
+
     // Trigger event?
-    if (modified)
+    if (modified && isStillSelected())
     {
         WindowEventArgs args(this);
         onSelectionChanged(args);
@@ -537,7 +566,7 @@ Layout the widgets
 *************************************************************************/
 void TabControl::performChildLayout(bool client, bool nonClient)
 {
-    if (d_initialising)
+    if (d_initialising || d_destructionStarted)
         return;
 
     Window* tabButtonPane = getTabButtonPane();
@@ -610,14 +639,57 @@ bool TabControl::handleContentWindowTextChanged(const EventArgs& args)
 {
     // update text
     const WindowEventArgs& wargs = static_cast<const WindowEventArgs&>(args);
-    Window* tabButton = getTabButtonPane()->getChild(
-        makeButtonName(wargs.window));
+    Window* tabButton = getButtonForTabContents(wargs.window);
     tabButton->setText(wargs.window->getText());
     // sort out the layout
     performChildLayout(false, false);
 	invalidate();
 
 	return true;
+}
+/*************************************************************************
+Name changed on a content window
+*************************************************************************/
+bool TabControl::handleContentWindowNameChanged(const EventArgs& args)
+{
+    Window* const wnd = static_cast<const WindowEventArgs&>(args).window;
+    getButtonForTabContents(wnd)->setName(makeButtonName(wnd));
+
+    return true;
+}
+/*************************************************************************
+Content window removed from the pane
+*************************************************************************/
+bool TabControl::handleContentWindowRemoved(const EventArgs& args)
+{
+    if (d_destructionStarted)
+        return false;
+
+    // The window may be under destruction, so it is only used to find its tab
+    auto* const wnd = static_cast<Window*>(static_cast<const ElementEventArgs&>(args).element);
+    const TabButton* const button = findButtonForTabContents(wnd);
+    if (!button)
+        return false;
+
+    const bool wasSelected = button->isSelected();
+    const size_t index = std::distance(d_tabButtonVector.begin(),
+        std::find(d_tabButtonVector.begin(), d_tabButtonVector.end(), button));
+
+    d_eventConnections.erase(wnd);
+    removeButtonForTabContent(wnd);
+
+    // The panes are destroyed if the look'n'feel changes
+    if (!findChild(ContentPaneName) || !findChild(TabButtonPaneName))
+        return true;
+
+    // Select the next tab, or the previous one if the last was removed
+    if (wasSelected && !d_tabButtonVector.empty())
+        selectTab_impl(d_tabButtonVector[std::min(index, d_tabButtonVector.size() - 1)]->getTargetWindow());
+
+    performChildLayout(false, false);
+    invalidate();
+
+    return true;
 }
 /*************************************************************************
 Tab button clicked
@@ -794,23 +866,8 @@ void TabControl::removeTab_impl(Window* window)
     if (!window)
         return;
 
-    // delete connection to event we subscribed earlier
-    d_eventConnections.erase(window);
-    // Was this selected?
-    bool reselect = window->isEffectiveVisible();
-    // Tab buttons are the 2nd onward children
+    // The tab is removed in handleContentWindowRemoved()
     getTabPane()->removeChild(window);
-
-    // remove button too
-    removeButtonForTabContent(window);
-
-    if (reselect && (getTabCount() > 0))
-        // Select another tab
-        setSelectedTab(getTabPane()->getChildAtIndex(0)->getName());
-
-    performChildLayout(false, false);
-
-    invalidate();
 }
 
 Window* TabControl::findChildByNamePath_impl(const String& name_path) const

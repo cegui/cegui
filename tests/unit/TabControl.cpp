@@ -1,0 +1,225 @@
+/***************************************************************************
+ *   Copyright (C) 2004 - 2026 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+
+#include "CEGUI/GUIContext.h"
+#include "CEGUI/Renderer.h"
+#include "CEGUI/System.h"
+#include "CEGUI/WindowManager.h"
+#include "CEGUI/widgets/TabButton.h"
+#include "CEGUI/widgets/TabControl.h"
+
+#include <boost/test/unit_test.hpp>
+
+#include <utility>
+
+struct TabControlFixture
+{
+    TabControlFixture() :
+        d_context(CEGUI::System::getSingleton().createGUIContext(
+            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget())),
+        d_root(CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow"))
+    {
+        CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800.f, 600.f));
+        d_context.setRootWindow(d_root);
+
+        d_tabControl = static_cast<CEGUI::TabControl*>(d_root->createChild("TaharezLook/TabControl"));
+        d_tabControl->setSize(CEGUI::USize(cegui_reldim(1.f), cegui_reldim(1.f)));
+
+        d_first = d_tabControl->createChild("DefaultWindow", "First");
+        d_second = d_tabControl->createChild("DefaultWindow", "Second");
+        d_third = d_tabControl->createChild("DefaultWindow", "Third");
+
+        d_tabControl->subscribeEvent(CEGUI::TabControl::EventSelectionChanged, [this] { ++d_selectionChangedCount; });
+    }
+
+    ~TabControlFixture()
+    {
+        CEGUI::WindowManager::getSingleton().destroyWindow(d_root);
+        CEGUI::System::getSingleton().destroyGUIContext(d_context);
+    }
+
+    static void destroy(CEGUI::Window*& window)
+    {
+        if (CEGUI::Window* const destroyed = std::exchange(window, nullptr))
+            CEGUI::WindowManager::getSingleton().destroyWindow(destroyed);
+    }
+
+    // Only the contents of the selected tab are visible
+    void checkSelected(const CEGUI::Window* selected)
+    {
+        BOOST_CHECK_EQUAL(d_tabControl->getTabContentsAtIndex(d_tabControl->getSelectedTabIndex()), selected);
+
+        for (size_t i = 0; i < d_tabControl->getTabCount(); ++i)
+        {
+            CEGUI::Window* contents = d_tabControl->getTabContentsAtIndex(i);
+            BOOST_REQUIRE(contents);
+            BOOST_CHECK_EQUAL(contents->isVisible(), contents == selected);
+            BOOST_CHECK_EQUAL(d_tabControl->isTabContentsSelected(contents), contents == selected);
+        }
+    }
+
+    CEGUI::GUIContext& d_context;
+    CEGUI::Window* d_root;
+    CEGUI::TabControl* d_tabControl;
+    CEGUI::Window* d_first;
+    CEGUI::Window* d_second;
+    CEGUI::Window* d_third;
+    int d_selectionChangedCount = 0;
+};
+
+BOOST_FIXTURE_TEST_SUITE(TabControl, TabControlFixture)
+
+BOOST_AUTO_TEST_CASE(SelectTab)
+{
+    checkSelected(d_first);
+
+    d_tabControl->setSelectedTab("Third");
+    checkSelected(d_third);
+    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+
+    d_tabControl->setSelectedTab("Third");
+    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+
+    d_tabControl->setSelectedTabAtIndex(3);
+    checkSelected(d_third);
+    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+}
+
+BOOST_AUTO_TEST_CASE(ContentsDestroyed)
+{
+    d_tabControl->setSelectedTab("Second");
+
+    destroy(d_second);
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    checkSelected(d_third);
+
+    destroy(d_third);
+    checkSelected(d_first);
+
+    destroy(d_first);
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 0);
+    BOOST_CHECK(!d_tabControl->getTabContentsAtIndex(0));
+}
+
+BOOST_AUTO_TEST_CASE(ContentsMoved)
+{
+    d_root->addChild(d_first);
+    BOOST_CHECK_EQUAL(d_first->getParent(), d_root);
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    checkSelected(d_second);
+
+    d_tabControl->addChild(d_first);
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 3);
+    checkSelected(d_second);
+}
+
+BOOST_AUTO_TEST_CASE(ContentsRenamed)
+{
+    CEGUI::TabButton* const button = d_tabControl->getButtonForTabContents(d_first);
+    d_first->setName("Renamed");
+    d_first->setText("Text");
+    BOOST_CHECK_EQUAL(button->getText(), "Text");
+
+    // The old name is free again
+    CEGUI::Window* const added = d_tabControl->createChild("DefaultWindow", "First");
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 4);
+
+    d_tabControl->removeTab("Renamed");
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 3);
+    BOOST_CHECK_EQUAL(d_tabControl->getTabContentsAtIndex(2), added);
+    checkSelected(d_second);
+    CEGUI::WindowManager::getSingleton().destroyWindow(d_first);
+}
+
+BOOST_AUTO_TEST_CASE(NameAlreadyUsed)
+{
+    CEGUI::Window* const duplicate = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow", "First");
+    BOOST_CHECK_THROW(d_tabControl->addTab(duplicate), CEGUI::AlreadyExistsException);
+    CEGUI::WindowManager::getSingleton().destroyWindow(duplicate);
+
+    BOOST_CHECK(!d_tabControl->getTabContentsAtIndex(3));
+    d_tabControl->setSelectedTab("Second");
+    checkSelected(d_second);
+}
+
+BOOST_AUTO_TEST_CASE(SelectedTabRemovedWhileHidden)
+{
+    d_tabControl->hide();
+    d_tabControl->removeTab("First");
+    checkSelected(d_second);
+    CEGUI::WindowManager::getSingleton().destroyWindow(d_first);
+}
+
+BOOST_AUTO_TEST_CASE(OldTabDestroyedWhenHidden)
+{
+    d_first->subscribeEvent(CEGUI::Window::EventHidden, [&] { destroy(d_first); });
+
+    d_tabControl->setSelectedTab("Second");
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    checkSelected(d_second);
+    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+}
+
+BOOST_AUTO_TEST_CASE(NewTabDestroyedWhenSelected)
+{
+    d_first->subscribeEvent(CEGUI::Window::EventHidden, [&] { destroy(d_second); });
+
+    d_tabControl->setSelectedTab("Second");
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    checkSelected(d_third);
+}
+
+BOOST_AUTO_TEST_CASE(OtherTabSelectedByHandler)
+{
+    d_second->subscribeEvent(CEGUI::Window::EventShown, [&] { d_tabControl->setSelectedTab("Third"); });
+
+    d_tabControl->setSelectedTab("Second");
+    checkSelected(d_third);
+}
+
+BOOST_AUTO_TEST_CASE(DestroyedBySelection)
+{
+    d_first->subscribeEvent(CEGUI::Window::EventHidden, [&]
+    {
+        CEGUI::WindowManager::getSingleton().destroyWindow(d_tabControl);
+    });
+
+    d_tabControl->setSelectedTab("Second");
+    BOOST_CHECK_EQUAL(d_root->getChildCount(), 0);
+}
+
+BOOST_AUTO_TEST_CASE(RemovedByHandlerWhenAdded)
+{
+    CEGUI::Window* const pane = d_tabControl->getChild("__auto_TabPane__");
+    CEGUI::Window* const added = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow", "Added");
+    pane->subscribeEvent(CEGUI::Window::EventChildAdded, [&] { pane->removeChild(added); });
+
+    d_tabControl->addTab(added);
+    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 3);
+    BOOST_CHECK(!d_tabControl->getTabContentsAtIndex(3));
+    checkSelected(d_first);
+    CEGUI::WindowManager::getSingleton().destroyWindow(added);
+}
+
+BOOST_AUTO_TEST_SUITE_END()

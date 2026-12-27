@@ -427,6 +427,9 @@ protected:
     */
     TabButton*  createTabButton(const String& name) const;
 
+    //! Returns the tab button for the given tab content window or nullptr if it has none.
+    TabButton* findButtonForTabContents(const Window* wnd) const;
+
     //! Implementation function to do main work of removing a tab.
     void removeTab_impl(Window* window);
 
@@ -461,7 +464,7 @@ protected:
     TabPanePosition d_tabPanePos;   //!< The position of the tab pane
     float       d_btGrabPos;        //!< The position on the button tab where user grabbed
     //! Container used to track event subscriptions to added tab windows.
-    std::map<Window*, Event::ScopedConnection> d_eventConnections;
+    std::multimap<Window*, Event::ScopedConnection> d_eventConnections;
     /*************************************************************************
     Abstract Implementation Functions (must be provided by derived class)
     *************************************************************************/
@@ -500,6 +503,8 @@ protected:
     Event handlers
     *************************************************************************/
     bool handleContentWindowTextChanged(const EventArgs& args);
+    bool handleContentWindowNameChanged(const EventArgs& args);
+    bool handleContentWindowRemoved(const EventArgs& args);
     bool handleTabButtonClicked(const EventArgs& args);
     bool handleScrollPane(const EventArgs& e);
     bool handleDraggedPane(const EventArgs& e);
