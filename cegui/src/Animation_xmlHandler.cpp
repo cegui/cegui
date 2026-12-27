@@ -268,20 +268,16 @@ AnimationKeyFrameHandler::AnimationKeyFrameHandler(
 
     CEGUI_LOGINSANE(log_event);
 
-    KeyFrame::Progression progression;
-    if (progressionStr == ProgressionDiscrete)
-        progression = KeyFrame::Progression::Discrete;
-    else if (progressionStr == ProgressionQuadraticAccelerating)
-        progression = KeyFrame::Progression::QuadraticAccelerating;
-    else if (progressionStr == ProgressionQuadraticDecelerating)
-        progression = KeyFrame::Progression::QuadraticDecelerating;
-    else
-        progression = KeyFrame::Progression::Linear;
+    const auto progression = KeyFrame::progressionFromString(progressionStr);
+    if (!progression && !progressionStr.empty())
+        Logger::getSingleton().logEvent(
+            "Unknown key frame progression '" + progressionStr +
+            "', linear is used.", LoggingLevel::Error);
 
     affector.createKeyFrame(
         attributes.getValueAsFloat(PositionAttribute),
         attributes.getValueAsString(ValueAttribute),
-        progression,
+        progression.value_or(KeyFrame::Progression::Linear),
         attributes.getValueAsString(SourcePropertyAttribute));
     
     if (affector.getNumKeyFrames() == 1 && !progressionStr.empty())

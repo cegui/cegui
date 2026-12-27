@@ -29,6 +29,7 @@
 #include "CEGUI/AnimationInstance.h"
 #include "CEGUI/AnimationManager.h"
 #include "CEGUI/Affector.h"
+#include "CEGUI/KeyFrame.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -177,6 +178,33 @@ BOOST_AUTO_TEST_CASE(ZeroDurationReplayModes)
 
         CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
     }
+}
+
+BOOST_AUTO_TEST_CASE(Progressions)
+{
+    using CEGUI::KeyFrame;
+    using Progression = KeyFrame::Progression;
+
+    for (int i = 0; i <= static_cast<int>(Progression::BounceOut); ++i)
+    {
+        const auto progression = static_cast<Progression>(i);
+
+        // every progression starts at 0 and ends at 1
+        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, 0.0f), 0.0f);
+        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, 1.0f), 1.0f);
+        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, -1.0f), 0.0f);
+        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, 2.0f), 1.0f);
+
+        BOOST_CHECK(KeyFrame::progressionFromString(KeyFrame::progressionToString(progression)) == progression);
+    }
+
+    BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::QuadraticAccelerating, 0.5f), 0.25f, 0.01f);
+    BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::QuadraticOut, 0.5f), 0.75f, 0.01f);
+    BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::CubicInOut, 0.25f), 0.0625f, 0.01f);
+    BOOST_CHECK_LT(KeyFrame::ease(Progression::BackIn, 0.3f), 0.0f);
+    BOOST_CHECK_GT(KeyFrame::ease(Progression::BackOut, 0.7f), 1.0f);
+
+    BOOST_CHECK(!KeyFrame::progressionFromString("unknown"));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

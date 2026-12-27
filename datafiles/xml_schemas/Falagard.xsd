@@ -524,6 +524,26 @@
             <xsd:enumeration value="discrete" />
             <xsd:enumeration value="quadratic accelerating" />
             <xsd:enumeration value="quadratic decelerating" />
+            <xsd:enumeration value="sine in" />
+            <xsd:enumeration value="sine out" />
+            <xsd:enumeration value="sine in out" />
+            <xsd:enumeration value="quadratic in" />
+            <xsd:enumeration value="quadratic out" />
+            <xsd:enumeration value="quadratic in out" />
+            <xsd:enumeration value="cubic in" />
+            <xsd:enumeration value="cubic out" />
+            <xsd:enumeration value="cubic in out" />
+            <xsd:enumeration value="quartic in" />
+            <xsd:enumeration value="quartic out" />
+            <xsd:enumeration value="quartic in out" />
+            <xsd:enumeration value="exponential in" />
+            <xsd:enumeration value="exponential out" />
+            <xsd:enumeration value="exponential in out" />
+            <xsd:enumeration value="back in" />
+            <xsd:enumeration value="back out" />
+            <xsd:enumeration value="back in out" />
+            <xsd:enumeration value="elastic out" />
+            <xsd:enumeration value="bounce out" />
         </xsd:restriction>
     </xsd:simpleType>
     <xsd:simpleType name="animActionEnum">

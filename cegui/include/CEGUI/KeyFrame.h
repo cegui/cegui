@@ -30,6 +30,7 @@
 #define _CEGUIKeyFrame_h_
 
 #include "CEGUI/String.h"
+#include <optional>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -56,16 +57,62 @@ public:
     {
         //! linear progression
         Linear,
-        //! progress is accelerated, starts slow and speeds up
+        //! progress is accelerated, starts slow and speeds up ("quadratic in")
         QuadraticAccelerating,
-        //! progress is decelerated, starts fast and slows down
+        /** progress is decelerated, starts fast and slows down. This is the
+         * square root of the position: it jumps at the start and still moves
+         * when it ends. Prefer QuadraticOut or CubicOut.
+         */
         QuadraticDecelerating,
         /** left neighbour's value is picked if interpolation position is lower
          * than 1.0, right is only picked when interpolation position is exactly
          * 1.0
          */
-        Discrete
+        Discrete,
+
+        /** Easing functions. "In" starts slowly, "Out" ends slowly, "InOut"
+         * does both. Sine is the softest, Exponential the strongest.
+         */
+        SineIn,
+        SineOut,
+        SineInOut,
+        QuadraticOut,
+        QuadraticInOut,
+        CubicIn,
+        CubicOut,
+        CubicInOut,
+        QuarticIn,
+        QuarticOut,
+        QuarticInOut,
+        ExponentialIn,
+        ExponentialOut,
+        ExponentialInOut,
+        /** The following ones leave the range between both key frames, except
+         * for BounceOut: use them for positions and sizes, not for colours.
+         */
+        BackIn,
+        BackOut,
+        BackInOut,
+        ElasticOut,
+        BounceOut
     };
+
+    /*!
+    \brief
+        Applies a progression to a position between 0 and 1. Can also be used
+        without animations.
+
+    \return
+        0 for position 0 and 1 for position 1. Positions outside of this range
+        are clamped.
+    */
+    static float ease(Progression progression, float position);
+
+    //! Returns the name of a progression as used in XML files.
+    static const String& progressionToString(Progression progression);
+
+    //! Returns the progression with the given XML name, or nothing if there is none.
+    static std::optional<Progression> progressionFromString(const String& name);
 
     //! internal constructor, please use Affector::createKeyFrame
     KeyFrame(Affector* parent, float position);
