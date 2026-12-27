@@ -1119,7 +1119,7 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
                     if (d_clickTracker.clickCount > 1)
                     {
                         d_clickTracker.clickCount = 1;
-                        d_clickTracker.downTime = std::chrono::steady_clock::now() - std::chrono::duration_cast<std::chrono::seconds>(std::chrono::duration<float>(d_multiClickTimeout));
+                        d_clickTracker.downTime = std::chrono::steady_clock::now() - std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(d_multiClickTimeout));
                     }
                 }
             }
