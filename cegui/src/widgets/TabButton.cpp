@@ -105,6 +105,13 @@ void TabButton::onMouseButtonUp(MouseButtonEventArgs& e)
 }
 
 //----------------------------------------------------------------------------//
+void TabButton::onCaptureLost(WindowEventArgs& e)
+{
+    d_dragging = false;
+    ButtonBase::onCaptureLost(e);
+}
+
+//----------------------------------------------------------------------------//
 void TabButton::onClick(MouseButtonEventArgs& e)
 {
     if (e.d_button == MouseButton::Left && isPushed())
