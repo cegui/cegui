@@ -589,7 +589,7 @@ void GUIContext::showTooltip(bool force)
             d_tooltipWindow->setText(d_tooltipSource->getTooltipTextIncludingInheritance());
     }));
 
-    d_tooltipEventConnections.push_back(d_tooltipSource->subscribeEvent(
+    d_tooltipEventConnections.push_back(d_tooltipWindow->subscribeEvent(
         Window::EventSized, [this](const EventArgs& args)
     {
         positionTooltip();
@@ -649,11 +649,8 @@ void GUIContext::positionTooltip()
     if (!d_tooltipWindow)
         return;
 
+    // Calculate in screen coordinates
     glm::vec2 pos = d_cursorPosition;
-    if (auto parent = d_tooltipWindow->getParent())
-    {
-        pos -= parent->getUnclippedInnerRect().get().d_min;
-    }
     if (d_cursorImage)
     {
         pos.x += d_cursorImage->getRenderedSize().d_width;
@@ -675,6 +672,10 @@ void GUIContext::positionTooltip()
     // prevent being cut off at edges
     pos.x = std::max(0.0f, std::min(pos.x, d_surfaceSize.d_width - tipRect.getWidth()));
     pos.y = std::max(0.0f, std::min(pos.y, d_surfaceSize.d_height - tipRect.getHeight()));
+
+    // The position of the window is relative to its parent
+    if (auto parent = d_tooltipWindow->getParent())
+        pos -= parent->getUnclippedInnerRect().get().d_min;
 
     // set final position of tooltip window.
     d_tooltipWindow->setPosition(UVector2(cegui_absdim(pos.x), cegui_absdim(pos.y)));
