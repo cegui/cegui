@@ -1255,12 +1255,14 @@ void Window::draw(std::uint32_t drawModeMask)
             drawSelf(ctx, drawModeMask);
 
         // render any child windows
-        for (auto wnd : d_drawList)
-            wnd->draw(drawModeMask);
+        // Event handlers can change the list
+        for (size_t i = 0; i < d_drawList.size(); ++i)
+            d_drawList[i]->draw(drawModeMask);
     }
 
     // do final rendering for surface if it's ours
-    if (ctx.owner == this && allowDrawing)
+    // An event handler may have released it
+    if (ctx.owner == this && ctx.surface == d_surface && allowDrawing)
         ctx.surface->draw(drawModeMask);
 }
 
@@ -1268,7 +1270,10 @@ void Window::draw(std::uint32_t drawModeMask)
 void Window::drawSelf(const RenderingContext& ctx, std::uint32_t drawModeMask)
 {
     bufferGeometry(ctx, drawModeMask);
-    ctx.surface->addGeometryBuffers(ctx.queue, d_geometryBuffers);
+
+    // An event handler may have detached the window
+    if (d_guiContext)
+        ctx.surface->addGeometryBuffers(ctx.queue, d_geometryBuffers);
 }
 
 //----------------------------------------------------------------------------//
@@ -1338,11 +1343,23 @@ void Window::addChild_impl(Element* element)
             getNamePath() + " since an Element with that name is already "
             "attached.");
 
+    // Leaving the old parent fires events. The handlers can move or destroy the window, or destroy this one.
+    if (Element* const oldParent = wnd->getParentElement())
+    {
+        oldParent->removeChild(wnd);
+        if (wnd->getParentElement() || wnd->d_destructionStarted || d_destructionStarted)
+            return;
+    }
+
     Element::addChild_impl(element);
 
     // Register the new child for drawing
     addWindowToDrawList(*wnd);
     wnd->onZChange_impl();
+
+    // An event handler may have moved or destroyed the child
+    if (wnd->getParent() != this)
+        return;
 
     if (d_guiContext)
         wnd->attachToGUIContext(d_guiContext);
@@ -1379,11 +1396,13 @@ void Window::onZChange_impl()
     }
     else
     {
-        const size_t child_count = d_parent->getChildCount();
-        for (size_t i = 0; i < child_count; ++i)
+        // Event handlers can add and remove windows, including this one
+        const Window* const parent = getParent();
+        for (size_t i = 0; i < parent->getChildCount(); ++i)
         {
-            WindowEventArgs args(getParent()->getChildAtIndex(i));
-            getParent()->getChildAtIndex(i)->onZChanged(args);
+            Window* const child = parent->getChildAtIndex(i);
+            WindowEventArgs args(child);
+            child->onZChanged(args);
         }
 
     }
@@ -2396,8 +2415,11 @@ void Window::notifyDefaultFontChanged()
         onFontChanged(args);
     }
 
-    for (Element* child : d_children)
-        static_cast<Window*>(child)->notifyDefaultFontChanged();
+    // Event handlers can add and remove children
+    const auto children = d_children;
+    for (Element* child : children)
+        if (child->getParentElement() == this)
+            static_cast<Window*>(child)->notifyDefaultFontChanged();
 }
 
 //----------------------------------------------------------------------------//
@@ -2405,8 +2427,11 @@ bool Window::notifyFontRenderSizeChanged(const Font& font)
 {
     bool result = handleFontRenderSizeChange(font);
 
-    for (Element* child : d_children)
-        result |= static_cast<Window*>(child)->notifyFontRenderSizeChanged(font);
+    // Event handlers can add and remove children
+    const auto children = d_children;
+    for (Element* child : children)
+        if (child->getParentElement() == this)
+            result |= static_cast<Window*>(child)->notifyFontRenderSizeChanged(font);
 
     return result;
 }
@@ -3063,8 +3088,11 @@ void Window::setGUIContextRecursively(GUIContext* context)
 
     d_guiContext = context;
 
-    for (auto child : d_children)
-        static_cast<Window*>(child)->setGUIContextRecursively(context);
+    // Event handlers can add and remove children
+    const auto children = d_children;
+    for (Element* child : children)
+        if (child->getParentElement() == this)
+            static_cast<Window*>(child)->setGUIContextRecursively(context);
 }
 
 //----------------------------------------------------------------------------//
@@ -3082,8 +3110,15 @@ void Window::attachToGUIContext(GUIContext* context)
     {
         notifyScreenAreaChanged();
 
+        // Event handlers can detach the window again
+        if (d_guiContext != context)
+            return;
+
         if (prevDefaultFont != d_guiContext->getDefaultFont())
             notifyDefaultFontChanged();
+
+        if (d_guiContext != context)
+            return;
 
         // Need to call this since we could have missed notifications while we were detached
         if (auto font = getEffectiveFont())
