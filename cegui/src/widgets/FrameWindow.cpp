@@ -94,8 +94,15 @@ bool FrameWindow::isCloseButtonEnabled() const
 //----------------------------------------------------------------------------//
 void FrameWindow::setFrameEnabled(bool setting)
 {
+    if (d_frameEnabled == setting)
+        return;
+
     d_frameEnabled = setting;
     invalidate();
+
+    // The client area depends on the frame
+    if (!d_initialising)
+        notifyScreenAreaChanged(false);
 }
 
 //----------------------------------------------------------------------------//
@@ -105,6 +112,11 @@ void FrameWindow::setTitleBarEnabled(bool setting)
     {
         titlebar->setEnabled(setting);
         titlebar->setVisible(setting);
+        invalidate();
+
+        // The client area depends on the title bar
+        if (!d_initialising)
+            notifyScreenAreaChanged(false);
     }
 }
 
@@ -479,12 +491,15 @@ void FrameWindow::onCaptureLost(WindowEventArgs& e)
     // default processing (this is now essential as it controls event firing).
     Window::onCaptureLost(e);
 
-    // reset sizing state
-    d_beingSized = false;
+    if (d_beingSized)
+    {
+        // reset sizing state
+        d_beingSized = false;
 
-    // do drag-sizing ended notification
-    WindowEventArgs args(this);
-    onDragSizingEnded(args);
+        // do drag-sizing ended notification
+        WindowEventArgs args(this);
+        onDragSizingEnded(args);
+    }
 
     ++e.handled;
 }
