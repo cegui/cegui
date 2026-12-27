@@ -264,10 +264,14 @@ void Element::handleAreaChangesRecursively(bool movedOnScreen)
 //----------------------------------------------------------------------------//
 void Element::performChildLayout(bool client, bool nonClient)
 {
-    if (client || nonClient)
-        for (Element* child : d_children)
-            if (child->isNonClient() ? nonClient : client)
-                child->notifyScreenAreaChanged();
+    if (!client && !nonClient)
+        return;
+
+    // Event handlers can add and remove children
+    const auto children = d_children;
+    for (Element* child : children)
+        if (child->d_parent == this && (child->isNonClient() ? nonClient : client))
+            child->notifyScreenAreaChanged();
 }
 
 //----------------------------------------------------------------------------//
@@ -732,6 +736,11 @@ void Element::addChild(Element* element)
         return;
 
     addChild_impl(element);
+
+    // An event handler may have moved or destroyed the element.
+    // Some containers keep it in an inner pane, so it isn't always a direct child
+    if (!element->isDescendantOf(this))
+        return;
 
     ElementEventArgs args(element);
     onChildAdded(args);
