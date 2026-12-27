@@ -198,9 +198,7 @@ protected:
         Returns the numerical representation of the current editbox text.
 
     \return
-        value that is the numerical equivalent of the editbox text.
-
-    \exception InvalidRequestException  thrown if the text can not be converted.
+        value that is the numerical equivalent of the editbox text, or 0 if it doesn't start with a number.
     */
     virtual value_type getValueFromText() const;
 
@@ -314,6 +312,7 @@ protected:
     bool handleIncreaseButton(const EventArgs& e);
     bool handleDecreaseButton(const EventArgs& e);
     bool handleEditTextChange(const EventArgs& e);
+    bool handleEditboxDeactivated(const EventArgs& e);
 
     /*************************************************************************
         Data Fields

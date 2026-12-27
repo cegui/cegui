@@ -84,6 +84,7 @@ void Spinner::initialiseComponents()
     increaseButton->subscribeEvent(Window::EventMouseButtonDown, Event::Subscriber(&Spinner::handleIncreaseButton, this));
     decreaseButton->subscribeEvent(Window::EventMouseButtonDown, Event::Subscriber(&Spinner::handleDecreaseButton, this));
     editbox->subscribeEvent(Window::EventTextChanged, Event::Subscriber(&Spinner::handleEditTextChange, this));
+    editbox->subscribeEvent(Window::EventDeactivated, Event::Subscriber(&Spinner::handleEditboxDeactivated, this));
 
     // final initialisation
     setTextInputMode(TextInputMode::Integer); // here to setup editbox validation
@@ -193,6 +194,17 @@ void Spinner::setTextInputMode(TextInputMode mode)
 }
 
 //----------------------------------------------------------------------------//
+//! Return 0 for unfinished input like "-" and the nearest possible value if the number is too large for the type
+template <typename T>
+static T parseNumber(const String& text, std::ios_base& (*base)(std::ios_base&))
+{
+    T value{};
+    std::stringstream& stream = SharedStringstream::GetPreparedStream(text);
+    stream >> base >> value >> std::dec;
+    return value;
+}
+
+//----------------------------------------------------------------------------//
 Spinner::value_type Spinner::getValueFromText() const
 {
     const String& text = getEditbox()->getText();
@@ -200,35 +212,13 @@ Spinner::value_type Spinner::getValueFromText() const
     switch (d_inputMode)
     {
         case TextInputMode::FloatingPoint:
-            return static_cast<value_type>(PropertyHelper<float>::fromString(text));
+            return parseNumber<value_type>(text, std::dec);
         case TextInputMode::Integer:
-            return static_cast<value_type>(PropertyHelper<int>::fromString(text));
+            return parseNumber<int>(text, std::dec);
         case TextInputMode::Hexadecimal:
-        {
-            unsigned int tempUint;
-            std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-            sstream << std::hex << text;
-            sstream >> tempUint;
-            sstream << std::dec;
-            if (sstream.fail())
-                throw InvalidRequestException("The string '" + getEditbox()->getText() +
-                    "' could not be converted to numerical representation.");
-            
-            return static_cast<value_type>(tempUint);
-        }
+            return parseNumber<unsigned int>(text, std::hex);
         case TextInputMode::Octal:
-        {
-            unsigned int tempUint;
-            std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-            sstream << std::oct << text;
-            sstream >> tempUint;
-            sstream << std::dec;
-            if (sstream.fail())
-                throw InvalidRequestException("The string '" + getEditbox()->getText() +
-                    "' could not be converted to numerical representation.");
-            
-            return static_cast<value_type>(tempUint);
-        }
+            return parseNumber<unsigned int>(text, std::oct);
         default:
             throw InvalidRequestException(
                 "An unknown TextInputMode was encountered.");
@@ -427,6 +417,18 @@ bool Spinner::handleEditTextChange(const EventArgs&)
     setText(getEditbox()->getText());
     setCurrentValue(getValueFromText());
     return true;
+}
+
+//----------------------------------------------------------------------------//
+bool Spinner::handleEditboxDeactivated(const EventArgs&)
+{
+    if (d_destructionStarted)
+        return false;
+
+    // The text can be unfinished or out of range, replace it with the current value
+    updateEditboxText();
+    setText(getEditbox()->getText());
+    return false;
 }
 
 //----------------------------------------------------------------------------//

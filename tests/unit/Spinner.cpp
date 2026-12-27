@@ -30,6 +30,7 @@
 #ifdef CEGUI_HAS_PCRE_REGEX
 
 #include "CEGUI/widgets/Spinner.h"
+#include "CEGUI/widgets/Editbox.h"
 #include "CEGUI/WindowManager.h"
 
 #include <boost/test/unit_test.hpp>
@@ -126,6 +127,32 @@ BOOST_AUTO_TEST_CASE(CurrentValueStringProperty)
     d_spinner->setProperty("CurrentValue", "-123");
     BOOST_CHECK_EQUAL(d_spinner->getProperty("CurrentValue"), "-123");
     BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), -123);
+}
+
+BOOST_AUTO_TEST_CASE(UnfinishedOrTooLongInput)
+{
+    using Mode = CEGUI::Spinner::TextInputMode;
+    CEGUI::Window* editbox = d_spinner->getChild(CEGUI::Spinner::EditboxName);
+
+    const auto check = [&](Mode mode, const CEGUI::String& text, double expectedValue)
+    {
+        d_spinner->setTextInputMode(mode);
+        d_spinner->setCurrentValue(1.0);
+        BOOST_CHECK_NO_THROW(editbox->setText(text));
+        BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), expectedValue);
+    };
+
+    check(Mode::Integer, "", 0.0);
+    check(Mode::Integer, "-", 0.0);
+    check(Mode::Integer, "99999999999", d_spinner->getMaximumValue());
+    check(Mode::Integer, "-99999999999", d_spinner->getMinimumValue());
+    check(Mode::FloatingPoint, "-.", 0.0);
+    check(Mode::FloatingPoint, "0.1", 0.1);
+    check(Mode::Hexadecimal, "", 0.0);
+    check(Mode::Hexadecimal, "FF", 255.0);
+    check(Mode::Hexadecimal, "FFFFFFFFFFFF", d_spinner->getMaximumValue());
+    check(Mode::Octal, "", 0.0);
+    check(Mode::Octal, "17", 15.0);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
