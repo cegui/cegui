@@ -28,6 +28,8 @@
  ***************************************************************************/
 #include "CEGUI/widgets/Slider.h"
 #include "CEGUI/widgets/Thumb.h"
+#include <algorithm>
+#include <cmath>
 
 namespace CEGUI
 {
@@ -74,11 +76,29 @@ void Slider::initialiseComponents()
 //----------------------------------------------------------------------------//
 Slider::value_type Slider::roundToStep(value_type value) const
 {
-    const auto rem = std::fmod(value - d_minValue, d_stepSize);
-    value -= rem;
-    if (rem > 0.5 * d_stepSize)
-        value += d_stepSize;
-    return value;
+    if (d_stepSize <= 0)
+        return value;
+
+    value = std::max(std::min(value, d_maxValue), d_minValue);
+    const value_type nearest = d_minValue + std::round((value - d_minValue) / d_stepSize) * d_stepSize;
+
+    // The maximum is always possible, even if the range is not a multiple of the step size
+    return (d_maxValue - value < std::abs(nearest - value)) ? d_maxValue : nearest;
+}
+
+//----------------------------------------------------------------------------//
+void Slider::changeCurrentValue(value_type delta)
+{
+    value_type value = d_currentValue;
+
+    // The last step before the maximum can be shorter than the others. Stepping down from the maximum stops at the last full step.
+    if (d_discrete && d_stepSize > 0 && delta <= -d_stepSize && value >= d_maxValue)
+    {
+        constexpr value_type tolerance = 0.001; // against rounding errors if the range is a multiple of the step size
+        value = d_minValue + std::ceil((d_maxValue - d_minValue) / d_stepSize - tolerance) * d_stepSize;
+    }
+
+    setCurrentValue(value + delta);
 }
 
 //----------------------------------------------------------------------------//
@@ -219,7 +239,7 @@ void Slider::onMouseButtonDown(MouseButtonEventArgs& e)
         // adjust slider position in whichever direction as required.
         const float adj = getAdjustDirectionFromPoint(e.d_surfacePos);
 		if (adj != 0.f)
-			setCurrentValue(d_currentValue + adj * d_stepSize);
+			changeCurrentValue(adj * d_stepSize);
 
 		++e.handled;
 	}
@@ -231,7 +251,7 @@ void Slider::onScroll(ScrollEventArgs& e)
     Window::onScroll(e);
 
     const value_type prevValue = d_currentValue;
-    setCurrentValue(d_currentValue + d_stepSize * e.d_delta);
+    changeCurrentValue(d_stepSize * e.d_delta);
     if (prevValue != d_currentValue)
         ++e.handled;
 }
@@ -254,7 +274,7 @@ void Slider::onKeyDown(KeyEventArgs& e)
         case Key::Scan::ArrowUp:
             if (isVertical())
             {
-                setCurrentValue(d_currentValue + step);
+                changeCurrentValue(step);
                 ++e.handled;
             }
             break;
@@ -262,7 +282,7 @@ void Slider::onKeyDown(KeyEventArgs& e)
         case Key::Scan::ArrowDown:
             if (isVertical())
             {
-                setCurrentValue(d_currentValue - step);
+                changeCurrentValue(-step);
                 ++e.handled;
             }
             break;
@@ -270,7 +290,7 @@ void Slider::onKeyDown(KeyEventArgs& e)
         case Key::Scan::ArrowLeft:
             if (!isVertical())
             {
-                setCurrentValue(d_currentValue - step);
+                changeCurrentValue(-step);
                 ++e.handled;
             }
             break;
@@ -278,7 +298,7 @@ void Slider::onKeyDown(KeyEventArgs& e)
         case Key::Scan::ArrowRight:
             if (!isVertical())
             {
-                setCurrentValue(d_currentValue + step);
+                changeCurrentValue(step);
                 ++e.handled;
             }
             break;
