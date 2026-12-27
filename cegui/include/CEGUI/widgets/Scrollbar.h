@@ -136,6 +136,16 @@ public:
     */
     static bool standardProcessing(Scrollbar* vert, Scrollbar* horz, float delta, bool horzOnly = false);
 
+    //! Globally sets the time in seconds in which a step of the mouse wheel is scrolled, 0 (default) to jump
+    static void setWheelScrollTime(float seconds) { s_wheelScrollTime = seconds; }
+    static float getWheelScrollTime() { return s_wheelScrollTime; }
+
+    //! Scroll by \a delta within the wheel scroll time (on top of a movement that still runs)
+    void scrollSmoothly(float delta);
+
+    //! Position after the current smooth movement, otherwise the current position
+    float getTargetScrollPosition() const;
+
     /*!
     \brief
         Return the size of the document or data.
@@ -558,6 +568,10 @@ protected:
     // Overridden event handlers
     void onMouseButtonDown(MouseButtonEventArgs& e) override;
     void onScroll(ScrollEventArgs& e) override;
+    void updateSelf(float elapsed) override;
+
+    //! Scroll by a number of steps of the mouse wheel
+    void scrollByWheel(float steps);
 
     // base class overrides
     void banPropertiesForAutoWindow() override;
@@ -573,6 +587,10 @@ protected:
     float d_overlapSize;
     //! Current scroll position.
     float d_position;
+    //! End of a smooth movement and the time left until then
+    float d_targetPosition = 0.f;
+    float d_scrollTimeLeft = 0.f;
+    static float s_wheelScrollTime;
     //! whether 'end lock' mode is enabled.
     bool d_endLockPosition;
 

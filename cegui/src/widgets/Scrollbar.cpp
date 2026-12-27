@@ -29,6 +29,8 @@
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/GUIContext.h"
+#include <algorithm>
+#include <cmath>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -47,6 +49,8 @@ const String Scrollbar::EventScrollConfigChanged("ScrollConfigChanged");
 const String Scrollbar::ThumbName("__auto_thumb__");
 const String Scrollbar::IncreaseButtonName("__auto_incbtn__");
 const String Scrollbar::DecreaseButtonName("__auto_decbtn__");
+
+float Scrollbar::s_wheelScrollTime = 0.f;
 
 //----------------------------------------------------------------------------//
 // Choose the scrollbar that reacts to the wheel
@@ -67,7 +71,7 @@ static Scrollbar* chooseScrollbar(Scrollbar* vert, Scrollbar* horz, bool horzOnl
 static bool canScroll(const Scrollbar& bar, float delta)
 {
     const float maxPosition = bar.getDocumentSize() - bar.getPageSize();
-    const float position = bar.getScrollPosition();
+    const float position = bar.getTargetScrollPosition();
     return (delta > 0.f) ? position < maxPosition - 0.01f : (delta < 0.f && position > 0.01f);
 }
 
@@ -80,7 +84,7 @@ bool Scrollbar::standardProcessing(Scrollbar* vert, Scrollbar* horz, float delta
 
     if (canScroll(*bar, delta))
     {
-        bar->setScrollPosition(bar->getScrollPosition() + bar->getStepSize() * delta);
+        bar->scrollByWheel(delta);
         return true;
     }
 
@@ -225,6 +229,10 @@ void Scrollbar::setOverlapSize(float overlap_size)
 //----------------------------------------------------------------------------//
 void Scrollbar::setScrollPosition(float position)
 {
+    // A new position ends a smooth movement.
+    if (position != d_position)
+        d_scrollTimeLeft = 0.f;
+
     const bool modified = setScrollPosition_impl(position);
     updateThumb();
     if (modified)
@@ -232,6 +240,59 @@ void Scrollbar::setScrollPosition(float position)
         WindowEventArgs args(this);
         onScrollPositionChanged(args);
     }
+}
+
+//----------------------------------------------------------------------------//
+void Scrollbar::scrollSmoothly(float delta)
+{
+    const float target = std::max(0.f, std::min(getTargetScrollPosition() + delta, getMaxScrollPosition()));
+
+    // A hidden window is not updated
+    if (s_wheelScrollTime <= 0.f || !isEffectiveVisible())
+    {
+        setScrollPosition(target);
+        return;
+    }
+
+    d_targetPosition = target;
+    d_scrollTimeLeft = s_wheelScrollTime;
+}
+
+//----------------------------------------------------------------------------//
+float Scrollbar::getTargetScrollPosition() const
+{
+    return (d_scrollTimeLeft > 0.f) ? std::min(d_targetPosition, getMaxScrollPosition()) : d_position;
+}
+
+//----------------------------------------------------------------------------//
+void Scrollbar::updateSelf(float elapsed)
+{
+    Window::updateSelf(elapsed);
+
+    if (d_scrollTimeLeft <= 0.f || elapsed <= 0.f)
+        return;
+
+    // Slows down towards the end, independent of the frame rate
+    const float target = getTargetScrollPosition();
+    const float timeLeft = std::max(0.f, d_scrollTimeLeft - elapsed);
+    const float rest = timeLeft / d_scrollTimeLeft;
+    d_scrollTimeLeft = timeLeft;
+    if (setScrollPosition_impl(target + (d_position - target) * rest * rest))
+    {
+        updateThumb();
+        WindowEventArgs args(this);
+        onScrollPositionChanged(args);
+    }
+}
+
+//----------------------------------------------------------------------------//
+void Scrollbar::scrollByWheel(float steps)
+{
+    // Touchpads send many small parts of a step, they are smooth on their own
+    if (std::abs(steps) < 0.5f)
+        setScrollPosition(getTargetScrollPosition() + d_stepSize * steps);
+    else
+        scrollSmoothly(d_stepSize * steps);
 }
 
 //----------------------------------------------------------------------------//
@@ -291,7 +352,7 @@ void Scrollbar::onScroll(ScrollEventArgs& e)
     Window::onScroll(e);
 
     // scroll by vertical scroll * stepSize
-    setScrollPosition(d_position + d_stepSize * -e.d_delta);
+    scrollByWheel(-e.d_delta);
 
     // ensure the message does not go to our parent.
     ++e.handled;
@@ -499,6 +560,9 @@ void Scrollbar::setConfig(const float* const document_size,
         d_overlapSize = *overlap_size;
         config_changed = true;
     }
+
+    if (position || reset_max_position)
+        d_scrollTimeLeft = 0.f;
 
     if (position)
         position_changed = setScrollPosition_impl(*position);
