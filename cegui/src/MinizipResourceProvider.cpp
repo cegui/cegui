@@ -40,7 +40,7 @@
 
 #if defined (__WIN32__) || defined(_WIN32)
 #   include <shlwapi.h>
-#   define FNMATCH(p, s)    PathMatchSpec(s, p)
+#   define FNMATCH(p, s)    (!PathMatchSpecA(s, p)) // 0 is a match, like fnmatch()
 #   ifdef _MSC_VER
 #       pragma comment(lib, "shlwapi.lib")
 #   endif
