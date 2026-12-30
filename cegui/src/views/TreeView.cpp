@@ -321,11 +321,13 @@ ModelIndex TreeView::indexAtRecursive(TreeViewItemRenderingState& item,
     {
         handled = true;
 
-        float expander_width = getViewRenderer()->getSubtreeExpanderSize().d_width;
-        float base_x = getViewRenderer()->getSubtreeExpanderXIndent(item.d_nestedLevel);
-        base_x -= getHorzScrollbar()->getScrollPosition();
+        const TreeViewWindowRenderer* renderer = getViewRenderer();
+        const float base_x = renderer->getViewRenderArea().left() +
+            renderer->getSubtreeExpanderXIndent(item.d_nestedLevel) -
+            getHorzScrollbar()->getScrollPosition();
+        const float expander_right = base_x + d_subtreeExpanderMargin + renderer->getSubtreeExpanderSize().d_width;
         if (window_position.x >= base_x &&
-            window_position.x <= base_x + expander_width)
+            window_position.x <= expander_right)
         {
             (this->*action)(item, true);
             return ModelIndex();

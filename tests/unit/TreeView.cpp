@@ -398,6 +398,34 @@ BOOST_AUTO_TEST_CASE(CursorPressed_ExpandChild)
     BOOST_REQUIRE(children.at(0)->d_renderedChildren.at(0)->d_subtreeIsExpanded);
 }
 
+BOOST_AUTO_TEST_CASE(CursorPressed_OnRightEdgeOfExpander_Expands)
+{
+    model.addRandomItemWithChildren(model.getRootIndex(), 0, 3);
+    view->prepareForRender();
+
+    const float expander_right = view->getSubtreeExpanderMargin() + expander_width;
+    pressMouseButton(items_pos + glm::vec2(expander_right + 0.5f, font_height / 2), view);
+    BOOST_REQUIRE(expanded_nodes.empty());
+
+    pressMouseButton(items_pos + glm::vec2(expander_right - 0.5f, font_height / 2), view);
+    BOOST_REQUIRE_EQUAL(1, expanded_nodes.size());
+}
+
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(Draw_WithoutFont_DoesNotCrash)
+{
+    // A window outside of a GUI context has no default font
+    Window* detached_view = WindowManager::getSingleton().createWindow("TaharezLook/TreeView");
+    static_cast<TreeView*>(detached_view)->setModel(&model);
+    model.addRandomItemWithChildren(model.getRootIndex(), 0);
+
+    BOOST_REQUIRE(!detached_view->getEffectiveFont());
+    detached_view->draw();
+
+    WindowManager::getSingleton().destroyWindow(detached_view);
+    WindowManager::getSingleton().cleanDeadPool();
+}
+
 BOOST_AUTO_TEST_CASE(SubtreeExpanded_SelectionChanges_DoesNotChangeExpandedState)
 {
     model.addRandomItemWithChildren(model.getRootIndex(), 0, 3);

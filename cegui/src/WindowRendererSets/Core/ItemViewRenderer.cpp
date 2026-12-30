@@ -98,7 +98,8 @@ void ItemViewRenderer::createRenderGeometryAndAddToItemView(
 
     // Draw text
     glm::vec2 draw_pos(draw_rect.getPosition());
-    draw_pos.y += CoordConverter::alignToPixels((font->getLineSpacing() - font->getFontHeight()) * 0.5f);
+    if (font)
+        draw_pos.y += CoordConverter::alignToPixels((font->getLineSpacing() - font->getFontHeight()) * 0.5f);
     renderedText.createRenderGeometry(view->getGeometryBuffers(), draw_pos, modColours, item_clipper);
 }
 
