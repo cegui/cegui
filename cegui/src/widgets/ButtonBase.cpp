@@ -113,10 +113,10 @@ void ButtonBase::setPushedState(bool pushed)
 {
     d_pushed = pushed;
 
-    if (!pushed)
+    if (!pushed && d_guiContext)
 	    updateInternalState(getUnprojectedPosition(d_guiContext->getCursorPosition()));
     else
-        d_hovering = true;
+        d_hovering = pushed;
 
     invalidate();
 }
