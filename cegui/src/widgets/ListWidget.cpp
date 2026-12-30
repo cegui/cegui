@@ -53,7 +53,7 @@ void ListWidget::initialiseComponents()
 //----------------------------------------------------------------------------//
 void ListWidget::setIndexSelectionState(size_t item_index, bool state)
 {
-    if (item_index > getItemCount())
+    if (item_index >= getItemCount())
     {
         throw InvalidRequestException(
             "the value passed in the 'item_index' parameter is out of range for this ListWidget.");

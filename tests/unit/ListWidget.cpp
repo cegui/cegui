@@ -62,6 +62,14 @@ BOOST_AUTO_TEST_CASE(GetFirstSelectedItem_OneItem_ReturnsSelection)
 }
 
 //----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(SetIndexSelectionState_IndexEqualToItemCount_Throws)
+{
+    view->addItem("item1");
+
+    BOOST_CHECK_THROW(view->setIndexSelectionState(1, true), InvalidRequestException);
+}
+
+//----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(GetFirstSelectedItem_MultipleSelectedItemsUnordered_ReturnsFirst)
 {
     view->addItem("item1");

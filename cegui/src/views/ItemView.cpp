@@ -866,9 +866,12 @@ bool ItemView::handleSelection(const glm::vec2& localPos, bool should_select,
 }
 
 //----------------------------------------------------------------------------//
-bool ItemView::handleSelection(const ModelIndex& index, bool should_select,
+bool ItemView::handleSelection(const ModelIndex& index_, bool should_select,
     bool is_cumulative, bool is_range)
 {
+    // The parameter can refer to an entry of d_indexSelectionStates
+    const ModelIndex index = index_;
+
     if (d_itemModel == nullptr ||
         !d_itemModel->isValidIndex(index))
         return false;

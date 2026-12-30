@@ -176,6 +176,27 @@ BOOST_AUTO_TEST_CASE(SetItemSelectionState_MultiSelectToggled_ModifiesSelectionA
 }
 
 //----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(SetIndexSelectionState_IndexFromSelectionStates_FiresEventForThatIndex)
+{
+    model.d_items.push_back("item1");
+    model.d_items.push_back("item2");
+    view->setModel(&model);
+    view->setMultiSelectEnabled(true);
+    view->setIndexSelectionState(model.makeIndex(0, model.getRootIndex()), true);
+    view->setIndexSelectionState(model.makeIndex(1, model.getRootIndex()), true);
+
+    String changedItem;
+    view->subscribeEvent(ItemView::EventSelectionChanged, [&changedItem](const EventArgs& e)
+    {
+        changedItem = *static_cast<String*>(static_cast<const ItemViewEventArgs&>(e).d_index.d_modelData);
+    });
+
+    view->setIndexSelectionState(view->getIndexSelectionStates().front().d_selectedIndex, false);
+
+    BOOST_REQUIRE_EQUAL("item1", changedItem);
+}
+
+//----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(EnsureItemIsVisible_ScrollsHorizontallyAndVertically)
 {
     for (int i = 0; i < 10; ++i)
