@@ -487,10 +487,9 @@ void Combobox::onTextChanged(WindowEventArgs& e)
 		++e.handled;
 
         selectListItemWithEditboxText();
-
-		Window::onTextChanged(e);
 	}
 
+	Window::onTextChanged(e);
 }
 
 //----------------------------------------------------------------------------//
@@ -565,6 +564,10 @@ bool Combobox::droplist_SelectionAcceptedHandler(const EventArgs& e)
         Editbox* editbox = getEditbox();
 		// Put the text from the list item into the edit box
 		editbox->setText(item->getText());
+
+		// An EventTextChanged handler can destroy the combobox
+		if (isDestructionStarted())
+			return true;
 
 		// select text if it's editable, and move caret to end
 		if (!isReadOnly())
