@@ -77,8 +77,6 @@ Scheme::Scheme(const String& name) :
 *************************************************************************/
 Scheme::~Scheme(void)
 {
-    unloadResources();
-
     String addressStr = SharedStringstream::GetPointerAddressAsString(this);
     Logger::getSingleton().logEvent("GUI scheme '" + d_name + "' has been "
         "unloaded (object destructor). " + addressStr, LoggingLevel::Informative);

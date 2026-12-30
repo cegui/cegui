@@ -1,0 +1,71 @@
+/***************************************************************************
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+#include "CEGUI/Exceptions.h"
+#include "CEGUI/SchemeManager.h"
+#include "CEGUI/WindowFactoryManager.h"
+
+#include <boost/test/unit_test.hpp>
+
+using namespace CEGUI;
+
+static const String SchemeSource(R"(<GUIScheme version="5" name="SchemeTest">
+    <FalagardMapping windowType="SchemeTest/Label" targetType="DefaultWindow" renderer="Core/Default" lookNFeel="TaharezLook/Label" />
+</GUIScheme>)");
+
+struct SchemeFixture
+{
+    SchemeFixture() { SchemeManager::getSingleton().createFromString(SchemeSource); }
+    ~SchemeFixture() { SchemeManager::getSingleton().destroy("SchemeTest"); }
+
+    static bool isTypeMapped() { return WindowFactoryManager::getSingleton().isFalagardMappedType("SchemeTest/Label"); }
+};
+
+BOOST_FIXTURE_TEST_SUITE(SchemeLoading, SchemeFixture)
+
+BOOST_AUTO_TEST_CASE(LoadingAgainKeepsWindowTypes)
+{
+    BOOST_REQUIRE(isTypeMapped());
+
+    SchemeManager::getSingleton().createFromString(SchemeSource, XmlResourceExistsAction::Return);
+    BOOST_TEST(isTypeMapped());
+}
+
+BOOST_AUTO_TEST_CASE(RejectedDuplicateKeepsWindowTypes)
+{
+    BOOST_CHECK_THROW(SchemeManager::getSingleton().createFromString(SchemeSource, XmlResourceExistsAction::Throw), AlreadyExistsException);
+    BOOST_TEST(isTypeMapped());
+}
+
+BOOST_AUTO_TEST_CASE(ReplacingKeepsWindowTypes)
+{
+    SchemeManager::getSingleton().createFromString(SchemeSource, XmlResourceExistsAction::Replace);
+    BOOST_TEST(isTypeMapped());
+}
+
+BOOST_AUTO_TEST_CASE(DestroyingRemovesWindowTypes)
+{
+    SchemeManager::getSingleton().destroy("SchemeTest");
+    BOOST_TEST(!isTypeMapped());
+}
+
+BOOST_AUTO_TEST_SUITE_END()

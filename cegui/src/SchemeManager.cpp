@@ -180,6 +180,8 @@ void SchemeManager::destroyObject(
     // Set up event args for event notification
     ResourceEventArgs args(d_resourceType, ob->first);
 
+    // unloadResources() is not in the destructor (deleting a duplicate would unload the resources of the registered scheme)
+    ob->second->unloadResources();
     delete ob->second;
     d_registeredSchemes.erase(ob);
 
