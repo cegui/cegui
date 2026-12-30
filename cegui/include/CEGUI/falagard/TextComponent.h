@@ -241,7 +241,7 @@ public:
     \return
         String object holding the name of a Propery.
     */
-    const String& getTextPropertySource() const { return d_textFromProperty ? d_text : String::GetEmpty(); }
+    const String& getTextPropertySource() const { return d_textFromProperty ? d_text : EmptyString; }
 
     /*!
     \brief
@@ -271,7 +271,7 @@ public:
     \return
         String object holding the name of a Propery.
     */
-    const String& getFontPropertySource() const { return d_fontFromProperty ? d_font : String::GetEmpty(); }
+    const String& getFontPropertySource() const { return d_fontFromProperty ? d_font : EmptyString; }
 
     void setWordWrapEnabled(bool wrap) { d_wordWrapProperty.clear(); d_wordWrap = wrap; }
     void setWordWrapProperty(const String& name) { d_wordWrapProperty = name; }

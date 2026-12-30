@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/text/TextUtils.h"
+#include <algorithm>
 
 namespace CEGUI
 {
@@ -154,6 +155,33 @@ void TextUtils::trimTrailingChars(String& str, const String& chars)
         str.resize(idx + 1);
     else
         str.erase();
+}
+
+//----------------------------------------------------------------------------//
+std::u32string TextUtils::toUtf32(const String& str, [[maybe_unused]] std::vector<size_t>* codeUnitIndices)
+{
+#if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
+    return String::convertUtf8ToUtf32(str.data(), str.size(), codeUnitIndices);
+#elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
+    return str.getString();
+#else
+    // A negative char would become an invalid code point
+    const auto chars = reinterpret_cast<const unsigned char*>(str.data());
+    return std::u32string(chars, chars + str.size());
+#endif
+}
+
+//----------------------------------------------------------------------------//
+String TextUtils::fromUtf32(const std::u32string& str)
+{
+#if CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_ASCII
+    return str;
+#else
+    String result(str.size(), '?');
+    std::transform(str.begin(), str.end(), result.begin(),
+        [](char32_t codePoint) { return codePoint <= 0xFF ? static_cast<char>(codePoint) : '?'; });
+    return result;
+#endif
 }
 
 }

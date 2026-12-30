@@ -32,8 +32,6 @@
 
 namespace CEGUI
 {
-class String;
-
 class CEGUIEXPORT XMLHandler
 {
 public:

@@ -46,7 +46,6 @@ namespace CEGUI
 {
 class ShaderWrapper;
 class RenderMaterial;
-class String;
 class Sizef;
 
 //----------------------------------------------------------------------------//

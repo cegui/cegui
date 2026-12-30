@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/text/LegacyTextParser.h"
+#include "CEGUI/text/TextUtils.h"
 #include "CEGUI/text/RenderedTextStyle.h"
 #include "CEGUI/text/RenderedTextImage.h"
 #include "CEGUI/text/RenderedTextWidget.h"
@@ -126,13 +127,21 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
 #if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32)
     for (auto itIn = inText.begin(); itIn != inText.end(); /**/)
     {
+#elif (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII)
+    for (auto itIn = inText.begin(); itIn != inText.end(); /**/)
+    {
+        outOriginalIndices.push_back(itIn - inText.begin());
 #else
     String::codepoint_iterator itIn(inText.begin(), inText.begin(), inText.end());
     while (itIn)
     {
         outOriginalIndices.push_back(itIn.getCodeUnitIndexFromStart());
 #endif
+#if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII)
+        const char32_t codePoint = static_cast<unsigned char>(*itIn);
+#else
         char32_t codePoint = *itIn;
+#endif
 
         if (tagString.empty())
         {
@@ -207,7 +216,7 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
 
     if (!tagString.empty())
     {
-        Logger::getSingleton().logEvent("LegacyTextParser::parse: unterminated tag : " + String(tagString));
+        Logger::getSingleton().logEvent("LegacyTextParser::parse: unterminated tag : " + TextUtils::fromUtf32(tagString));
         return false;
     }
 
@@ -218,7 +227,7 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
 void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::u32string& outText,
     std::vector<uint16_t>& outElementIndices, std::vector<RenderedTextElementPtr>& outElements)
 {
-    if (NewLineTagName.compare(0, String::npos, ctrlStr, 1, String::npos) == 0)
+    if (NewLineTagName == TextUtils::fromUtf32(ctrlStr.substr(1)))
     {
         outText.push_back('\n');
         outElementIndices.push_back(static_cast<uint16_t>(outElements.size()));
@@ -232,12 +241,12 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
     {
         Logger::getSingleton().logEvent(
             "LegacyTextParser::processControlString: invalid control string declared"
-            " (format must be <var>='<val>'): '" + String(ctrlStr) + "'.  Ignoring!");
+            " (format must be <var>='<val>'): '" + TextUtils::fromUtf32(ctrlStr) + "'.  Ignoring!");
         return;
     }
 
     // Skip leading '['
-    const String key = ctrlStr.substr(1, findPos - 1);
+    const String key = TextUtils::fromUtf32(ctrlStr.substr(1, findPos - 1));
 
     const auto valueStart = findPos + 2;
     const auto valueEnd = ctrlStr.size() - 1;
@@ -251,9 +260,9 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
         // Since the handler was found, we are sure that if the second variable couldn't be read,
         // it is empty. We will supply an empty string.
         if (valueValid)
-            (this->*(*it).second)(ctrlStr.substr(valueStart, valueEnd - valueStart));
+            (this->*(*it).second)(TextUtils::fromUtf32(ctrlStr.substr(valueStart, valueEnd - valueStart)));
         else
-            (this->*(*it).second)(String::GetEmpty());
+            (this->*(*it).second)(EmptyString);
 
         // For simplicity, consider all other changes as style changes
         d_styleChanged = true;
@@ -262,7 +271,7 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
 
     if (valueValid && key == ImageTagName)
     {
-        const String val = ctrlStr.substr(valueStart, valueEnd - valueStart);
+        const String val = TextUtils::fromUtf32(ctrlStr.substr(valueStart, valueEnd - valueStart));
         const Image* image = nullptr;
         try
         {
@@ -302,7 +311,7 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
         //!!!TODO TEXT: try to find the same widget first!
         //fail if found, can't use the same widget twice!
 
-        auto element = std::make_unique<RenderedTextWidget>(ctrlStr.substr(valueStart, valueEnd - valueStart));
+        auto element = std::make_unique<RenderedTextWidget>(TextUtils::fromUtf32(ctrlStr.substr(valueStart, valueEnd - valueStart)));
         element->setFont(d_font);
         element->setBackgroundColour(d_bgColours);
         element->setPadding(d_padding);
@@ -317,7 +326,7 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
     }
 
     Logger::getSingleton().logEvent("LegacyTextParser::processControlString: unknown "
-        "control variable in string: '" + String(ctrlStr) + "'.  Ignoring!", LoggingLevel::Warning);
+        "control variable in string: '" + TextUtils::fromUtf32(ctrlStr) + "'.  Ignoring!", LoggingLevel::Warning);
 }
 
 //----------------------------------------------------------------------------//

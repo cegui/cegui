@@ -26,6 +26,7 @@
  ***************************************************************************/
 #include "CEGUI/Config.h"
 #include "CEGUI/text/BidiVisualMapping.h"
+#include "CEGUI/text/TextUtils.h"
 #include "CEGUI/Logger.h"
 
 #if defined (CEGUI_USE_FRIBIDI)
@@ -70,14 +71,14 @@ bool BidiVisualMapping::applyBidi(const String& logical, String& outVisual,
 #if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
     return applyBidi(logical.getString(), outVisual.getString(), l2v, v2l, dir);
 #else
-    std::u32string utf32Str = String::convertUtf8ToUtf32(logical.c_str());
+    std::u32string utf32Str = TextUtils::toUtf32(logical);
     if (utf32Str.empty())
         return false;
 
     if (!applyBidiInplace(utf32Str, l2v, v2l, dir))
         return false;
 
-    outVisual = String::convertUtf32ToUtf8(utf32Str.c_str());
+    outVisual = TextUtils::fromUtf32(utf32Str);
 
     return true;
 #endif
@@ -90,7 +91,7 @@ bool BidiVisualMapping::applyBidi(const String& logical, std::u32string& outVisu
 #if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
     return applyBidi(logical.getString(), outVisual, l2v, v2l, dir);
 #else
-    outVisual = String::convertUtf8ToUtf32(logical.c_str());
+    outVisual = TextUtils::toUtf32(logical);
     return !outVisual.empty() && applyBidiInplace(outVisual, l2v, v2l, dir);
 #endif
 }

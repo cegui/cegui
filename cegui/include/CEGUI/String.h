@@ -396,8 +396,6 @@ public:
 
     static bool isContinuingUTF8CodeUnit(const char codeUnit);
 
-    static const String& GetEmpty();
-
     //////////////////////////////////////////////////////////////////////////
     // Default constructors and destructors
     //////////////////////////////////////////////////////////////////////////
@@ -5460,6 +5458,12 @@ typedef std::string String;
 #endif
 
 #endif
+
+namespace CEGUI
+{
+//! For returning an empty string by reference
+inline const String EmptyString;
+}
 
 #ifdef CEGUI_STRING_CPP_11
 #undef CEGUI_STRING_CPP_11

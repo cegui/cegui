@@ -35,7 +35,6 @@
 
 namespace CEGUI
 {
-class String;
 class Sizef;
 class Rectf;
 

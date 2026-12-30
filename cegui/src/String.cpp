@@ -37,12 +37,6 @@
 
 namespace CEGUI
 {
-static const String emptyString;
-const String& String::GetEmpty()
-{
-    return emptyString;
-}
-
 std::u32string String::convertUtf8ToUtf32(const char* utf8String, const size_t stringLength, std::vector<size_t>* mapping)
 {
     if (mapping)

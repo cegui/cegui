@@ -59,6 +59,18 @@ public:
     *************************************************************************/
     /*!
     \brief
+        Converts to UTF-32. A std::string (CEGUI_STRING_CLASS "std") has one code point per char.
+
+    \param codeUnitIndices
+        Optional, receives the index in \a str for every code point. Only used if String is UTF-8, the indices are equal otherwise.
+    */
+    static std::u32string toUtf32(const String& str, std::vector<size_t>* codeUnitIndices = nullptr);
+
+    //! Converts from UTF-32. Code points that don't fit into a char are replaced with '?' in a std::string.
+    static String fromUtf32(const std::u32string& str);
+
+    /*!
+    \brief
         return a String containing the the next word in a String.
 
         This method returns a String object containing the the word, starting at index \a start_idx, of String \a str

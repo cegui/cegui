@@ -754,7 +754,7 @@ void Window::setShowAnimationName(const String& animName)
 //----------------------------------------------------------------------------//
 const String& Window::getShowAnimationName() const
 {
-    return d_showAnimInst ? d_showAnimInst->getDefinition()->getName() : String::GetEmpty();
+    return d_showAnimInst ? d_showAnimInst->getDefinition()->getName() : EmptyString;
 }
 
 //----------------------------------------------------------------------------//
@@ -785,7 +785,7 @@ void Window::setHideAnimationName(const String& animName)
 //----------------------------------------------------------------------------//
 const String& Window::getHideAnimationName() const
 {
-    return d_hideAnimInst ? d_hideAnimInst->getDefinition()->getName() : String::GetEmpty();
+    return d_hideAnimInst ? d_hideAnimInst->getDefinition()->getName() : EmptyString;
 }
 
 //----------------------------------------------------------------------------//
@@ -865,7 +865,7 @@ const String& Window::getText() const
     // NB: text API is popular so it is not removed from a generic Window, but
     // since not all windows want to store text, it is stored in user properties.
     auto it = d_userStrings.find(TextPropertyName);
-    return (it == d_userStrings.cend()) ? String::GetEmpty() : (*it).second;
+    return (it == d_userStrings.cend()) ? EmptyString : (*it).second;
 }
 
 //----------------------------------------------------------------------------//
@@ -1562,9 +1562,9 @@ void Window::setLookNFeel(const String& look)
         const auto& prevLnf = wlMgr.getWidgetLook(d_lookName);
 
         if (prevLnf.isAnimationPresent(getShowAnimationName()))
-            setShowAnimationName(String::GetEmpty());
+            setShowAnimationName(EmptyString);
         if (prevLnf.isAnimationPresent(getHideAnimationName()))
-            setHideAnimationName(String::GetEmpty());
+            setHideAnimationName(EmptyString);
 
         d_windowRenderer->onLookNFeelUnassigned();
         prevLnf.cleanUpWidget(*this);
@@ -2260,7 +2260,7 @@ void Window::onWindowRendererDetached(WindowEventArgs& e)
 //----------------------------------------------------------------------------//
 const String& Window::getWindowRendererName() const
 {
-    return d_windowRenderer ? d_windowRenderer->getName() : String::GetEmpty();
+    return d_windowRenderer ? d_windowRenderer->getName() : EmptyString;
 }
 
 //----------------------------------------------------------------------------//

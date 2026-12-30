@@ -29,6 +29,9 @@
 #ifndef _CEGUIForwardRefs_h_
 #define _CEGUIForwardRefs_h_
 
+#include "CEGUI/Config.h"
+#include <string>
+
 // Start of CEGUI namespace section
 namespace CEGUI
 {
@@ -95,7 +98,11 @@ class ScriptFunctor;
 class ScriptModule;
 class Sizef;
 class SVGImage;
+#if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII
+typedef std::string String;
+#else
 class String;
+#endif
 class StringTranscoder;
 class System;
 class Texture;

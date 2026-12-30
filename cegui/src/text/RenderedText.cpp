@@ -285,12 +285,8 @@ bool RenderedText::renderText(const String& text, TextParser* parser,
     if (!parser || !parser->parse(text, utf32Text, originalIndices, elementIndices, d_elements))
     {
         // If no parser specified or parsing failed, render the text verbatim
-#if (CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_UTF_32)
-        utf32Text = String::convertUtf8ToUtf32(text.c_str(), &originalIndices);
-#else
         originalIndices.clear();
-        utf32Text = text.getString();
-#endif
+        utf32Text = TextUtils::toUtf32(text, &originalIndices);
     }
 
     // No text or placeholders left after parsing, there is nothing to render

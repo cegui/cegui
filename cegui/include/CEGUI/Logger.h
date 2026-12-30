@@ -33,8 +33,6 @@
 
 namespace CEGUI
 {
-class String;
-
 /*!
 \brief
 	Enumeration of logging levels
