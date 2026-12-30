@@ -414,7 +414,8 @@ void DragContainer::updateDropTarget()
     if (!newTarget)
         newTarget = d_guiContext->getRootWindow();
 
-    while (newTarget && !newTarget->isDragDropTarget())
+    // Don't drop on windows that are being destroyed
+    while (newTarget && (newTarget->isDestructionStarted() || !newTarget->isDragDropTarget()))
         newTarget = newTarget->getParent();
 
     if (newTarget == d_dropTarget)
@@ -422,9 +423,15 @@ void DragContainer::updateDropTarget()
 
     // Notify old target that drop item has left
     if (d_dropTarget)
+    {
         d_dropTarget->notifyDragDropItemLeaves(this);
+        if (isDestructionStarted())
+            return;
+    }
 
     // update to new target
+    if (newTarget && newTarget->isDestructionStarted())
+        newTarget = nullptr;
     d_dropTarget = newTarget;
 
     // Notify new target window that someone has dragged a DragContainer over it
@@ -438,6 +445,8 @@ void DragContainer::updateDropTarget()
         });
 
         d_dropTarget->notifyDragDropItemEnters(this);
+        if (isDestructionStarted())
+            return;
     }
     else
     {

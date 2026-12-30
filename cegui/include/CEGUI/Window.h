@@ -528,6 +528,9 @@ public:
 
     bool isInitializing() const { return d_initialising; }
 
+    //! Returns true once destroy() was called
+    bool isDestructionStarted() const { return d_destructionStarted; }
+
     /*!
     \brief
         Initialises the Window based object ready for use.
