@@ -100,6 +100,7 @@ public:
         colourPicker the ColourPicker window.
     */
     void setCallingColourPicker(ColourPicker* colourPicker);
+    ColourPicker* getCallingColourPicker() const { return d_callingColourPicker; }
 
     // overridden from window
     void initialiseComponents() override;

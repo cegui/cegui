@@ -87,6 +87,8 @@ void ColourPicker::initialiseComponents()
 
 void ColourPicker::destroy(void)
 {
+    closeColourPickerControls();
+
     if (d_colourPickerControlsWindow != 0)
     {
         if (d_shareColourPickerControlsWindow)
@@ -217,6 +219,29 @@ void ColourPicker::onColourRectClicked(WindowEventArgs& e)
             }
         }
     }
+}
+
+//----------------------------------------------------------------------------//
+
+void ColourPicker::onHidden(WindowEventArgs& e)
+{
+    Window::onHidden(e);
+    closeColourPickerControls();
+}
+
+//----------------------------------------------------------------------------//
+void ColourPicker::closeColourPickerControls()
+{
+    // Several colour pickers can share the window
+    if (!d_colourPickerControlsWindow || !d_colourPickerControlsWindow->getParent() ||
+        d_colourPickerControlsWindow->getCallingColourPicker() != this)
+        return;
+
+    d_colourPickerControlsWindow->getParent()->removeChild(d_colourPickerControlsWindow);
+    d_colourPickerControlsWindow->setCallingColourPicker(nullptr);
+
+    WindowEventArgs args(this);
+    fireEvent(EventClosedPicker, args, EventNamespace);
 }
 
 //----------------------------------------------------------------------------//

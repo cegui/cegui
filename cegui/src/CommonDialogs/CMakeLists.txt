@@ -8,6 +8,11 @@ file (GLOB MODULE_HEADER_FILES ../../include/CEGUI/CommonDialogs/*.h)
 file (GLOB COLOUR_PICKER_HEADER_FILES ../../include/CEGUI/CommonDialogs/ColourPicker/*.h)
 set (CORE_HEADER_FILES ${MODULE_HEADER_FILES} ${COLOUR_PICKER_HEADER_FILES})
 
+# for the header of the regex matcher
+if (CEGUI_REGEX_MATCHER_PCRE AND PCRE_FOUND)
+    include_directories(SYSTEM ${PCRE_INCLUDE_DIR})
+endif()
+
 # we do not use the common header install function since we need to install to
 # multiple sub-dirs.
 cegui_add_library_impl(${CEGUI_TARGET_NAME} FALSE CORE_SOURCE_FILES CORE_HEADER_FILES TRUE FALSE)

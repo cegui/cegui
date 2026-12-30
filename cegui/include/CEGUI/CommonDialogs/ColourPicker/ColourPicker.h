@@ -137,6 +137,10 @@ protected:
 
     bool colourRect_ColourRectClickedHandler(const EventArgs& e);
     virtual void onColourRectClicked(WindowEventArgs& e);
+    void onHidden(WindowEventArgs& e) override;
+
+    //! Closes the dialog if this ColourPicker opened it
+    void closeColourPickerControls();
 
     static std::map<Window*, int> s_colourPickerWindows;
 
