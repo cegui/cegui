@@ -48,6 +48,13 @@ void NullRenderTarget::activate()
 }
 
 
+// The cursor position in rotated windows depends on it
+void NullRenderTarget::updateMatrix() const
+{
+    RenderTarget::updateMatrix(createViewProjMatrixForOpenGL());
+}
+
+
 bool NullRenderTarget::isImageryCache() const 
 {
 	return false;

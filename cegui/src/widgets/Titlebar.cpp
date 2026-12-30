@@ -30,6 +30,7 @@
 #include "CEGUI/widgets/FrameWindow.h"
 #include "CEGUI/GUIContext.h"
 #include "CEGUI/CoordConverter.h"
+#include "CEGUI/RenderingSurface.h"
 
 namespace CEGUI
 {
@@ -71,7 +72,13 @@ void Titlebar::onCursorMove(CursorMoveEventArgs& e)
         // Move the window. Titlebar objects should only be attached to FrameWindow derived classes.
         if (auto frameWnd = dynamic_cast<FrameWindow*>(d_parent))
         {
-            const glm::vec2 delta = e.d_localPos - d_dragPoint;
+            glm::vec2 delta = e.d_localPos - d_dragPoint;
+
+            // Rotate the movement from the frame to its parent, which the position is relative to
+            const RenderingSurface* const surface = frameWnd->getRenderingSurface();
+            if (surface && surface->isRenderingWindow())
+                delta = glm::vec2(frameWnd->getRotation() * glm::vec3(delta, 0.f));
+
             frameWnd->setPosition(frameWnd->getPosition() + UVector2(cegui_absdim(delta.x), cegui_absdim(delta.y)));
         }
 

@@ -795,12 +795,11 @@ void GUIContext::positionTooltip()
         return;
 
     // Calculate in screen coordinates
+    // The application can set the size of a cursor without an image
+    const Sizef imageSize = d_cursorImage ? d_cursorImage->getRenderedSize() : Sizef(0.f, 0.f);
     glm::vec2 pos = d_cursorPosition;
-    if (d_cursorImage)
-    {
-        pos.x += d_cursorImage->getRenderedSize().d_width;
-        pos.y += d_cursorImage->getRenderedSize().d_height;
-    }
+    pos.x += (d_cursorSize.d_width > 0.f) ? d_cursorSize.d_width : imageSize.d_width;
+    pos.y += (d_cursorSize.d_height > 0.f) ? d_cursorSize.d_height : imageSize.d_height;
 
     const Rectf tipRect(pos, d_tooltipWindow->getUnclippedOuterRect().get().getSize());
 

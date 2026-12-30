@@ -1,0 +1,99 @@
+/***************************************************************************
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+#include "CEGUI/WindowManager.h"
+#include "CEGUI/widgets/FrameWindow.h"
+#include "TestContext.h"
+
+#include <boost/test/unit_test.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+using namespace CEGUI;
+
+namespace
+{
+const glm::quat QuarterTurn = glm::angleAxis(glm::radians(90.f), glm::vec3(0, 0, 1));
+
+struct RenderingWindowFixture
+{
+    RenderingWindowFixture()
+    {
+        d_root->setSize(USize(cegui_reldim(1), cegui_reldim(1)));
+        d_gui.setRootWindow(d_root);
+    }
+
+    static void place(CEGUI::Window& window, float x, float y, float width, float height)
+    {
+        window.setArea(UVector2(cegui_absdim(x), cegui_absdim(y)), USize(cegui_absdim(width), cegui_absdim(height)));
+    }
+
+    TestContext d_context{Sizef(800, 600)};
+    GUIContext& d_gui = d_context.d_context;
+    CEGUI::Window* const d_root = WindowManager::getSingleton().createWindow("DefaultWindow");
+};
+}
+
+BOOST_FIXTURE_TEST_SUITE(RenderingWindow, RenderingWindowFixture)
+
+BOOST_AUTO_TEST_CASE(RotatedFrameFollowsTheCursor)
+{
+    auto* const frame = static_cast<FrameWindow*>(d_root->createChild("TaharezLook/FrameWindow"));
+    place(*frame, 300, 200, 200, 100);
+    frame->setUsingAutoRenderingSurface(true);
+    frame->setPivot(UVector3(cegui_reldim(0.5f), cegui_reldim(0.5f), cegui_absdim(0)));
+    frame->setRotation(QuarterTurn);
+
+    // The titlebar is at the right side now
+    d_gui.injectMousePosition(440, 250);
+    d_gui.injectMouseButtonDown(MouseButton::Left);
+    d_gui.injectMousePosition(460, 260);
+    d_gui.injectMousePosition(470, 270);
+    d_gui.injectMouseButtonUp(MouseButton::Left);
+
+    const glm::vec2 position = frame->getUnclippedOuterRect().get().getPosition();
+    BOOST_CHECK_SMALL(position.x - 330, 1.f);
+    BOOST_CHECK_SMALL(position.y - 220, 1.f);
+}
+
+BOOST_AUTO_TEST_CASE(RotatedChildMovesWithItsParent)
+{
+    CEGUI::Window* const parent = d_root->createChild("TaharezLook/Button");
+    place(*parent, 100, 100, 200, 200);
+    parent->setUsingAutoRenderingSurface(true);
+
+    // A horizontal bar that is drawn as a vertical one, its centre is the centre of the parent
+    CEGUI::Window* const bar = parent->createChild("TaharezLook/Button");
+    place(*bar, 50, 95, 100, 10);
+    bar->setUsingAutoRenderingSurface(true);
+    bar->setPivot(UVector3(cegui_reldim(0.5f), cegui_reldim(0.5f), cegui_absdim(0)));
+    bar->setRotation(QuarterTurn);
+    CEGUI::Window* const content = bar->createChild("TaharezLook/Button");
+    content->setSize(USize(cegui_reldim(1), cegui_reldim(1)));
+    BOOST_CHECK_EQUAL(d_root->getTargetChildAtPosition(glm::vec2(200, 240)), content);
+
+    parent->setPosition(UVector2(cegui_absdim(150), cegui_absdim(100)));
+
+    BOOST_CHECK_EQUAL(d_root->getTargetChildAtPosition(glm::vec2(250, 240)), content);
+    BOOST_CHECK_EQUAL(d_root->getTargetChildAtPosition(glm::vec2(200, 240)), parent);
+}
+
+BOOST_AUTO_TEST_SUITE_END()
