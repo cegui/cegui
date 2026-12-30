@@ -185,7 +185,7 @@ bool FontsSample::handleFontCreationButtonClicked(const EventArgs&)
     }
 
     d_fontSelector->addItem(fontName);
-    d_fontSelector->setIndexSelectionState(d_fontSelector->getItemCount(), true);
+    changeFontSelectorFontSelection(fontName);
 
     return true;
 }

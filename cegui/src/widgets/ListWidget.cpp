@@ -64,14 +64,14 @@ void ListWidget::setIndexSelectionState(size_t item_index, bool state)
 }
 
 //----------------------------------------------------------------------------//
-void ListWidget::setIndexSelectionState(StandardItem* item, bool /*state*/)
+void ListWidget::setIndexSelectionState(StandardItem* item, bool state)
 {
     if (item == nullptr)
     {
         throw InvalidRequestException("the item passed was null.");
     }
 
-    ListView::setSelectedIndex(d_standardItemModel.getIndexForItem(item));
+    ListView::setIndexSelectionState(d_standardItemModel.getIndexForItem(item), state);
 }
 //----------------------------------------------------------------------------//
 StandardItem* ListWidget::getFirstSelectedItem()

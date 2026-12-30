@@ -70,6 +70,22 @@ BOOST_AUTO_TEST_CASE(SetIndexSelectionState_IndexEqualToItemCount_Throws)
 }
 
 //----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(SetIndexSelectionState_ItemWithMultiSelect_ChangesOnlyThatItem)
+{
+    view->addItem("item1");
+    view->addItem("item2");
+    view->setMultiSelectEnabled(true);
+
+    view->setIndexSelectionState(view->getItemAtIndex(0), true);
+    view->setIndexSelectionState(view->getItemAtIndex(1), true);
+    BOOST_CHECK_EQUAL(2, view->getSelectedItemsCount());
+
+    view->setIndexSelectionState(view->getItemAtIndex(0), false);
+    BOOST_CHECK(!view->isIndexSelected(0));
+    BOOST_CHECK(view->isIndexSelected(1));
+}
+
+//----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(GetFirstSelectedItem_MultipleSelectedItemsUnordered_ReturnsFirst)
 {
     view->addItem("item1");

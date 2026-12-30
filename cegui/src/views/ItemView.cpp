@@ -978,7 +978,9 @@ void ItemView::clearSelections()
 
     d_indexSelectionStates.clear();
     d_lastSelectedIndex = ModelIndex(nullptr);
-    invalidateView(false);
+
+    ItemViewEventArgs args(this);
+    onSelectionChanged(args);
 }
 
 //----------------------------------------------------------------------------//

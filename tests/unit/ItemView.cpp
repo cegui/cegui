@@ -136,6 +136,22 @@ BOOST_AUTO_TEST_CASE(ClearSelection)
 }
 
 //----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(ClearSelections_FiresSelectionChangedOnlyIfSomethingWasSelected)
+{
+    model.d_items.push_back("item1");
+    view->setSelectedIndex(model.makeIndex(0, model.getRootIndex()));
+
+    int eventCount = 0;
+    view->subscribeEvent(ItemView::EventSelectionChanged, [&eventCount]() { ++eventCount; });
+
+    view->clearSelections();
+    BOOST_CHECK_EQUAL(1, eventCount);
+
+    view->clearSelections();
+    BOOST_CHECK_EQUAL(1, eventCount);
+}
+
+//----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(SetSelectedItem_ReplacesSelection)
 {
     model.d_items.push_back("item1");
