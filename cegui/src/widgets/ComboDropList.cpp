@@ -107,7 +107,7 @@ void ComboDropList::onCursorMove(CursorMoveEventArgs& e)
 
 			if (d_armed)
 			{
-                if (auto item = d_itemModel.getItemForIndex(indexAtLocal(e.d_localPos)))
+                if (auto item = getModel()->getItemForIndex(indexAtLocal(e.d_localPos)))
                     setIndexSelectionState(item, true);
                 else
                     clearSelections();
