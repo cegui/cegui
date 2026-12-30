@@ -1406,6 +1406,9 @@ protected:
     //! \brief Add given element to child list at an appropriate position
     virtual void addChild_impl(Element* element);
 
+    //! \brief Add given element to child list and set its parent, without updating its area
+    void addToChildList(Element* element);
+
     //! \brief Remove given element from child list
     virtual void removeChild_impl(Element* element);
 

@@ -28,7 +28,10 @@
 
 #include "InventoryModel.h"
 #include "CEGUI/Event.h"
-#include "CEGUI/Font.h"
+#include "CEGUI/GUIContext.h"
+#include "CEGUI/Renderer.h"
+#include "CEGUI/System.h"
+#include "CEGUI/text/Font.h"
 #include "CEGUI/WindowManager.h"
 
 // Yup. We need this in order to easily inject/call event handlers without having
@@ -42,21 +45,32 @@ using namespace CEGUI;
 //----------------------------------------------------------------------------//
 struct TreeViewFixture
 {
-    TreeViewFixture()
+    TreeViewFixture() :
+        context(System::getSingleton().createGUIContext(
+            System::getSingleton().getRenderer()->getDefaultRenderTarget()))
     {
         System::getSingleton().notifyDisplaySizeChanged(Sizef(100, 100));
 
         view = static_cast<TreeView*>(
             WindowManager::getSingleton().createWindow("TaharezLook/TreeView", "tv"));
         view->setModel(&model);
+        context.setDefaultFont("DejaVuSans-12");
+        context.setRootWindow(view);
         view->setItemTooltipsEnabled(true);
-        font_height = view->getFont()->getFontHeight();
+        font_height = view->getEffectiveFont()->getFontHeight();
         expander_width = view->getViewRenderer()->getSubtreeExpanderSize().d_width;
+        items_pos = view->getViewRenderer()->getViewRenderArea().d_min;
 
         view->subscribeEvent(TreeView::EventSubtreeExpanded,
             Event::Subscriber(&TreeViewFixture::onSubtreeExpanded, this));
         view->subscribeEvent(TreeView::EventSubtreeCollapsed,
             Event::Subscriber(&TreeViewFixture::onSubtreeCollapsed, this));
+    }
+
+    ~TreeViewFixture()
+    {
+        WindowManager::getSingleton().destroyWindow(view);
+        System::getSingleton().destroyGUIContext(context);
     }
 
     bool onSubtreeExpanded(const EventArgs& args)
@@ -74,24 +88,22 @@ struct TreeViewFixture
     }
 
 
+    GUIContext& context;
     TreeView* view;
     InventoryModel model;
     float font_height;
     float expander_width;
+    glm::vec2 items_pos;
 
     std::vector<ModelIndex> expanded_nodes;
     std::vector<ModelIndex> collapsed_nodes;
 };
 
 //----------------------------------------------------------------------------//
-CursorInputEventArgs createCursorEventArgs(float x, float y, TreeView* view)
+static void pressMouseButton(const glm::vec2& position, TreeView* view)
 {
-    CursorInputEventArgs args(view);
-
-    args.source = CursorInputSource::Left;
-    args.position = glm::vec2(x, y);
-
-    return args;
+    MouseButtonEventArgs args(view, position, MouseButton::Left, {}, MouseButton::Left);
+    view->onMouseButtonDown(args);
 }
 
 BOOST_FIXTURE_TEST_SUITE(TreeViewTestSuite, TreeViewFixture)
@@ -99,7 +111,7 @@ BOOST_FIXTURE_TEST_SUITE(TreeViewTestSuite, TreeViewFixture)
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(IndexAt_NoItems_ReturnsInvalidIndex)
 {
-    ModelIndex index = view->indexAt(glm::vec2(1, 0));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(1, 0));
 
     BOOST_REQUIRE(index.d_modelData == nullptr);
 }
@@ -112,7 +124,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideObject_ReturnsCorrectIndex)
     model.getRoot().setText("Root");
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
 
-    ModelIndex index = view->indexAt(glm::vec2(expander_width * 2, font_height / 2.0f));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(expander_width * 2, font_height / 2.0f));
 
     BOOST_REQUIRE(index.d_modelData != nullptr);
     BOOST_REQUIRE_EQUAL(
@@ -128,7 +140,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideObjectTreeWithOffset_ReturnsCorrectIn
     view->setPosition(UVector2(cegui_absdim(x_offset), cegui_absdim(y_offset)));
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
 
-    ModelIndex index = view->indexAt(glm::vec2(
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(
         x_offset + expander_width * 2,
         y_offset + font_height / 2.0f));
 
@@ -151,7 +163,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObjectTreeWithScrollbar_Returns
     view->prepareForRender();
     view->getVertScrollbar()->setUnitIntervalScrollPosition(1.0f);
 
-    ModelIndex index = view->indexAt(glm::vec2(
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(
         expander_width * 2,
         9 * font_height + font_height / 2.0f));
 
@@ -168,7 +180,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionOutsideObject_ReturnsInvalidIndex)
 {
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
 
-    ModelIndex index = view->indexAt(glm::vec2(expander_width * 2, font_height * 3));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(expander_width * 2, font_height * 3));
 
     BOOST_REQUIRE(index.d_modelData == nullptr);
 }
@@ -179,7 +191,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSecondObject_ReturnsCorrectIndex)
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
 
-    ModelIndex index = view->indexAt(glm::vec2(
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(
         expander_width * 2,
         font_height + font_height / 2));
 
@@ -243,9 +255,7 @@ BOOST_AUTO_TEST_CASE(ItemAdded_ProperChildSelectionIsPersisted)
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
     view->prepareForRender();
-    CursorInputEventArgs args =
-        createCursorEventArgs(expander_width / 2, font_height * 3 / 2, view);
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height * 3 / 2), view);
     // first child
     view->setSelectedIndex(model.makeIndex(0, model.makeIndex(1, model.getRootIndex())));
 
@@ -269,9 +279,7 @@ BOOST_AUTO_TEST_CASE(ItemAdded_InExpandedSubtree_IsRendered)
     model.addRandomItemWithChildren(child_index, 0);
     view->prepareForRender();
 
-    CursorInputEventArgs args =
-        createCursorEventArgs(expander_width / 2, font_height / 2, view);
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
     view->prepareForRender();
 
     const std::vector<TreeViewItemRenderingState*>& children =
@@ -327,8 +335,7 @@ BOOST_AUTO_TEST_CASE(CursorMoved_OverSubtreeExpander_DoesNotTriggerExpanding)
     model.addRandomItemWithChildren(model.getRootIndex(), 0, 3);
     view->prepareForRender();
 
-    CursorInputEventArgs args =
-        createCursorEventArgs(expander_width / 2, font_height / 2, view);
+    CursorMoveEventArgs args(view, items_pos + glm::vec2(expander_width / 2, font_height / 2), {}, {}, glm::vec2(1, 1));
     view->onCursorMove(args);
     view->prepareForRender();
 
@@ -346,10 +353,8 @@ BOOST_AUTO_TEST_CASE(CursorPressed_ExpandAndCollapseEventsFired)
 
     BOOST_REQUIRE_EQUAL(3, view->getRootItemState().d_renderedChildren.at(0)->d_totalChildCount);
 
-    CursorInputEventArgs args =
-        createCursorEventArgs(expander_width / 2, font_height / 2, view);
     ModelIndex target_node = model.makeIndex(0, model.getRootIndex());
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
     BOOST_REQUIRE_INDICES_EQUAL(target_node, expanded_nodes.at(0));
     BOOST_REQUIRE(collapsed_nodes.empty());
     view->prepareForRender();
@@ -360,7 +365,7 @@ BOOST_AUTO_TEST_CASE(CursorPressed_ExpandAndCollapseEventsFired)
     BOOST_REQUIRE_EQUAL(3, children.at(0)->d_renderedChildren.size());
 
     // collapse
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
     BOOST_REQUIRE_INDICES_EQUAL(target_node, expanded_nodes.at(0));
     BOOST_REQUIRE_INDICES_EQUAL(target_node, collapsed_nodes.at(0));
     BOOST_REQUIRE(!children.at(0)->d_subtreeIsExpanded);
@@ -374,13 +379,11 @@ BOOST_AUTO_TEST_CASE(CursorPressed_ExpandChild)
     model.addRandomItemWithChildren(model.makeIndex(0, model.getRootIndex()), 0, 3);
     view->prepareForRender();
 
-    CursorInputEventArgs args = createCursorEventArgs(expander_width / 2, font_height / 2, view);
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
 
-    args = createCursorEventArgs(
+    pressMouseButton(items_pos + glm::vec2(
         view->getViewRenderer()->getSubtreeExpanderXIndent(1) + expander_width / 2,
-        font_height + font_height / 2, view);
-    view->onCursorPressHold(args);
+        font_height + font_height / 2), view);
     ModelIndex first_node = model.makeIndex(0, model.getRootIndex());
     BOOST_REQUIRE_INDICES_EQUAL(first_node, expanded_nodes.at(0));
     BOOST_REQUIRE_INDICES_EQUAL(model.makeIndex(0, first_node), expanded_nodes.at(1));
@@ -401,9 +404,7 @@ BOOST_AUTO_TEST_CASE(SubtreeExpanded_SelectionChanges_DoesNotChangeExpandedState
     model.addRandomItemWithChildren(model.getRootIndex(), 0, 3);
     view->prepareForRender();
 
-    CursorInputEventArgs args =
-        createCursorEventArgs(expander_width / 2, font_height / 2, view);
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
@@ -422,9 +423,7 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_ChildInExpandedSubtree_SelectsChild)
     model.addRandomItemWithChildren(model.getRootIndex(), 0, 3);
     view->prepareForRender();
 
-    CursorInputEventArgs args =
-        createCursorEventArgs(expander_width / 2, font_height / 2, view);
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
@@ -501,9 +500,7 @@ BOOST_AUTO_TEST_CASE(GetTreeViewItemForIndex)
     BOOST_REQUIRE_EQUAL(
         static_cast<TreeViewItemRenderingState*>(nullptr),
         view->getTreeViewItemForIndex(index0_child));
-    CursorInputEventArgs args =
-        createCursorEventArgs(expander_width / 2, font_height / 2, view);
-    view->onCursorPressHold(args);
+    pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
     view->prepareForRender();
 
     BOOST_REQUIRE_EQUAL(children.at(0)->d_renderedChildren.at(0),

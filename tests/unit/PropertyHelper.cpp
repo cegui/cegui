@@ -26,6 +26,10 @@
  ***************************************************************************/
 
 #include "CEGUI/PropertyHelper.h"
+#include "CEGUI/Colour.h"
+#include "CEGUI/ColourRect.h"
+#include "CEGUI/Rectf.h"
+#include "CEGUI/Sizef.h"
 
 #include <boost/test/unit_test.hpp>
 

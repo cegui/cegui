@@ -27,7 +27,10 @@
 #include <boost/test/unit_test.hpp>
 
 #include "ItemModelStub.h"
-#include "CEGUI/Font.h"
+#include "CEGUI/GUIContext.h"
+#include "CEGUI/Renderer.h"
+#include "CEGUI/System.h"
+#include "CEGUI/text/Font.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/widgets/Scrollbar.h"
 
@@ -47,19 +50,32 @@ static const String ITEM_WITH_6LINES = "THIS\nIS\nA\nMULTILINE\nLINE\n";
 //----------------------------------------------------------------------------//
 struct ListViewFixture
 {
-    ListViewFixture()
+    ListViewFixture() :
+        context(System::getSingleton().createGUIContext(
+            System::getSingleton().getRenderer()->getDefaultRenderTarget()))
     {
         System::getSingleton().notifyDisplaySizeChanged(Sizef(100, 100));
 
         view = static_cast<ListView*>(WindowManager::getSingleton().createWindow("TaharezLook/ListView", "lv"));
         view->setWindowRenderer("Core/ListView");
         view->setModel(&model);
-        font_height = view->getFont()->getFontHeight();
+        context.setDefaultFont("DejaVuSans-12");
+        context.setRootWindow(view);
+        font_height = view->getEffectiveFont()->getFontHeight();
+        items_pos = view->getViewRenderer()->getViewRenderArea().d_min;
     }
 
+    ~ListViewFixture()
+    {
+        WindowManager::getSingleton().destroyWindow(view);
+        System::getSingleton().destroyGUIContext(context);
+    }
+
+    GUIContext& context;
     ListView* view;
     ItemModelStub model;
     float font_height;
+    glm::vec2 items_pos;
 };
 
 BOOST_FIXTURE_TEST_SUITE(ListViewTestSuite, ListViewFixture)
@@ -67,7 +83,7 @@ BOOST_FIXTURE_TEST_SUITE(ListViewTestSuite, ListViewFixture)
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(IndexAt_NoItems_ReturnsInvalidIndex)
 {
-    ModelIndex index = view->indexAt(glm::vec2(1, 0));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(1, 0));
 
     BOOST_REQUIRE(index.d_modelData == nullptr);
 }
@@ -77,7 +93,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObject_ReturnsCorrectIndex)
 {
     model.d_items.push_back(ITEM1);
 
-    ModelIndex index = view->indexAt(glm::vec2(1, font_height / 2.0f));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height / 2.0f));
 
     BOOST_REQUIRE(index.d_modelData != nullptr);
     BOOST_REQUIRE_EQUAL(ITEM1, *(static_cast<String*>(index.d_modelData)));
@@ -91,7 +107,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObjectListWithOffset_ReturnsCor
     view->setPosition(UVector2(cegui_absdim(x_offset), cegui_absdim(y_offset)));
     model.d_items.push_back(ITEM1);
 
-    ModelIndex index = view->indexAt(glm::vec2(
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(
         x_offset + 1,
         y_offset + font_height / 2.0f));
 
@@ -112,7 +128,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObjectListWithScrollbar_Returns
     view->prepareForRender();
     view->getVertScrollbar()->setUnitIntervalScrollPosition(1.0f);
 
-    ModelIndex index = view->indexAt(glm::vec2(1, 9 * font_height + font_height / 2.0f));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(1, 9 * font_height + font_height / 2.0f));
 
     BOOST_REQUIRE(index.d_modelData != nullptr);
     BOOST_REQUIRE_EQUAL(ITEM1, *(static_cast<String*>(index.d_modelData)));
@@ -125,7 +141,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionOutsideSingleObject_ReturnsInvalidIndex)
 {
     model.d_items.push_back(ITEM1);
 
-    ModelIndex index = view->indexAt(glm::vec2(1, font_height * 2));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height * 2));
 
     BOOST_REQUIRE(index.d_modelData == nullptr);
 }
@@ -136,7 +152,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSecondObject_ReturnsCorrectIndex)
     model.d_items.push_back(ITEM1);
     model.d_items.push_back(ITEM2);
 
-    ModelIndex index = view->indexAt(glm::vec2(1, font_height * 2));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height * 2));
 
     BOOST_REQUIRE(index.d_modelData != nullptr);
     BOOST_REQUIRE_EQUAL(ITEM2, *(static_cast<String*>(index.d_modelData)));
@@ -234,23 +250,21 @@ BOOST_AUTO_TEST_CASE(ItemNameChanged_UpdatesRenderedString)
 {
     model.d_items.push_back(ITEM1);
     view->prepareForRender();
-    BOOST_CHECK_EQUAL(1, view->getItems().at(0)->d_string.getLineCount());
+    BOOST_CHECK_EQUAL(1, view->getItems().at(0)->d_renderedText.getLineCount());
 
     model.notifyChildrenDataWillChange(model.getRootIndex(), 0, 1);
     model.d_items.at(0) = ITEM_WITH_6LINES;
     model.notifyChildrenDataChanged(model.getRootIndex(), 0, 1);
 
     view->prepareForRender();
-    BOOST_REQUIRE_EQUAL(6, view->getItems().at(0)->d_string.getLineCount());
+    BOOST_REQUIRE_EQUAL(6, view->getItems().at(0)->d_renderedText.getLineCount());
 }
 
 //----------------------------------------------------------------------------//
 void triggerSelectRangeEvent(glm::vec2 position, ItemView* view)
 {
-    SemanticEventArgs args(view);
-    args.d_semanticValue = SemanticValue::SelectRange;
-    view->getGUIContext().getCursor().setPosition(position);
-    view->onSemanticInputEvent(args);
+    MouseButtonEventArgs args(view, position, MouseButton::Left, ModifierKey::LeftShift, MouseButton::Left);
+    view->onMouseButtonDown(args);
 }
 
 BOOST_AUTO_TEST_CASE(SelectRange)
@@ -263,7 +277,7 @@ BOOST_AUTO_TEST_CASE(SelectRange)
 
     view->setSelectedIndex(ModelIndex(&model.d_items.at(0)));
 
-    triggerSelectRangeEvent(glm::vec2(1, font_height * 2.0f + font_height / 2.0f), view);
+    triggerSelectRangeEvent(items_pos + glm::vec2(1, font_height * 2.0f + font_height / 2.0f), view);
 
     BOOST_REQUIRE_EQUAL(3, view->getIndexSelectionStates().size());
 }
@@ -279,7 +293,7 @@ BOOST_AUTO_TEST_CASE(SortEnabled_IsEnabled_ListIsSorted)
     view->setSortMode(ViewSortMode::Ascending);
     view->prepareForRender();
 
-    ModelIndex index = view->indexAt(glm::vec2(1, font_height * 2.0f + font_height / 2.0f));
+    ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height * 2.0f + font_height / 2.0f));
     BOOST_REQUIRE_EQUAL(ITEM3, *(static_cast<String*>(index.d_modelData)));
 }
 

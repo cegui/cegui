@@ -244,12 +244,12 @@ public:
     /*!
     \brief Writes a ColourRect to a stream
     */
-    friend std::ostream& operator << (std::ostream& s, const ColourRect& val);
+    friend CEGUIEXPORT std::ostream& operator << (std::ostream& s, const ColourRect& val);
 
     /*!
     \brief Extracts a ColourRect from a stream
     */
-    friend std::istream& operator >> (std::istream& inStream, ColourRect& val);
+    friend CEGUIEXPORT std::istream& operator >> (std::istream& inStream, ColourRect& val);
 
 
 	Colour	d_top_left, d_top_right, d_bottom_left, d_bottom_right;		//!< ColourRect component colours

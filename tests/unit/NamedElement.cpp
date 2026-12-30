@@ -42,13 +42,13 @@ BOOST_AUTO_TEST_CASE(Children)
     root->addChild(child1);
     BOOST_CHECK_THROW(root->addChild(child2), CEGUI::AlreadyExistsException);
     root->removeChild("child");
-    BOOST_CHECK_THROW(root->removeChild("child"), CEGUI::UnknownObjectException);
+    BOOST_CHECK(!root->isChild(child1));
+    BOOST_CHECK_NO_THROW(root->removeChild("child"));
     root->addChild(child2);
     BOOST_CHECK_THROW(root->addChild(child1), CEGUI::AlreadyExistsException);
 
-    delete child2;
-    delete child1;
-    delete root;
+    CEGUI::WindowManager::getSingleton().destroyWindow(child1);
+    CEGUI::WindowManager::getSingleton().destroyWindow(root);
 }
 
 BOOST_AUTO_TEST_CASE(NamePath)
@@ -68,9 +68,7 @@ BOOST_AUTO_TEST_CASE(NamePath)
     BOOST_CHECK_EQUAL(child->getChild("inner_child"), inner_child);
     BOOST_CHECK_THROW(child->getChild("nonexistant"), CEGUI::UnknownObjectException);
 
-    delete inner_child;
-    delete child;
-    delete root;
+    CEGUI::WindowManager::getSingleton().destroyWindow(root);
 }
 
 BOOST_AUTO_TEST_CASE(FindRecursive)
@@ -91,9 +89,7 @@ BOOST_AUTO_TEST_CASE(FindRecursive)
 
     BOOST_CHECK(0 == root->getChildRecursive("blah")); // blah-tantly wrong
 
-    delete inner_child;
-    delete child;
-    delete root;
+    CEGUI::WindowManager::getSingleton().destroyWindow(root);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

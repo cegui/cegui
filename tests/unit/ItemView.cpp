@@ -28,6 +28,7 @@
 
 #include "CEGUI/views/ListView.h"
 #include "CEGUI/WindowManager.h"
+#include "CEGUI/widgets/Scrollbar.h"
 #include "ItemModelStub.h"
 
 using namespace CEGUI;

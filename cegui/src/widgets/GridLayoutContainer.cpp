@@ -506,7 +506,7 @@ void GridLayoutContainer::addChild_impl(Element* element)
     // Skips already existing child name check because we guarantee uniqueness.
     if (isDummy(*element))
     {
-        Element::addChild_impl(element);
+        addToChildList(element);
         return;
     }
 

@@ -27,14 +27,13 @@
 
 #include "CEGUI/Base.h"
 
-#ifdef CEGUI_HAS_PCRE_REGEX
+#if defined(CEGUI_REGEX_MATCHER_PCRE) || defined(CEGUI_REGEX_MATCHER_STD)
 
 #include "CEGUI/widgets/Spinner.h"
 #include "CEGUI/widgets/Editbox.h"
 #include "CEGUI/WindowManager.h"
 
 #include <boost/test/unit_test.hpp>
-#include <boost/timer.hpp>
 
 
 namespace std

@@ -30,6 +30,7 @@
 #include "CEGUI/WindowManager.h"
 
 #include <boost/timer/timer.hpp>
+#include <fstream>
 
 #include <iostream>
 
@@ -101,6 +102,7 @@ public:
             CEGUI::WindowManager::getSingleton().createWindow(
                 window_type, window_type + "-perf-test"));
         d_window->setWindowRenderer(renderer);
+        d_window->setFont("DejaVuSans-12");
     }
 
     virtual void render()

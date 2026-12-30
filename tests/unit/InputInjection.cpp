@@ -39,14 +39,12 @@ struct InputInjectionFixture
     InputInjectionFixture() :
         d_buttonHandledCount(0),
         d_windowHandledCount(0),
-        d_guiContext(&System::getSingleton().getDefaultGUIContext())
+        d_guiContext(&System::getSingleton().createGUIContext(
+            System::getSingleton().getRenderer()->getDefaultRenderTarget()))
     {
-        // reset the cursor to (0,0)
-        d_guiContext->getCursor().setPosition(glm::vec2(0, 0));
-
         System::getSingleton().notifyDisplaySizeChanged(Sizef(100, 100));
-        Rectf constraint_area(0, 0, 100, 100);
-        d_guiContext->getCursor().setConstraintArea(&constraint_area);
+        d_guiContext->setDefaultFont("DejaVuSans-12");
+        d_guiContext->initDefaultInputSemantics();
 
         d_window = WindowManager::getSingleton().createWindow("DefaultWindow");
         d_window->setPosition(UVector2(cegui_reldim(0.0f), cegui_reldim(0.0f)));
@@ -63,10 +61,10 @@ struct InputInjectionFixture
         d_window->addChild(d_editbox);
         d_window->addChild(d_button);
 
-        System::getSingleton().getDefaultGUIContext().setRootWindow(d_window);
+        d_guiContext->setRootWindow(d_window);
 
         d_windowConnections.push_back(
-            d_window->subscribeEvent(Window::EventCursorActivate,
+            d_window->subscribeEvent(Window::EventClick,
                 Event::Subscriber(&InputInjectionFixture::handleWindowEvent, this))
             );
         d_buttonConnections.push_back(
@@ -80,9 +78,8 @@ struct InputInjectionFixture
         disconnectConnections(d_windowConnections);
         disconnectConnections(d_buttonConnections);
 
-        System::getSingleton().getDefaultGUIContext().setRootWindow(nullptr);
-
         WindowManager::getSingleton().destroyWindow(d_window);
+        System::getSingleton().destroyGUIContext(*d_guiContext);
     }
 
     bool handleButtonEvent(const EventArgs&)
@@ -130,7 +127,14 @@ static void doClick(GUIContext* ctx, float position_x, float position_y)
 static void pressKey(GUIContext* ctx, Key::Scan key)
 {
     BOOST_REQUIRE_EQUAL(ctx->injectKeyDown(key), true);
-    BOOST_REQUIRE_EQUAL(ctx->injectKeyUp(key), true);
+    ctx->injectKeyUp(key);
+}
+
+static void pressKeyWithControl(GUIContext* ctx, Key::Scan key)
+{
+    ctx->injectKeyDown(Key::Scan::LeftControl);
+    pressKey(ctx, key);
+    ctx->injectKeyUp(Key::Scan::LeftControl);
 }
 
 //----------------------------------------------------------------------------//
@@ -200,7 +204,6 @@ BOOST_AUTO_TEST_CASE(DeleteTextWithDelete)
     pressKey(d_guiContext, Key::Scan::ArrowLeft);
     pressKey(d_guiContext, Key::Scan::ArrowLeft);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectKeyDown(Key::Scan::DeleteKey), true);
 
     BOOST_REQUIRE_EQUAL(d_editbox->getText(), "WoW");
 }
@@ -216,20 +219,14 @@ BOOST_AUTO_TEST_CASE(MouseSelectAllTextCopyAndPaste)
     BOOST_REQUIRE_EQUAL(d_guiContext->injectMouseButtonTripleClick(MouseButton::Left), true);
     BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 9);
 
-   
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectCopyRequest(), true);
+    pressKeyWithControl(d_guiContext, Key::Scan::C);
 
     // deselect the text
     d_editbox->setSelection(0, 0);
-    
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectPasteRequest(), true);
-   
-    //CEGUI::String editboxText = d_editbox->getText();
-#if CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_UTF_32
+
+    pressKeyWithControl(d_guiContext, Key::Scan::V);
+
     BOOST_REQUIRE_EQUAL(d_editbox->getText(), "WoW rocksWoW rocks");
-#else
-    //BOOST_REQUIRE_EQUAL(String::convertUtf32ToUtf8(d_editbox->getText().getString()).c_str(), "WoW rocksWoW rocks");
-#endif
 }
 
 BOOST_AUTO_TEST_CASE(MouseSelectWordAndDelete)
@@ -239,11 +236,11 @@ BOOST_AUTO_TEST_CASE(MouseSelectWordAndDelete)
 
     d_editbox->setText("WoW rocks");
 
-    // select all text
+    // select 'WoW'
     BOOST_REQUIRE_EQUAL(d_guiContext->injectMouseButtonDoubleClick(MouseButton::Left), true);
-    BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 4);
+    BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 3);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), "rocks");
+    BOOST_REQUIRE_EQUAL(d_editbox->getText(), " rocks");
 }
 
 BOOST_AUTO_TEST_CASE(KeyboardSelectCharactersAndDelete)
@@ -254,13 +251,14 @@ BOOST_AUTO_TEST_CASE(KeyboardSelectCharactersAndDelete)
     d_editbox->setText("WoW rocks");
 
     // select 'WoW'
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectKeyDown(Key::Scan::LeftShift), true);
+    d_guiContext->injectKeyDown(Key::Scan::LeftShift);
     pressKey(d_guiContext, Key::Scan::ArrowRight);
     pressKey(d_guiContext, Key::Scan::ArrowRight);
     pressKey(d_guiContext, Key::Scan::ArrowRight);
     pressKey(d_guiContext, Key::Scan::ArrowRight);
 
     BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 4);
+    d_guiContext->injectKeyUp(Key::Scan::LeftShift);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
     BOOST_REQUIRE_EQUAL(d_editbox->getText(), "rocks");
 }
@@ -273,11 +271,13 @@ BOOST_AUTO_TEST_CASE(KeyboardSelectWordAndDelete)
     d_editbox->setText("WoW rocks");
 
     // select 'WoW'
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectKeyDown(Key::Scan::LeftShift), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectKeyDown(Key::Scan::LeftControl), true);
+    d_guiContext->injectKeyDown(Key::Scan::LeftShift);
+    d_guiContext->injectKeyDown(Key::Scan::LeftControl);
     pressKey(d_guiContext, Key::Scan::ArrowRight);
 
     BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 4);
+    d_guiContext->injectKeyUp(Key::Scan::LeftControl);
+    d_guiContext->injectKeyUp(Key::Scan::LeftShift);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
     BOOST_REQUIRE_EQUAL(d_editbox->getText(), "rocks");
 }

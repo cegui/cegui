@@ -25,6 +25,9 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "CEGUI/GUIContext.h"
+#include "CEGUI/Renderer.h"
+#include "CEGUI/System.h"
 #include "CEGUI/Window.h"
 #include "CEGUI/WindowManager.h"
 
@@ -38,7 +41,9 @@
  */
 struct LayoutSetupFixture
 {
-    LayoutSetupFixture()
+    LayoutSetupFixture() :
+        d_context(CEGUI::System::getSingleton().createGUIContext(
+            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget()))
     {
         d_root = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow");
         d_root->setPosition(CEGUI::UVector2(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
@@ -54,17 +59,17 @@ struct LayoutSetupFixture
         d_insideInsideRoot->setSize(CEGUI::USize(CEGUI::UDim(0.5f, 0), CEGUI::UDim(0.5f, 0)));
         d_insideRoot->addChild(d_insideInsideRoot);
 
-        CEGUI::System::getSingleton().getDefaultGUIContext().setRootWindow(d_root);
+        d_context.setRootWindow(d_root);
         CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800, 600));
     }
 
     ~LayoutSetupFixture()
     {
-        CEGUI::System::getSingleton().getDefaultGUIContext().setRootWindow(nullptr);
-
         CEGUI::WindowManager::getSingleton().destroyWindow(d_root);
+        CEGUI::System::getSingleton().destroyGUIContext(d_context);
     }
 
+    CEGUI::GUIContext& d_context;
     CEGUI::Window* d_root;
     CEGUI::Window* d_insideRoot;
     CEGUI::Window* d_insideInsideRoot;
@@ -101,12 +106,12 @@ BOOST_AUTO_TEST_CASE(PropertyInheritance)
     d_root->setAlpha(1.0f);
     d_insideRoot->setAlpha(1.0f);
 
-    d_root->setDisabled(true);
+    d_root->setEnabled(false);
 
     BOOST_CHECK_EQUAL(d_insideRoot->isEffectiveDisabled(), true);
     BOOST_CHECK_EQUAL(d_insideInsideRoot->isEffectiveDisabled(), true);
 
-    d_root->setDisabled(false);
+    d_root->setEnabled(true);
 
     BOOST_CHECK_EQUAL(d_insideRoot->isEffectiveDisabled(), false);
     BOOST_CHECK_EQUAL(d_insideInsideRoot->isEffectiveDisabled(), false);
@@ -129,15 +134,15 @@ BOOST_AUTO_TEST_CASE(HitTesting)
 
     BOOST_CHECK(d_insideInsideRoot->isHit(glm::vec2(300, 150)));
 
-    d_insideInsideRoot->setDisabled(true);
+    d_insideInsideRoot->setEnabled(false);
     BOOST_CHECK(!d_insideInsideRoot->isHit(glm::vec2(300, 150), false));
     BOOST_CHECK(d_insideInsideRoot->isHit(glm::vec2(300, 150), true));
-    d_insideInsideRoot->setDisabled(false);
+    d_insideInsideRoot->setEnabled(true);
 
-    d_root->setDisabled(true);
+    d_root->setEnabled(false);
     BOOST_CHECK(!d_insideInsideRoot->isHit(glm::vec2(300, 150), false));
     BOOST_CHECK(d_insideInsideRoot->isHit(glm::vec2(300, 150), true));
-    d_root->setDisabled(false);
+    d_root->setEnabled(true);
 }
 
 BOOST_AUTO_TEST_CASE(Hierarchy)

@@ -279,12 +279,12 @@ public:
     /*!
     \brief Writes a Colour to a stream
     */
-    friend std::ostream& operator << (std::ostream& s, const Colour& val);
+    friend CEGUIEXPORT std::ostream& operator << (std::ostream& s, const Colour& val);
 
     /*!
     \brief Extracts a Colour from a stream
     */
-    friend std::istream& operator >> (std::istream& inStream, Colour& val);
+    friend CEGUIEXPORT std::istream& operator >> (std::istream& inStream, Colour& val);
 
 	//
 	// Conversion operators

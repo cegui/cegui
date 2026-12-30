@@ -173,7 +173,7 @@ if (UNIX AND PYTHON_VERSION_FOUND)
 else()
   find_package(PythonLibs)
 endif()
-find_package(Boost 1.36.0 COMPONENTS python unit_test_framework system timer)
+find_package(Boost 1.36.0 OPTIONAL_COMPONENTS python unit_test_framework system timer)
 find_package(SWIG 3.0.8)
 
 find_package(Doxygen)

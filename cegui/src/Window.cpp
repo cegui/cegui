@@ -1344,7 +1344,7 @@ void Window::addChild_impl(Element* element)
             return;
     }
 
-    Element::addChild_impl(element);
+    addToChildList(element);
 
     // Register the new child for drawing
     addWindowToDrawList(*wnd);

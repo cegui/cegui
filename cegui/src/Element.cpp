@@ -1025,6 +1025,13 @@ void Element::addElementProperties()
 //----------------------------------------------------------------------------//
 void Element::addChild_impl(Element* element)
 {
+    addToChildList(element);
+    element->notifyScreenAreaChanged();
+}
+
+//----------------------------------------------------------------------------//
+void Element::addToChildList(Element* element)
+{
     // if element is attached elsewhere, detach it first (will fire normal events)
     if (Element* const oldParent = element->d_parent)
         oldParent->removeChild(element);
