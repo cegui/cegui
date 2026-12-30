@@ -30,6 +30,9 @@
 #include "CEGUI/GUIContext.h"
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/ImageManager.h"
+#include "CEGUI/falagard/WidgetLookManager.h"
+#include "CEGUI/falagard/WidgetLookFeel.h"
+#include "CEGUI/text/Font.h"
 
 namespace CEGUI
 {
@@ -581,6 +584,27 @@ void ListHeaderSegment::addHeaderSegmentProperties(void)
         "MovingCursorImage", "Property to get/set the moving cursor image for the List Header Segment.  Value should be \"set:[imageset name] image:[image name]\".",
         &ListHeaderSegment::setMovingCursorImage, &ListHeaderSegment::getMovingCursorImage, nullptr
     );
+}
+
+//----------------------------------------------------------------------------//
+float ListHeaderSegment::getContentPixelWidth() const
+{
+    // Title width plus the borders of the skin
+    if (!getLookNFeel().empty())
+    {
+        const WidgetLookFeel& look = WidgetLookManager::getSingleton().getWidgetLook(getLookNFeel());
+        if (look.isStateImageryPresent("Normal"))
+            for (const auto& layer : look.getStateImagery("Normal").getLayerSpecifications())
+                for (const auto& section : layer.getSectionSpecifications())
+                    for (const auto& text : look.getImagerySection(section.getSectionName()).getTextComponents())
+                    {
+                        const float textAreaWidth = text.getComponentArea().getPixelRect(*this).getWidth();
+                        return std::ceil(text.getTextExtent(*this).d_width + d_pixelSize.d_width - textAreaWidth);
+                    }
+    }
+
+    Font* const font = getEffectiveFont();
+    return font ? std::ceil(font->getTextExtent(getText())) : 0.f;
 }
 
 }

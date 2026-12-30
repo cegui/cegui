@@ -221,6 +221,9 @@ public:
     */
     bool    isBeingDragMoved(void) const  {return d_dragMoving;}
 
+    //! \brief Returns the width that is needed to show the whole title (with the borders of the skin)
+    float getContentPixelWidth() const;
+
 
     /*!
     \brief

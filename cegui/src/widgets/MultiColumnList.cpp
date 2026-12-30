@@ -2465,6 +2465,8 @@ void MultiColumnList::autoSizeColumnHeader(unsigned int col_idx)
 	{
 		// get the width of the widest item in the column.
 		float width = std::max(getWidestColumnItemWidth(col_idx), ListHeader::MinimumSegmentPixelWidth);
+		if (d_autoSizeColumnUsesHeader)
+			width = std::max(width, getListHeader()->getSegmentFromColumn(col_idx).getContentPixelWidth());
 
 		// set new column width
 		setColumnHeaderWidth(col_idx, cegui_absdim(width));

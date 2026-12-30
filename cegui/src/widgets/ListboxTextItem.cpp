@@ -121,11 +121,7 @@ void ListboxTextItem::setTextColours(Colour top_left_colour,
                                      Colour bottom_left_colour,
                                      Colour bottom_right_colour)
 {
-    d_textCols.d_top_left = top_left_colour;
-    d_textCols.d_top_right = top_right_colour;
-    d_textCols.d_bottom_left = bottom_left_colour;
-    d_textCols.d_bottom_right = bottom_right_colour;
-    d_renderedTextValid = false;
+    setTextColours(ColourRect(top_left_colour, top_right_colour, bottom_left_colour, bottom_right_colour));
 }
 
 //----------------------------------------------------------------------------//

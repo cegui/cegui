@@ -100,7 +100,10 @@ public:
     \param cols
         ColourRect object describing the colours to be used.
     */
-    void setTextColours(const ColourRect& cols) { d_textCols = cols; }
+    void setTextColours(const ColourRect& cols) { d_textCols = cols; d_hasOwnTextCols = true; }
+
+    //! Sets the text colours of the list, ignored if the item has its own from setTextColours()
+    void setDefaultTextColours(const ColourRect& cols) { if (!d_hasOwnTextCols) d_textCols = cols; }
 
 
     /*!
@@ -162,6 +165,7 @@ protected:
     Font*                d_font = nullptr;            //!< Font used for rendering text.
     CEGUI::TextParser*   d_textParser = nullptr;      //!< pointer to currently used render string parser.
     ColourRect           d_textCols;                  //!< Colours used for rendering the text.
+    bool                 d_hasOwnTextCols = false;    //!< true if the colours were set for this item
     mutable RenderedText d_renderedText;              //!< Text visuals drawn by this item.
     mutable bool         d_renderedTextValid = false; //!< boolean used to track when item state changes (and needs re-parse)
 };

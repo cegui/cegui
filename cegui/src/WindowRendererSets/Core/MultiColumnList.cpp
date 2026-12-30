@@ -153,7 +153,7 @@ namespace CEGUI
                     // Create render geometry for this item and add it to the Window
                     item->setSelectionColours(selectionBgCol);
                     if (auto textItem = dynamic_cast<ListboxTextItem*>(item))
-                        textItem->setTextColours(textItem->isSelected() ? selectedTextCol : normalTextCol);
+                        textItem->setDefaultTextColours(textItem->isSelected() ? selectedTextCol : normalTextCol);
                     item->createRenderGeometry(w->getGeometryBuffers(), itemRect, alpha, &itemClipper);
                 }
 
