@@ -113,16 +113,26 @@ Window* WindowManager::createWindow(const String& type, const String& name)
         type + "' has been created. " + addressStr, LoggingLevel::Informative);
 
     // see if we need to assign a look to this window
-    if (wfMgr.isFalagardMappedType(type))
+    try
     {
-        const WindowFactoryManager::FalagardWindowMapping& fwm = wfMgr.getFalagardMappingForType(type);
-        // this was a mapped type, so assign a look to the window so it can finalise
-        // its initialisation
-        newWindow->d_falagardType = type;
-        newWindow->setWindowRenderer(fwm.d_rendererType);
-        newWindow->setLookNFeel(fwm.d_lookName);
+        if (wfMgr.isFalagardMappedType(type))
+        {
+            const WindowFactoryManager::FalagardWindowMapping& fwm = wfMgr.getFalagardMappingForType(type);
+            // this was a mapped type, so assign a look to the window so it can finalise
+            // its initialisation
+            newWindow->d_falagardType = type;
+            newWindow->setWindowRenderer(fwm.d_rendererType);
+            newWindow->setLookNFeel(fwm.d_lookName);
 
-        initialiseRenderEffect(newWindow, fwm.d_effectName);
+            initialiseRenderEffect(newWindow, fwm.d_effectName);
+        }
+    }
+    catch (...)
+    {
+        // Also destroys the children already created by the look
+        newWindow->destroy();
+        factory->destroyWindow(newWindow);
+        throw;
     }
 
 	d_windowRegistry.push_back(newWindow);

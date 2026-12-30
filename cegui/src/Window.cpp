@@ -1558,6 +1558,8 @@ void Window::setLookNFeel(const String& look)
             "' to set its look'n'feel");
 
     WidgetLookManager& wlMgr = WidgetLookManager::getSingleton();
+    // Get the new look before removing the old one, getWidgetLook throws if the look is unknown
+    const WidgetLookFeel& newLnf = wlMgr.getWidgetLook(look);
     if (!d_lookName.empty())
     {
         const auto& prevLnf = wlMgr.getWidgetLook(d_lookName);
@@ -1579,7 +1581,7 @@ void Window::setLookNFeel(const String& look)
     // Set init flag to prevent premature child layouting by LNF.
     const bool prevInit = d_initialising;
     d_initialising = true;
-    wlMgr.getWidgetLook(look).initialiseWidget(*this);
+    newLnf.initialiseWidget(*this);
     d_initialising = prevInit;
 
     // do the necessary binding to the stuff added by the look and feel
