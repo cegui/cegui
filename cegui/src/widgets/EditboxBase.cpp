@@ -105,7 +105,7 @@ RenderedText& EditboxBase::getRenderedText()
 }
 
 //----------------------------------------------------------------------------//
-// The masked text has one mask character per code point, but the size of a UTF-8 string is in bytes
+// The size of a UTF-8 string is in bytes, but MaxTextLength and masked texts count code points
 static size_t countCodePoints(const String& text, size_t end = String::npos)
 {
     end = std::min(end, text.size());
@@ -253,9 +253,12 @@ void EditboxBase::setMaxTextLength(size_t maxLen)
 
     // Trim string
     const auto& text = getText();
-    if (text.size() > d_maxTextLen)
+    if (countCodePoints(text) > d_maxTextLen)
     {
-        setText(text.substr(0, d_maxTextLen));
+        size_t end = 0;
+        for (size_t i = 0; i < d_maxTextLen; ++i)
+            end = getNextTextIndex(end);
+        setText(text.substr(0, end));
         d_undoHandler->clearUndoHistory();
         handleValidityChangeForString(getText());
     }
@@ -460,7 +463,8 @@ bool EditboxBase::insertString(String&& strToInsert)
         return false;
 
     const auto& text = getText();
-    if (getText().size() + strToInsert.size() - getSelectionLength() > d_maxTextLen)
+    const size_t selectedCount = countCodePoints(text.substr(getSelectionStart(), getSelectionLength()));
+    if (countCodePoints(text) - selectedCount + countCodePoints(strToInsert) > d_maxTextLen)
     {
         WindowEventArgs args(this);
         onEditboxFullEvent(args);
