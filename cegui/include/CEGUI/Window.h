@@ -3111,6 +3111,9 @@ protected:
     //! helper to create and setup the auto RenderingWindow surface
     void allocateRenderingWindow(bool addStencilBuffer);
 
+    //! helper to create the render effect set in the scheme and add it to d_surface
+    void createRenderEffect();
+
     //! helper to clean up the auto RenderingWindow surface
     void releaseRenderingWindow();
 
@@ -3252,6 +3255,8 @@ protected:
     WindowRenderer* d_windowRenderer = nullptr;
     //! RenderingSurface owned by this window (may be nullptr)
     RenderingSurface* d_surface = nullptr;
+    //! Render effect set in the scheme, owned by this window (may be nullptr)
+    RenderEffect* d_renderEffect = nullptr;
     //! Holds pointer to the Window objects current cursor image.
     const Image* d_cursor = nullptr;
     //! Holds pointer to the Window objects current Font.

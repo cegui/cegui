@@ -43,6 +43,7 @@
 #include "CEGUI/falagard/WidgetLookFeel.h"
 #include "CEGUI/GeometryBuffer.h"
 #include "CEGUI/RenderingContext.h"
+#include "CEGUI/RenderEffectManager.h"
 #include "CEGUI/RenderingWindow.h"
 #include "CEGUI/RenderTarget.h"
 #include "CEGUI/SharedStringStream.h"
@@ -1680,6 +1681,10 @@ void Window::writeXMLToStream(XMLSerializer& xml_stream) const
         if (name.rfind("_auto_prop__") != CEGUI::String::npos)
             continue;
 
+        // saved as a property
+        if (name == TextPropertyName)
+            continue;
+
         xml_stream.openTag(UserStringXMLElementName)
             .attribute(Property::NameXMLAttributeName, name);
         // Detect whether it is a long property or not
@@ -2759,11 +2764,28 @@ void Window::allocateRenderingWindow(bool addStencilBuffer)
     }
 
     d_surface = &rs->createRenderingWindow(*t);
+    createRenderEffect();
     transferChildSurfaces();
     updateRenderingWindow(true);
     updateGeometryTransformAndClipping();
     if (d_guiContext)
         d_guiContext->markAsDirty();
+}
+
+//----------------------------------------------------------------------------//
+void Window::createRenderEffect()
+{
+    const auto& factories = WindowFactoryManager::getSingleton();
+    if (!factories.isFalagardMappedType(d_falagardType))
+        return;
+
+    const String& effect = factories.getFalagardMappingForType(d_falagardType).d_effectName;
+    auto& effects = RenderEffectManager::getSingleton();
+    if (effect.empty() || !effects.isEffectAvailable(effect))
+        return;
+
+    d_renderEffect = &effects.create(effect, this);
+    static_cast<RenderingWindow*>(d_surface)->setRenderEffect(d_renderEffect);
 }
 
 //----------------------------------------------------------------------------//
@@ -2780,6 +2802,11 @@ void Window::releaseRenderingWindow()
     TextureTarget* tt = &oldSurface->getTextureTarget();
     oldSurface->getOwner().destroyRenderingWindow(*oldSurface);
     System::getSingleton().getRenderer()->destroyTextureTarget(tt);
+    if (d_renderEffect)
+    {
+        RenderEffectManager::getSingleton().destroy(*d_renderEffect);
+        d_renderEffect = nullptr;
+    }
 
     updateGeometryTransformAndClipping();
     if (d_guiContext)

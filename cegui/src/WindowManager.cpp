@@ -154,33 +154,8 @@ void WindowManager::initialiseRenderEffect(
        return;
     }
 
-    // If we do not have a RenderingSurface, enable AutoRenderingSurface to
-    // try and create one
-    if (!wnd->getRenderingSurface())
-    {
-        logger.logEvent("Enabling AutoRenderingSurface on '" +
-            wnd->getName() + "' for RenderEffect support.");
-
-        wnd->setUsingAutoRenderingSurface(true);
-    }
-
-    // If we have a RenderingSurface and it's a RenderingWindow
-    if (wnd->getRenderingSurface() &&
-        wnd->getRenderingSurface()->isRenderingWindow())
-    {
-        // Set an instance of the requested RenderEffect
-        static_cast<RenderingWindow*>(wnd->getRenderingSurface())->
-                setRenderEffect(&RenderEffectManager::getSingleton().
-                        create(effect, wnd));
-    }
-    // log fact that we could not get a usable RenderingSurface
-    else
-    {
-        logger.logEvent("Unable to set effect for window '" +
-            wnd->getName() + "' since RenderingSurface is either missing "
-            "or of wrong type (i.e. not a RenderingWindow).",
-            LoggingLevel::Error);
-    }
+    // The effect is created with the surface, which needs a GUI context
+    wnd->setUsingAutoRenderingSurface(true);
 }
 
 /*************************************************************************

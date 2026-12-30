@@ -20,6 +20,10 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/RenderEffect.h"
+#include "CEGUI/RenderEffectManager.h"
+#include "CEGUI/RenderingWindow.h"
+#include "CEGUI/WindowFactoryManager.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/widgets/FrameWindow.h"
 #include "TestContext.h"
@@ -32,6 +36,46 @@ using namespace CEGUI;
 namespace
 {
 const glm::quat QuarterTurn = glm::angleAxis(glm::radians(90.f), glm::vec3(0, 0, 1));
+
+//! Counts the existing effects
+struct CountedEffect : RenderEffect
+{
+    explicit CountedEffect(CEGUI::Window*) { ++s_count; }
+    ~CountedEffect() override { --s_count; }
+
+    int getPassCount() const override { return 1; }
+    void performPreRenderFunctions(const int) override {}
+    void performPostRenderFunctions() override {}
+    bool realiseGeometry(CEGUI::RenderingWindow&, GeometryBuffer&) override { return true; }
+    bool update(const float, CEGUI::RenderingWindow&) override { return true; }
+
+    static inline int s_count = 0;
+};
+
+//! Registers the window type "Test/WithEffect" with a render effect, like a scheme does
+struct EffectMapping
+{
+    EffectMapping()
+    {
+        RenderEffectManager::getSingleton().addEffect<CountedEffect>("CountedEffect");
+        WindowFactoryManager::getSingleton().addFalagardWindowMapping(
+            "Test/WithEffect", "DefaultWindow", "TaharezLook/Label", "Core/Default", "CountedEffect");
+    }
+
+    ~EffectMapping()
+    {
+        WindowManager::getSingleton().cleanDeadPool();
+        WindowFactoryManager::getSingleton().removeFalagardWindowMapping("Test/WithEffect");
+        RenderEffectManager::getSingleton().removeEffect("CountedEffect");
+    }
+};
+
+RenderEffect* getEffect(const CEGUI::Window& window)
+{
+    RenderingSurface* const surface = window.getRenderingSurface();
+    return (surface && surface->isRenderingWindow()) ?
+        static_cast<CEGUI::RenderingWindow*>(surface)->getRenderEffect() : nullptr;
+}
 
 struct RenderingWindowFixture
 {
@@ -46,6 +90,7 @@ struct RenderingWindowFixture
         window.setArea(UVector2(cegui_absdim(x), cegui_absdim(y)), USize(cegui_absdim(width), cegui_absdim(height)));
     }
 
+    EffectMapping d_mapping;
     TestContext d_context{Sizef(800, 600)};
     GUIContext& d_gui = d_context.d_context;
     CEGUI::Window* const d_root = WindowManager::getSingleton().createWindow("DefaultWindow");
@@ -53,6 +98,35 @@ struct RenderingWindowFixture
 }
 
 BOOST_FIXTURE_TEST_SUITE(RenderingWindow, RenderingWindowFixture)
+
+BOOST_AUTO_TEST_CASE(EffectOfTheWindowTypeIsApplied)
+{
+    CEGUI::Window* const window = d_root->createChild("Test/WithEffect");
+
+    BOOST_TEST(getEffect(*window));
+    BOOST_TEST(CountedEffect::s_count == 1);
+}
+
+BOOST_AUTO_TEST_CASE(EffectOfTheWindowTypeFollowsTheSurface)
+{
+    CEGUI::Window* const window = d_root->createChild("Test/WithEffect");
+
+    window->setUsingAutoRenderingSurface(false);
+    BOOST_TEST(CountedEffect::s_count == 0);
+
+    window->setUsingAutoRenderingSurface(true);
+    BOOST_TEST(getEffect(*window));
+
+    d_root->removeChild(window);
+    BOOST_TEST(CountedEffect::s_count == 0);
+
+    d_root->addChild(window);
+    BOOST_TEST(getEffect(*window));
+
+    d_root->destroyChild(window);
+    WindowManager::getSingleton().cleanDeadPool();
+    BOOST_TEST(CountedEffect::s_count == 0);
+}
 
 BOOST_AUTO_TEST_CASE(RotatedFrameFollowsTheCursor)
 {

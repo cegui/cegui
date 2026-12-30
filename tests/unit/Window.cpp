@@ -182,4 +182,18 @@ BOOST_AUTO_TEST_CASE(RecursiveSearch)
     d_insideInsideRoot->setID(previousID[2]);
 }
 
+BOOST_AUTO_TEST_CASE(TextIsSavedOnce)
+{
+    CEGUI::Window* const button = d_root->createChild("TaharezLook/Button", "button");
+    button->setText("Take All");
+    button->setUserString("Key", "Value");
+
+    const CEGUI::String layout = CEGUI::WindowManager::getSingleton().getLayoutAsString(*button);
+
+    const size_t text = layout.find("Take All");
+    BOOST_REQUIRE((text != CEGUI::String::npos));
+    BOOST_TEST((layout.find("Take All", text + 1) == CEGUI::String::npos));
+    BOOST_TEST((layout.find("<UserString name=\"Key\" value=\"Value\"") != CEGUI::String::npos));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
