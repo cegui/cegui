@@ -66,10 +66,12 @@ void ListboxTextItem::setFont(Font* font)
 //----------------------------------------------------------------------------//
 Sizef ListboxTextItem::getPixelSize() const
 {
-    if (d_textLogical.empty() || !getFont())
+    const Font* const font = getFont();
+    if (d_textLogical.empty() || !font)
         return Sizef(0, 0);
 
-    if (!d_renderedTextValid)
+    // The font of the owner may have changed
+    if (!d_renderedTextValid || d_renderedText.getDefaultFont() != font)
         parseTextString();
 
     return d_renderedText.getExtents();
@@ -89,7 +91,7 @@ void ListboxTextItem::createRenderGeometry(std::vector<GeometryBuffer*>& out,
     // Draw text
     if (const Font* font = getFont())
     {
-        if (!d_renderedTextValid)
+        if (!d_renderedTextValid || d_renderedText.getDefaultFont() != font)
             parseTextString();
 
         d_renderedText.createRenderGeometry(out, targetRect.getPosition(), &d_textCols, clipper);
@@ -103,7 +105,7 @@ void ListboxTextItem::parseTextString() const
     d_renderedText.setHorizontalFormatting(HorizontalTextFormatting::LeftAligned);
     d_renderedText.setWordWrapEnabled(false);
     d_renderedText.updateDynamicObjectExtents(d_owner);
-    d_renderedText.updateFormatting(d_owner->getPixelSize().d_width);
+    d_renderedText.updateFormatting(d_owner ? d_owner->getPixelSize().d_width : 0.f);
 
     d_renderedTextValid = true;
 }

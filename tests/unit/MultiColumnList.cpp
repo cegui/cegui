@@ -21,6 +21,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/widgets/MultiColumnList.h"
+#include "CEGUI/FontManager.h"
 #include "CEGUI/SchemeManager.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/text/Font.h"
@@ -109,6 +110,24 @@ BOOST_AUTO_TEST_CASE(AutoSizedColumnCanFitItsTitle)
     BOOST_TEST(width >= titleWidth);
     BOOST_TEST(width < titleWidth + 50); // only the border of the title is added
     BOOST_TEST(getAutoSizedColumnWidth() == width);
+}
+
+BOOST_AUTO_TEST_CASE(ItemUsesTheNewFontOfTheList)
+{
+    const float width = d_item->getPixelSize().d_width;
+    Font* const font = FontManager::createFromFile("DejaVuSans-14.font").front();
+    d_list->setFont(font);
+    BOOST_TEST(d_item->getPixelSize().d_width > width);
+
+    d_list->setFont(nullptr);
+    FontManager::getSingleton().destroy(*font);
+}
+
+BOOST_AUTO_TEST_CASE(ItemWithoutAListHasASize)
+{
+    ListboxTextItem item("item");
+    item.setFont(d_list->getEffectiveFont());
+    BOOST_TEST(item.getPixelSize().d_width == d_item->getPixelSize().d_width);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
