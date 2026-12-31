@@ -76,4 +76,19 @@ BOOST_AUTO_TEST_CASE(ContentFollowsItsOffset)
     }
 }
 
+BOOST_AUTO_TEST_CASE(HiddenChildrenDoNotExtendTheContent)
+{
+    Window* const large = d_pane->createChild("DefaultWindow");
+    large->setSize(USize(cegui_absdim(100.f), cegui_absdim(500.f)));
+    BOOST_TEST(d_pane->getVertScrollbar()->isVisible());
+
+    large->hide();
+    BOOST_TEST(d_pane->getContentPane()->getPixelSize().d_height == 50.f);
+    BOOST_TEST(!d_pane->getVertScrollbar()->isVisible());
+
+    large->show();
+    BOOST_TEST(d_pane->getContentPane()->getPixelSize().d_height == 500.f);
+    BOOST_TEST(d_pane->getVertScrollbar()->isVisible());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

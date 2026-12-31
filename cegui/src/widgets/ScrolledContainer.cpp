@@ -114,6 +114,9 @@ Rectf ScrolledContainer::getChildExtentsArea() const
     for (size_t i = 0; i < childCount; ++i)
     {
         const Window* const child = getChildAtIndex(i);
+        if (!child->isVisible())
+            continue;
+
         Rectf area(
             CoordConverter::asAbsolute(child->getPosition(), baseSize),
             child->getPixelSize());
@@ -153,12 +156,10 @@ bool ScrolledContainer::handleChildAreaChanged(const EventArgs& /*e*/)
 //----------------------------------------------------------------------------//
 void ScrolledContainer::subscribeOnChildAreaEvents(Window* child)
 {
-    d_childAreaChangeConnections.emplace(child,
-        child->subscribeEvent(Window::EventSized,
-            Event::Subscriber(&ScrolledContainer::handleChildAreaChanged, this)));
-    d_childAreaChangeConnections.emplace(child,
-        child->subscribeEvent(Window::EventMoved,
-            Event::Subscriber(&ScrolledContainer::handleChildAreaChanged, this)));
+    for (const String* const eventName : {&Window::EventSized, &Window::EventMoved, &Window::EventShown, &Window::EventHidden})
+        d_childAreaChangeConnections.emplace(child,
+            child->subscribeEvent(*eventName,
+                Event::Subscriber(&ScrolledContainer::handleChildAreaChanged, this)));
 }
 
 //----------------------------------------------------------------------------//
