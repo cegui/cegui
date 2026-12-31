@@ -42,6 +42,13 @@ const float ColourPickerConversions::Zn(1.08883f);
 const float ColourPickerConversions::LAB_COMPARE_VALUE_CONST(0.00885645167903563081717167575546f);
 
 //----------------------------------------------------------------------------//
+// Rounds because cutting off the decimals makes the colour darker with every conversion
+static unsigned char toByte(float value)
+{
+    return static_cast<unsigned char>(value + 0.5f);
+}
+
+//----------------------------------------------------------------------------//
 void ColourPickerConversions::clamp(float& value, float min_val, float max_val)
 {
     value = value < min_val ? min_val : (value > max_val ? max_val : value);
@@ -177,17 +184,17 @@ RGB_Colour ColourPickerConversions::toRGB(float L, float a, float b)
     clamp(vg, 0.0f, 1.0f);
     clamp(vb, 0.0f, 1.0f);
 
-    return RGB_Colour(static_cast<unsigned char>(255.0f * vr),
-                      static_cast<unsigned char>(255.0f * vg),
-                      static_cast<unsigned char>(255.0f * vb));
+    return RGB_Colour(toByte(255.0f * vr),
+                      toByte(255.0f * vg),
+                      toByte(255.0f * vb));
 }
 
 //----------------------------------------------------------------------------//
 RGB_Colour ColourPickerConversions::toRGB(const CEGUI::Colour& colour)
 {
-    return RGB_Colour(static_cast<unsigned char>(colour.getRed() * 255.0f),
-                      static_cast<unsigned char>(colour.getGreen() * 255.0f),
-                      static_cast<unsigned char>(colour.getBlue() * 255.0f));
+    return RGB_Colour(toByte(colour.getRed() * 255.0f),
+                      toByte(colour.getGreen() * 255.0f),
+                      toByte(colour.getBlue() * 255.0f));
 }
 
 //----------------------------------------------------------------------------//
@@ -207,11 +214,11 @@ RGB_Colour ColourPickerConversions::linearInterpolationRGB(float interPolBalance
 
     clampInterpolationValue(interPolBalance);
 
-    colour.r = static_cast<unsigned char>(
+    colour.r = toByte(
                    (1 - interPolBalance) * start.r + (interPolBalance * end.r));
-    colour.g = static_cast<unsigned char>(
+    colour.g = toByte(
                    (1 - interPolBalance) * start.g + (interPolBalance * end.g));
-    colour.b = static_cast<unsigned char>(
+    colour.b = toByte(
                    (1 - interPolBalance) * start.b + (interPolBalance * end.b));
 
     return colour;
@@ -256,7 +263,7 @@ unsigned char ColourPickerConversions::linearInterpolationAlpha(float interPolBa
 {
     clampInterpolationValue(interPolBalance);
 
-    return static_cast<unsigned char>(
+    return toByte(
                (1 - interPolBalance) * startAlpha + (interPolBalance * endAlpha));
 }
 
@@ -319,9 +326,9 @@ RGB_Colour ColourPickerConversions::toRGB(const HSV_Colour& colour)
         break;
     }
 
-    return RGB_Colour(static_cast<unsigned char>(r * 255),
-                      static_cast<unsigned char>(g * 255),
-                      static_cast<unsigned char>(b * 255));
+    return RGB_Colour(toByte(r * 255),
+                      toByte(g * 255),
+                      toByte(b * 255));
 }
 //----------------------------------------------------------------------------//
 

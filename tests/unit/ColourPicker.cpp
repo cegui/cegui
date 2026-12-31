@@ -23,6 +23,7 @@
 #ifdef CEGUI_TEST_COMMON_DIALOGS
 
 #include "CEGUI/CommonDialogs/ColourPicker/ColourPicker.h"
+#include "CEGUI/CommonDialogs/ColourPicker/Conversions.h"
 #include "CEGUI/CommonDialogs/Module.h"
 #include "CEGUI/SchemeManager.h"
 #include "CEGUI/WindowManager.h"
@@ -103,6 +104,25 @@ BOOST_AUTO_TEST_CASE(HidingWithoutADialogDoesNothing)
 {
     d_picker->hide();
     BOOST_TEST(d_closeEvents == 0);
+}
+
+BOOST_AUTO_TEST_CASE(ConversionsKeepTheColour)
+{
+    int changed = 0;
+    for (int r = 0; r < 256; r += 5)
+        for (int g = 0; g < 256; g += 5)
+            for (int b = 0; b < 256; b += 5)
+            {
+                const RGB_Colour colour(static_cast<unsigned char>(r), static_cast<unsigned char>(g), static_cast<unsigned char>(b));
+                const RGB_Colour results[] = {
+                    ColourPickerConversions::toRGB(ColourPickerConversions::toCeguiColour(colour)),
+                    ColourPickerConversions::toRGB(ColourPickerConversions::toHSV(colour)),
+                    ColourPickerConversions::toRGB(ColourPickerConversions::toLab(colour))};
+                for (const RGB_Colour& result : results)
+                    if (result.r != colour.r || result.g != colour.g || result.b != colour.b)
+                        ++changed;
+            }
+    BOOST_TEST(changed == 0);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
