@@ -96,4 +96,25 @@ BOOST_AUTO_TEST_CASE(NullIsNotInTheList)
     BOOST_TEST(!d_first->isItemInList(nullptr));
 }
 
+BOOST_AUTO_TEST_CASE(PopupMenuMovedToAnotherParent)
+{
+    auto item = static_cast<MenuItem*>(d_first->getItemFromIndex(0));
+    Window* const popup = item->createChild("TaharezLook/PopupMenu");
+    item->openPopupMenu();
+    BOOST_TEST(item->isOpened());
+
+    d_root->addChild(popup);
+    BOOST_REQUIRE(!item->getPopupMenu());
+    BOOST_TEST(!item->isOpened());
+
+    WindowManager::getSingleton().destroyWindow(popup);
+    WindowManager::getSingleton().cleanDeadPool();
+    int closedCount = 0;
+    const Event::ScopedConnection connection = d_first->subscribeEvent(MenuBase::EventPopupClosed, [&closedCount]() { ++closedCount; });
+    d_first->changePopupMenuItem(nullptr);
+    item->openPopupMenu();
+    BOOST_TEST(closedCount == 0);
+    BOOST_TEST(!item->isOpened());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

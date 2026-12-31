@@ -538,6 +538,19 @@ void MenuItem::addChild_impl(Element* element)
 }
 
 //----------------------------------------------------------------------------//
+void MenuItem::removeChild_impl(Element* element)
+{
+    if (element == d_popup)
+    {
+        d_popup = nullptr;
+        d_opened = false;
+        invalidate();
+    }
+
+    ItemEntry::removeChild_impl(element);
+}
+
+//----------------------------------------------------------------------------//
 void MenuItem::addMenuItemProperties()
 {
     const String& propertyOrigin = WidgetTypeName;

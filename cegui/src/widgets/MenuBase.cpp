@@ -55,7 +55,8 @@ void MenuBase::changePopupMenuItem(MenuItem* item)
         WindowEventArgs we(d_popupItem->getPopupMenu());
         d_popupItem->closePopupMenu(false);
         d_popupItem = nullptr;
-        onPopupClosed(we);
+        if (we.window) // The popup menu may have been removed from its item
+            onPopupClosed(we);
     }
 
     if (item)

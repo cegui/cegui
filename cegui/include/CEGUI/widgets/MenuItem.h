@@ -203,6 +203,7 @@ private:
     void addMenuItemProperties();
 
     void addChild_impl(Element* element) override;
+    void removeChild_impl(Element* element) override;
 };
 
 }
