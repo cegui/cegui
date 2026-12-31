@@ -56,6 +56,20 @@ BOOST_AUTO_TEST_CASE(Operators)
     BOOST_CHECK(a != b);
 }
 
+BOOST_AUTO_TEST_CASE(Equality)
+{
+    const CEGUI::String name = "Button";
+
+    BOOST_CHECK(name == CEGUI::String("Button"));
+    BOOST_CHECK(!(name != CEGUI::String("Button")));
+
+    for (const CEGUI::String& other : { "", "Butto", "Button1", "Cutton" })
+    {
+        BOOST_CHECK(name != other);
+        BOOST_CHECK(!(name == other));
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

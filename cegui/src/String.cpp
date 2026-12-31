@@ -338,11 +338,6 @@ bool String::codepoint_iterator::operator==(const codepoint_iterator& rhs) const
 }
 #endif
 
-bool operator==(const String& str1, const String& str2)
-{
-    return (str1.compare(str2) == 0);
-}
-
 bool operator==(const String& str, const std::string& std_str)
 {
     return (str.compare(std_str) == 0);
@@ -361,11 +356,6 @@ bool operator==(const std::string& std_str, const String& str)
 bool operator==(const std::u32string& std_u32str, const String& str)
 {
     return (str.compare(std_u32str) == 0);
-}
-
-bool operator!=(const String& str1, const String& str2)
-{
-    return (str1.compare(str2) != 0);
 }
 
 bool operator!=(const String& str, const std::string& std_str)

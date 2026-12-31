@@ -5066,7 +5066,10 @@ CEGUIEXPORT String operator+(String&& lhs, char rhs);
 \brief
     Returns true if String \a str1 is equal to String \a str2
 */
-CEGUIEXPORT bool operator==(const String& str1, const String& str2);
+inline bool operator==(const String& str1, const String& str2)
+{
+    return str1.getString() == str2.getString();
+}
 
 /*!
 \brief
@@ -5095,9 +5098,12 @@ CEGUIEXPORT bool operator==(const std::u32string& std_u32str, const String& str)
 
 /*!
 \brief
-    Returns true if String \a str1 is equal to String \a str2
+    Returns true if String \a str1 is not equal to String \a str2
 */
-CEGUIEXPORT bool operator!=(const String& str1, const String& str2);
+inline bool operator!=(const String& str1, const String& str2)
+{
+    return str1.getString() != str2.getString();
+}
 
 /*!
 \brief
