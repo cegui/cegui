@@ -63,7 +63,12 @@ void Editbox::setTextFormatting(HorizontalTextFormatting format)
             "HorizontalTextFormatting::CentreAligned are accepted for Editbox formatting");
     }
 
+    if (format == getTextFormatting())
+        return;
+
     EditboxBase::setTextFormatting(format);
+    d_textOffset.x = 0.f; // The old scroll position belongs to the old formatting
+    ensureCaretIsVisible();
 }
 
 //----------------------------------------------------------------------------//
@@ -104,6 +109,10 @@ void Editbox::updateFormatting()
 
     // Center text vertically inside an area
     d_textOffset.y = (d_renderedText.getExtents().d_height - textArea.getHeight()) * 0.5f;
+
+    // Don't stay scrolled past the end if the text got shorter or the edit box wider
+    const float maxOffset = d_renderedText.getExtents().d_width - d_renderedText.getAreaWidth();
+    d_textOffset.x = std::max(0.f, std::min(d_textOffset.x, maxOffset));
 }
 
 //----------------------------------------------------------------------------//
@@ -134,11 +143,19 @@ void Editbox::ensureCaretIsVisible()
 
     updateRenderedText();
 
+    // The edit box has no size yet while a layout is loaded
+    if (d_renderedText.getAreaWidth() <= 0.f)
+        return;
+
     const float caretOffsetX = wr->getCaretRect().left();
+    const float oldOffsetX = d_textOffset.x;
     if (caretOffsetX < d_textOffset.x)
         d_textOffset.x = caretOffsetX;
     else if (caretOffsetX > d_textOffset.x + d_renderedText.getAreaWidth())
         d_textOffset.x = caretOffsetX - d_renderedText.getAreaWidth();
+
+    if (d_textOffset.x != oldOffsetX)
+        invalidate();
 }
 
 //----------------------------------------------------------------------------//

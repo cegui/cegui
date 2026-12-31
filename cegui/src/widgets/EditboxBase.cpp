@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/widgets/EditboxBase.h"
+#include "CEGUI/widgets/Editbox.h"
 #include "CEGUI/falagard/XMLEnumHelper.h" // for DefaultParagraphDirection property helper
 #include "CEGUI/text/TextUtils.h"
 #include "CEGUI/text/Font.h"
@@ -289,6 +290,7 @@ void EditboxBase::setDefaultParagraphDirection(DefaultParagraphDirection default
 
     d_defaultParagraphDirection = defaultParagraphDirection;
     d_renderedTextDirty = true;
+    invalidate();
 
     WindowEventArgs eventArgs(this);
     fireEvent(EventDefaultParagraphDirectionChanged, eventArgs, EventNamespace);
@@ -464,11 +466,27 @@ bool EditboxBase::insertString(String&& strToInsert)
 
     const auto& text = getText();
     const size_t selectedCount = countCodePoints(text.substr(getSelectionStart(), getSelectionLength()));
-    if (countCodePoints(text) - selectedCount + countCodePoints(strToInsert) > d_maxTextLen)
+    const size_t keptCount = countCodePoints(text) - selectedCount;
+    if (keptCount + countCodePoints(strToInsert) > d_maxTextLen)
     {
+        const size_t freeCount = d_maxTextLen - std::min(keptCount, d_maxTextLen);
+
         WindowEventArgs args(this);
         onEditboxFullEvent(args);
-        return false;
+        if (!freeCount || isDestructionStarted())
+            return false;
+
+        // Insert only the characters that still fit
+        size_t end = 0;
+        for (size_t i = 0; i < freeCount && end < strToInsert.size(); ++i)
+        {
+#if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
+            end += String::getCodePointSize(strToInsert[end]);
+#else
+            ++end;
+#endif
+        }
+        strToInsert = strToInsert.substr(0, end);
     }
 
     String tmp = text;
@@ -562,8 +580,16 @@ void EditboxBase::deleteRange(size_t start, size_t length)
 //----------------------------------------------------------------------------//
 void EditboxBase::handleCaretMovement(size_t newIndex, bool select)
 {
-    if (select && !getSelectionLength())
-        d_dragAnchorIdx = d_caretPos;
+    if (select)
+    {
+        // Keep the end of the selection that is opposite of the caret
+        if (!getSelectionLength())
+            d_dragAnchorIdx = d_caretPos;
+        else if (d_caretPos == getSelectionStart())
+            d_dragAnchorIdx = getSelectionEnd();
+        else if (d_caretPos == getSelectionEnd())
+            d_dragAnchorIdx = getSelectionStart();
+    }
 
     setCaretIndex(newIndex);
     ensureCaretIsVisible();
@@ -660,7 +686,10 @@ void EditboxBase::onDoubleClick(MouseButtonEventArgs& e)
         else
         {
             const auto& text = getText();
-            const auto start = TextUtils::getWordStartIndex(text, d_caretPos);
+            // A double click at the start of a word selects that word, not the previous one
+            const bool isBeforeWord = TextUtils::getWordEndIndex(text, d_caretPos) != d_caretPos;
+            const auto start = TextUtils::getWordStartIndex(text,
+                isBeforeWord ? getNextTextIndex(d_caretPos) : d_caretPos);
             const auto end = byLMB ?
                 TextUtils::getWordEndIndex(text, d_caretPos) :
                 TextUtils::getNextWordStartIndex(text, d_caretPos);
@@ -800,9 +829,9 @@ void EditboxBase::processKeyDownEvent(KeyEventArgs& e)
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectAll, e))
         handleSelectAll();
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToPreviousCharacter, e))
-        handleCaretMovement(getPrevTextIndex(d_caretPos), false);
+        handleCaretMovement(getSelectionLength() ? getSelectionStart() : getPrevTextIndex(d_caretPos), false);
     else if (d_guiContext->isInputSemantic(SemanticValue::GoToNextCharacter, e))
-        handleCaretMovement(getNextTextIndex(d_caretPos), false);
+        handleCaretMovement(getSelectionLength() ? getSelectionEnd() : getNextTextIndex(d_caretPos), false);
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectPreviousCharacter, e))
         handleCaretMovement(getPrevTextIndex(d_caretPos), true);
     else if (d_guiContext->isInputSemantic(SemanticValue::SelectNextCharacter, e))
@@ -889,6 +918,16 @@ void EditboxBase::onTextChanged(WindowEventArgs& e)
     invalidate();
 
     ++e.handled;
+
+    // Check a text set by code, edits by the user were already checked
+    if (!isDestructionStarted() && !d_undoHandler->isApplyingText())
+    {
+        RegexMatchState matchState = d_validatorMatchState;
+        try { matchState = getStringMatchState(getText()); }
+        catch (const Exception&) {} // For example a text that is too long for the matcher
+        if (matchState != d_validatorMatchState)
+            handleValidityChangeForString(getText());
+    }
 }
 
 //----------------------------------------------------------------------------//
@@ -983,7 +1022,11 @@ bool EditboxBase::performUndo()
         return false;
 
     clearSelection();
-    return d_undoHandler->undo(d_caretPos);
+    if (!d_undoHandler->undo(d_caretPos))
+        return false;
+
+    ensureCaretIsVisible();
+    return true;
 }
 
 //----------------------------------------------------------------------------//
@@ -993,7 +1036,11 @@ bool EditboxBase::performRedo()
         return false;
 
     clearSelection();
-    return d_undoHandler->redo(d_caretPos);
+    if (!d_undoHandler->redo(d_caretPos))
+        return false;
+
+    ensureCaretIsVisible();
+    return true;
 }
 
 //----------------------------------------------------------------------------//
@@ -1008,9 +1055,11 @@ size_t EditboxBase::getTextIndexFromPosition(const glm::vec2& localPos)
 
     updateRenderedText();
 
-    const auto localPt = localPos - wr->getTextRenderArea().d_min + getTextOffset();
+    auto localPt = localPos - wr->getTextRenderArea().d_min + getTextOffset();
+    if (dynamic_cast<const Editbox*>(this)) // Clicks above or below a single line of text are clicks on it
+        localPt.y = std::max(0.f, std::min(localPt.y, d_renderedText.getExtents().d_height));
 
-    float relPos;
+    float relPos = 0.f;
     const auto idx = getTextIndexFromRenderedIndex(d_renderedText.getTextIndexAtPoint(localPt, &relPos));
     return (relPos >= 0.5f) ? getNextTextIndex(idx) : idx;
 }

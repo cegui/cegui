@@ -23,6 +23,9 @@
 #include "TestContext.h"
 #include "CEGUI/FontManager.h"
 #include "CEGUI/widgets/Editbox.h"
+#include "CEGUI/Clipboard.h"
+#include "CEGUI/System.h"
+#include "CEGUI/text/TextUtils.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -47,6 +50,25 @@ struct EditboxFixture : TestContext
             d_context.injectChar(codePoint);
     }
 
+    void press(Key::Scan key)
+    {
+        d_context.injectKeyDown(key);
+        d_context.injectKeyUp(key);
+    }
+
+    void click(float x, float y)
+    {
+        d_context.injectTimePulse(1.f); // Wait, so two clicks are not a double click
+        d_context.injectMousePosition(x, y);
+        d_context.injectMouseButtonDown(MouseButton::Left);
+        d_context.injectMouseButtonUp(MouseButton::Left);
+    }
+
+    void setSize(float width, float height)
+    {
+        d_editbox->setSize(USize(UDim(0.f, width), UDim(0.f, height)));
+    }
+
     Editbox* d_editbox;
     int d_fullCount = 0;
 };
@@ -67,8 +89,172 @@ BOOST_FIXTURE_TEST_CASE(EditboxTypingWithoutFont, EditboxFixture)
         fontManager.createFromFile(name + ".font");
 }
 
+BOOST_FIXTURE_TEST_SUITE(EditboxEditing, EditboxFixture)
+
+BOOST_AUTO_TEST_CASE(PasteInsertsWhatFits)
+{
+    d_editbox->setText("ab");
+    d_editbox->setMaxTextLength(4);
+    d_editbox->setCaretIndex(1);
+
+    Clipboard& clipboard = *System::getSingleton().getClipboard();
+    clipboard.setText("123");
+    BOOST_TEST(d_editbox->performPaste(clipboard));
+    BOOST_CHECK_EQUAL(d_editbox->getText(), "a12b");
+    BOOST_TEST(d_editbox->getCaretIndex() == 3u);
+    BOOST_TEST(d_fullCount == 1);
+
+    BOOST_TEST(!d_editbox->performPaste(clipboard));
+    BOOST_CHECK_EQUAL(d_editbox->getText(), "a12b");
+}
+
+BOOST_AUTO_TEST_CASE(ArrowKeysLeaveSelectionAtItsEnds)
+{
+    d_editbox->setText("abcdef");
+
+    d_editbox->setCaretIndex(4);
+    d_editbox->setSelection(1, 4);
+    press(Key::Scan::ArrowLeft);
+    BOOST_TEST(d_editbox->getCaretIndex() == 1u);
+    BOOST_TEST(d_editbox->getSelectionLength() == 0u);
+
+    d_editbox->setSelection(1, 4);
+    press(Key::Scan::ArrowRight);
+    BOOST_TEST(d_editbox->getCaretIndex() == 4u);
+    BOOST_TEST(d_editbox->getSelectionLength() == 0u);
+}
+
+BOOST_AUTO_TEST_CASE(ShiftExtendsSelectionSetByCode)
+{
+    d_editbox->setText("abcdef");
+    d_editbox->setCaretIndex(4);
+    d_editbox->setSelection(2, 4);
+
+    d_context.injectKeyDown(Key::Scan::LeftShift);
+    press(Key::Scan::ArrowRight);
+    d_context.injectKeyUp(Key::Scan::LeftShift);
+    BOOST_TEST(d_editbox->getSelectionStart() == 2u);
+    BOOST_TEST(d_editbox->getSelectionEnd() == 5u);
+}
+
+BOOST_AUTO_TEST_CASE(DoubleClickAtWordStartSelectsThatWord)
+{
+    setSize(300.f, 40.f);
+    d_editbox->setText("one two");
+
+    // Find the start of the second word
+    float x = 0.f;
+    while (x < 300.f && d_editbox->getCaretIndex() != 4)
+        click(++x, 20.f);
+    BOOST_TEST_REQUIRE(d_editbox->getCaretIndex() == 4u);
+
+    d_context.injectMouseButtonDoubleClick(MouseButton::Left);
+    BOOST_TEST(d_editbox->getSelectionStart() == 4u);
+    BOOST_TEST(d_editbox->getSelectionEnd() == 7u);
+}
+
+BOOST_AUTO_TEST_CASE(ClickAboveOrBelowTextMovesCaret)
+{
+    setSize(300.f, 200.f);
+    d_editbox->setText("abcdefghijklmnop");
+
+    click(60.f, 100.f);
+    const size_t index = d_editbox->getCaretIndex();
+    BOOST_TEST_REQUIRE(index > 0u);
+    BOOST_TEST_REQUIRE(index < 16u);
+
+    for (const float y : { 20.f, 180.f })
+    {
+        d_editbox->setCaretIndex(0);
+        click(60.f, y);
+        BOOST_TEST(d_editbox->getCaretIndex() == index);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(UndoScrollsToCaret)
+{
+    setSize(100.f, 40.f);
+    d_editbox->setText("a long text that does not fit into the edit box");
+    d_editbox->setCaretIndex(d_editbox->getText().size());
+    type(U"x");
+    press(Key::Scan::Home);
+    BOOST_TEST(d_editbox->getTextOffsetX() == 0.f);
+
+    BOOST_TEST(d_editbox->performUndo());
+    BOOST_TEST(d_editbox->getTextOffsetX() > 0.f);
+
+    press(Key::Scan::Home);
+    BOOST_TEST(d_editbox->performRedo());
+    BOOST_TEST(d_editbox->getTextOffsetX() > 0.f);
+}
+
+BOOST_AUTO_TEST_CASE(ScrollPositionStaysInsideText)
+{
+    const char* const text = "a long text that does not fit";
+    setSize(100.f, 40.f);
+    d_editbox->setText(text);
+    press(Key::Scan::End);
+    BOOST_TEST_REQUIRE(d_editbox->getTextOffsetX() > 0.f);
+
+    setSize(390.f, 40.f);
+    d_editbox->getRenderedText();
+    BOOST_TEST(d_editbox->getTextOffsetX() == 0.f);
+
+    setSize(100.f, 40.f);
+    press(Key::Scan::End);
+    BOOST_TEST_REQUIRE(d_editbox->getTextOffsetX() > 0.f);
+
+    d_editbox->setText("a");
+    d_editbox->getRenderedText();
+    BOOST_TEST(d_editbox->getTextOffsetX() == 0.f);
+}
+
+#if !defined(CEGUI_REGEX_MATCHER_NONE)
+BOOST_AUTO_TEST_CASE(TextSetByCodeIsValidated)
+{
+    d_editbox->setValidationString("[0-9]*");
+    int changes = 0;
+    d_editbox->subscribeEvent(Editbox::EventTextValidityChanged, [&changes]() { ++changes; });
+
+    d_editbox->setText("abc");
+    BOOST_TEST((d_editbox->getTextMatchState() == RegexMatchState::Invalid));
+    BOOST_CHECK_EQUAL(d_editbox->getText(), "abc");
+    BOOST_TEST(changes == 1);
+
+    d_editbox->setText("123");
+    BOOST_TEST((d_editbox->getTextMatchState() == RegexMatchState::Valid));
+    BOOST_TEST(changes == 2);
+
+    d_editbox->setText("456");
+    BOOST_TEST(changes == 2);
+}
+#endif
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_CASE(WordBoundaries)
+{
+    const String text("ab, cd");
+    BOOST_TEST(TextUtils::getWordStartIndex(text, 6) == 4u);
+    BOOST_TEST(TextUtils::getWordStartIndex(text, 4) == 2u);
+    BOOST_TEST(TextUtils::getWordStartIndex(text, 2) == 0u);
+    BOOST_TEST(TextUtils::getWordStartIndex(text, 0) == 0u);
+    BOOST_TEST(TextUtils::getWordEndIndex(text, 0) == 2u);
+    BOOST_TEST(TextUtils::getWordEndIndex(text, 2) == 3u);
+    BOOST_TEST(TextUtils::getWordEndIndex(text, 3) == 3u);
+    BOOST_TEST(TextUtils::getWordEndIndex(text, 4) == 6u);
+}
+
 // std::string has no conversion from UTF-32
 #if CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_ASCII
+
+BOOST_AUTO_TEST_CASE(WordsContainUmlauts)
+{
+    const String text(U"schöne Grüße");
+    const size_t second = String(U"schöne ").size();
+    BOOST_TEST(TextUtils::getWordEndIndex(text, 0) == second - 1);
+    BOOST_TEST(TextUtils::getWordStartIndex(text, text.size()) == second);
+}
 
 // Umlauts have 2 bytes and the euro sign has 3 bytes in UTF-8
 BOOST_FIXTURE_TEST_SUITE(EditboxMaxTextLength, EditboxFixture)

@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/StdRegexMatcher.h"
+#include "CEGUI/Exceptions.h"
 
 namespace CEGUI
 {
@@ -39,7 +40,15 @@ void StdRegexMatcher::setRegexString(const String& regex)
 #elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII
     const std::string& regex8bit = regex;
 #endif
-    d_regex = std::regex(regex8bit);
+    try
+    {
+        d_regex = std::regex(regex8bit);
+    }
+    catch (const std::regex_error& e)
+    {
+        throw InvalidRequestException("Bad RegEx set: '" + regex + "'.  Additional Information: " + e.what());
+    }
+    d_isMatchingAll = (regex8bit == ".*");
     d_string = regex;
 }
 
@@ -60,11 +69,20 @@ RegexMatchState StdRegexMatcher::getMatchStateOfString(const String& str) const
     const std::string& str8bit = str;
 #endif
 
+    // std::regex can overflow the stack with long texts, ".*" only has to reject line breaks
+    if (d_isMatchingAll)
+        return (str8bit.find_first_of("\r\n") == std::string::npos) ? RegexMatchState::Valid : RegexMatchState::Invalid;
+
     // There is no partial regex matching in std yet.
     // TODO: try to use std::smatch to detect partial match?
-    std::smatch smatch;
-    const bool match = std::regex_match(str8bit, smatch, d_regex) && !smatch.empty();
-    return match ? RegexMatchState::Valid : RegexMatchState::Invalid;
+    try
+    {
+        return std::regex_match(str8bit, d_regex) ? RegexMatchState::Valid : RegexMatchState::Invalid;
+    }
+    catch (const std::regex_error&) // The text is too long or complex for the expression
+    {
+        return RegexMatchState::Invalid;
+    }
 }
 
 }

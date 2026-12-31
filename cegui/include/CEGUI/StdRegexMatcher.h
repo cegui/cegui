@@ -59,6 +59,8 @@ private:
     String d_string;
     //! Pointer to std::regex compiled RegEx.
     std::regex d_regex;
+    //! True if the regex is ".*"
+    bool d_isMatchingAll = false;
 };
 
 }

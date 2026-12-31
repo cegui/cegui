@@ -26,6 +26,7 @@
  ***************************************************************************/
 
 #include "CEGUI/Base.h"
+#include "CEGUI/Exceptions.h"
 
 #if defined(CEGUI_REGEX_MATCHER_PCRE) || defined(CEGUI_REGEX_MATCHER_STD)
 
@@ -70,12 +71,22 @@ BOOST_AUTO_TEST_CASE(RegexStringPersistence)
     BOOST_CHECK_EQUAL(d_regexMatcher.getRegexString(), "(abc)");
 }
 
+BOOST_AUTO_TEST_CASE(InvalidRegexThrowsAndKeepsTheOldOne)
+{
+    d_regexMatcher.setRegexString("abc");
+    BOOST_CHECK_THROW(d_regexMatcher.setRegexString("(abc"), CEGUI::InvalidRequestException);
+    BOOST_CHECK_EQUAL(d_regexMatcher.getRegexString(), "abc");
+    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("abc"), CEGUI::RegexMatchState::Valid);
+}
+
 BOOST_AUTO_TEST_CASE(Trivial)
 {
     d_regexMatcher.setRegexString(".*");
     BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString(""), CEGUI::RegexMatchState::Valid);
     BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a"), CEGUI::RegexMatchState::Valid);
     BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaaaa"), CEGUI::RegexMatchState::Valid);
+    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString(CEGUI::String(1000000, 'a')), CEGUI::RegexMatchState::Valid);
+    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a\nb"), CEGUI::RegexMatchState::Invalid);
 }
 
 BOOST_AUTO_TEST_CASE(Partial)

@@ -28,6 +28,7 @@
  ***************************************************************************/
 #include "CEGUI/text/TextUtils.h"
 #include <algorithm>
+#include <type_traits>
 
 namespace CEGUI
 {
@@ -66,30 +67,40 @@ String TextUtils::getNextWord(const String& str, String::size_type start_idx, co
 }
 
 //----------------------------------------------------------------------------//
+// True for letters, digits and all non-ASCII characters
+static bool isWordCharacter(String::value_type ch)
+{
+    return static_cast<std::make_unsigned_t<String::value_type>>(ch) >= 0x80 ||
+        String::npos != TextUtils::DefaultAlphanumerical.find(ch);
+}
+
+static bool isWhitespaceCharacter(String::value_type ch)
+{
+    return String::npos != TextUtils::DefaultWhitespace.find(ch);
+}
+
+//----------------------------------------------------------------------------//
 String::size_type TextUtils::getWordStartIndex(const String& str, String::size_type idx)
 {
+    idx = std::min(idx, str.size());
+    while (idx > 0 && isWhitespaceCharacter(str[idx - 1]))
+        --idx;
+
     if (!idx)
         return 0;
 
-    // Find last non-delimiter before idx
-    String::size_type trimIdx = idx - 1;
-    for (; trimIdx > 0; --trimIdx)
-        if (String::npos == DefaultWhitespace.find(str[trimIdx]))
-            break;
-
-    // Single character line has only one valid index anyway
-    if (!trimIdx)
-        return 0;
-
-    // FIXME: write manual iteration or use string view instead of copying
-    const String temp = str.substr(0, trimIdx);
-
-    if (String::npos != DefaultAlphanumerical.find(temp.back()))
-        idx = temp.find_last_not_of(DefaultAlphanumerical);
+    if (isWordCharacter(str[idx - 1]))
+    {
+        while (idx > 0 && isWordCharacter(str[idx - 1]))
+            --idx;
+    }
     else
-        idx = temp.find_last_of(DefaultAlphanumerical + DefaultWhitespace);
+    {
+        while (idx > 0 && !isWordCharacter(str[idx - 1]) && !isWhitespaceCharacter(str[idx - 1]))
+            --idx;
+    }
 
-    return (idx == String::npos) ? 0 : idx + 1;
+    return idx;
 }
 
 //----------------------------------------------------------------------------//
@@ -99,12 +110,18 @@ String::size_type TextUtils::getWordEndIndex(const String& str, String::size_typ
     if (idx >= strLen)
         return strLen;
 
-    if (String::npos != DefaultAlphanumerical.find(str[idx]))
-        idx = str.find_first_not_of(DefaultAlphanumerical, idx);
-    else if (String::npos == DefaultWhitespace.find(str[idx]))
-        idx = str.find_first_of(DefaultAlphanumerical + DefaultWhitespace, idx);
+    if (isWordCharacter(str[idx]))
+    {
+        while (idx < strLen && isWordCharacter(str[idx]))
+            ++idx;
+    }
+    else
+    {
+        while (idx < strLen && !isWordCharacter(str[idx]) && !isWhitespaceCharacter(str[idx]))
+            ++idx;
+    }
 
-    return (String::npos == idx) ? strLen : idx;
+    return idx;
 }
 
 //----------------------------------------------------------------------------//
