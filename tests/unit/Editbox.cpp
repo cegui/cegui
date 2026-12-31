@@ -24,6 +24,7 @@
 #include "CEGUI/FontManager.h"
 #include "CEGUI/widgets/Editbox.h"
 #include "CEGUI/Clipboard.h"
+#include "CEGUI/ImageManager.h"
 #include "CEGUI/System.h"
 #include "CEGUI/text/TextUtils.h"
 
@@ -229,6 +230,33 @@ BOOST_AUTO_TEST_CASE(TextSetByCodeIsValidated)
     BOOST_TEST(changes == 2);
 }
 #endif
+
+BOOST_AUTO_TEST_CASE(ReadOnlyCursorDoesNotReplaceTheCursor)
+{
+    const Image* const cursor = &ImageManager::getSingleton().get("TaharezLook/MouseTextBar");
+    const Image* const readOnlyCursor = &ImageManager::getSingleton().get("TaharezLook/MouseArrow");
+    d_editbox->setCursor(cursor);
+    d_editbox->setProperty("ReadOnlyCursorImage", "TaharezLook/MouseArrow");
+    d_context.injectMousePosition(10.f, 10.f);
+    BOOST_TEST(d_context.getCursorImage() == cursor);
+
+    d_editbox->setReadOnly(true);
+    BOOST_TEST(d_context.getCursorImage() == readOnlyCursor);
+    BOOST_TEST(d_editbox->getCursor() == cursor);
+    d_editbox->setReadOnly(false);
+    BOOST_TEST(d_context.getCursorImage() == cursor);
+
+    d_editbox->disable();
+    BOOST_TEST(d_context.getCursorImage() == readOnlyCursor);
+    d_editbox->enable();
+    BOOST_TEST(d_context.getCursorImage() == cursor);
+
+    // The cursor enters the read-only editbox
+    d_context.injectMousePosition(-10.f, -10.f);
+    d_editbox->setReadOnly(true);
+    d_context.injectMousePosition(10.f, 10.f);
+    BOOST_TEST(d_context.getCursorImage() == readOnlyCursor);
+}
 
 BOOST_AUTO_TEST_SUITE_END()
 

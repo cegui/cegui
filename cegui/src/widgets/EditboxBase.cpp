@@ -168,6 +168,27 @@ void EditboxBase::updateRenderedText()
 }
 
 //----------------------------------------------------------------------------//
+void EditboxBase::updateShownCursor()
+{
+    if (!d_guiContext || d_guiContext->getWindowContainingCursor() != this)
+        return;
+
+    if (!isReadOnly() && !isDisabled())
+        d_guiContext->setCursorImage(getEffectiveCursor());
+    else if (d_readOnlyCursorImage)
+        d_guiContext->setCursorImage(d_readOnlyCursorImage);
+    else
+        d_guiContext->setCursorImage(d_guiContext->getDefaultCursorImage());
+}
+
+//----------------------------------------------------------------------------//
+void EditboxBase::onCursorEnters(CursorInputEventArgs& e)
+{
+    updateShownCursor();
+    Window::onCursorEnters(e);
+}
+
+//----------------------------------------------------------------------------//
 void EditboxBase::setReadOnly(bool setting)
 {
     if (d_readOnly == setting)
@@ -177,11 +198,7 @@ void EditboxBase::setReadOnly(bool setting)
     WindowEventArgs args(this);
     onReadOnlyChanged(args);
         
-    // Update the cursor according to the read only state.
-    if (setting)
-        setCursor(d_readOnlyCursorImage);
-    else
-        setCursor(getProperty<Image*>(Window::CursorImagePropertyName));
+    updateShownCursor();
 }
 
 //----------------------------------------------------------------------------//
@@ -200,11 +217,7 @@ void EditboxBase::setEnabled(bool enabled)
 {
     Window::setEnabled(enabled);
 
-    // Update the mouse cursor according to the read only state.
-    if (enabled)
-        setCursor(getProperty<Image*>(Window::CursorImagePropertyName));
-    else
-        setCursor(d_readOnlyCursorImage);
+    updateShownCursor();
 }
 
 //----------------------------------------------------------------------------//

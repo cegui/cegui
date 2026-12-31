@@ -617,6 +617,7 @@ protected:
     void onMouseButtonUp(MouseButtonEventArgs& e) override;
     void onDoubleClick(MouseButtonEventArgs& e) override;
     void onTripleClick(MouseButtonEventArgs& e) override;
+    void onCursorEnters(CursorInputEventArgs& e) override;
     void onCursorMove(CursorMoveEventArgs& e) override;
     void onKeyDown(KeyEventArgs& e) override;
     void onKeyUp(KeyEventArgs& e) override;
@@ -628,6 +629,9 @@ protected:
     void onCharacter(TextEventArgs& e) override;
 
     virtual void processKeyDownEvent(KeyEventArgs& e);
+
+    //! Shows the read-only cursor if the text cannot be edited, otherwise the normal cursor.
+    void updateShownCursor();
 
     RenderedText d_renderedText;
 
