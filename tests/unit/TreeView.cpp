@@ -608,4 +608,22 @@ BOOST_AUTO_TEST_CASE(EventHandlersSeeTheChangedItems)
     BOOST_REQUIRE_EQUAL(0, count);
 }
 
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(SubtreeCollapsed_RenderedHeightIsRestored)
+{
+    model.addRandomItemWithChildren(model.getRootIndex(), 0);
+    model.updateItemName(model.makeIndex(0, model.makeIndex(0, model.getRootIndex())), "three\nlines\nhigh");
+    view->prepareForRender();
+    const float height = view->getRenderedTotalHeight();
+
+    const glm::vec2 expanderPos = items_pos + glm::vec2(expander_width / 2, font_height / 2);
+    pressMouseButton(expanderPos, view);
+    BOOST_REQUIRE_EQUAL(1, expanded_nodes.size());
+    BOOST_REQUIRE_CLOSE(view->getRenderedTotalHeight(), height * 4.f, 1.f);
+
+    pressMouseButton(expanderPos, view);
+    BOOST_REQUIRE_EQUAL(1, collapsed_nodes.size());
+    BOOST_REQUIRE_CLOSE(view->getRenderedTotalHeight(), height, 0.1f);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

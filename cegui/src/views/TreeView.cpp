@@ -394,7 +394,7 @@ void TreeView::clearItemRenderedChildren(TreeViewItemRenderingState& item, float
     for (auto& child : item.d_children)
     {
         clearItemRenderedChildren(child, renderedTotalHeight);
-        d_renderedTotalHeight -= item.d_size.d_height;
+        renderedTotalHeight -= child.d_size.d_height;
     }
 
     item.d_children.clear();
