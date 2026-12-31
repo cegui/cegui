@@ -901,7 +901,8 @@ void EditboxBase::onCharacter(TextEventArgs& e)
 
     fireEvent(EventCharacterKey, e, Window::EventNamespace);
 
-    if (e.handled || !hasInputFocus() || !getEffectiveFont()->isCodepointAvailable(e.d_character))
+    const Font* const font = getEffectiveFont();
+    if (e.handled || !hasInputFocus() || !font || !font->isCodepointAvailable(e.d_character))
         return;
 
     if (insertString(String(1, e.d_character)))

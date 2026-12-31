@@ -21,9 +21,12 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "TestContext.h"
+#include "CEGUI/FontManager.h"
 #include "CEGUI/widgets/Editbox.h"
 
 #include <boost/test/unit_test.hpp>
+
+#include <vector>
 
 using namespace CEGUI;
 
@@ -47,6 +50,25 @@ struct EditboxFixture : TestContext
     Editbox* d_editbox;
     int d_fullCount = 0;
 };
+
+BOOST_FIXTURE_TEST_CASE(EditboxTypingWithoutFont, EditboxFixture)
+{
+    FontManager& fontManager = FontManager::getSingleton();
+    std::vector<String> fontNames;
+    for (const auto& pair : fontManager.getRegisteredFonts())
+        fontNames.push_back(pair.first);
+    fontManager.destroyAll();
+
+    type(U"a");
+    BOOST_TEST(d_editbox->getText().empty());
+
+    // Load the fonts again for the other tests
+    for (const String& name : fontNames)
+        fontManager.createFromFile(name + ".font");
+}
+
+// std::string has no conversion from UTF-32
+#if CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_ASCII
 
 // Umlauts have 2 bytes and the euro sign has 3 bytes in UTF-8
 BOOST_FIXTURE_TEST_SUITE(EditboxMaxTextLength, EditboxFixture)
@@ -91,3 +113,5 @@ BOOST_AUTO_TEST_CASE(TrimmingKeepsWholeCharacters)
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+#endif
