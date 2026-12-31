@@ -60,6 +60,8 @@ void ScrolledContainer::adjustSizeToContent()
         return;
 
     const Rectf extents = getChildExtentsArea();
+    const glm::vec2 oldContentOffset = d_contentOffset;
+    const Sizef oldPixelSize = d_pixelSize;
 
     USize size = getSize();
     if (isWidthAdjustedToContent())
@@ -74,6 +76,13 @@ void ScrolledContainer::adjustSizeToContent()
     }
 
     setSize(size, false);
+
+    // The scrollable pane places the content by its offset, so it needs the event even if only the offset has changed
+    if (d_contentOffset != oldContentOffset && d_pixelSize == oldPixelSize)
+    {
+        ElementEventArgs args(this);
+        onSized(args);
+    }
 }
 
 //----------------------------------------------------------------------------//

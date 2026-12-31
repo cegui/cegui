@@ -63,4 +63,17 @@ BOOST_AUTO_TEST_CASE(ContentContainsAlignedChildren)
     BOOST_TEST(d_pane->getVertScrollbar()->isVisible());
 }
 
+BOOST_AUTO_TEST_CASE(ContentFollowsItsOffset)
+{
+    // The content reaches from the left border of the child to 0, so its size stays the same
+    d_child->setSize(USize(cegui_absdim(100.f), cegui_absdim(100.f)));
+    for (const float pos : {-20.f, -30.f, -10.f})
+    {
+        d_child->setPosition(UVector2(cegui_absdim(pos), cegui_absdim(pos)));
+        BOOST_TEST(d_pane->getContentPane()->getPixelSize().d_width == 100.f);
+        BOOST_TEST(d_pane->getContentPane()->getXPosition().d_offset == -pos);
+        BOOST_TEST(d_pane->getContentPane()->getYPosition().d_offset == -pos);
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
