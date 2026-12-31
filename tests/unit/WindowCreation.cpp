@@ -29,6 +29,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include <cstddef>
+#include <stdexcept>
 
 using namespace CEGUI;
 
@@ -99,6 +100,23 @@ BOOST_AUTO_TEST_CASE(UnknownLookThrows)
 BOOST_AUTO_TEST_CASE(UnknownRendererThrows)
 {
     checkCreationFails("TaharezLook/Label", "CreationTest/UnknownRenderer");
+}
+
+BOOST_AUTO_TEST_CASE(BrokenLayoutLeavesNoWindows)
+{
+    const auto callback = [](Window*, String& name, String&, void*) -> bool
+    {
+        if (name == "Alpha")
+            throw std::runtime_error("The application rejects this property.");
+        return true;
+    };
+    BOOST_CHECK_THROW(WindowManager::getSingleton().loadLayoutFromString(R"(<GUILayout version="4">
+        <Window type="DefaultWindow" name="CreationTest">
+            <Window type="DefaultWindow" name="First" />
+            <Window type="DefaultWindow" name="Second"><Property name="Alpha" value="1" /></Window>
+        </Window>
+    </GUILayout>)", callback), std::runtime_error);
+    BOOST_TEST(countWindows() == d_windowCount);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

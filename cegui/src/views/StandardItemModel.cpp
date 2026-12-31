@@ -55,11 +55,12 @@ GenericItemModel<StandardItem>(new StandardItem)
 void StandardItemModel::updateItemText(StandardItem* item, const String& new_text)
 {
     ModelIndex parent_index = getParentIndex(getIndexForItem(item));
+    const auto child_id = static_cast<size_t>(getChildId(item));
 
-    notifyChildrenDataWillChange(parent_index, 0, 1);
+    notifyChildrenDataWillChange(parent_index, child_id, 1);
 
     item->setText(new_text);
 
-    notifyChildrenDataChanged(parent_index, 0, 1);
+    notifyChildrenDataChanged(parent_index, child_id, 1);
 }
 }

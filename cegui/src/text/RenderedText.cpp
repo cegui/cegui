@@ -286,6 +286,8 @@ bool RenderedText::renderText(const String& text, TextParser* parser,
     {
         // If no parser specified or parsing failed, render the text verbatim
         originalIndices.clear();
+        elementIndices.clear();
+        d_elements.clear();
         utf32Text = TextUtils::toUtf32(text, &originalIndices);
     }
 

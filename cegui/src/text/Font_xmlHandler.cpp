@@ -90,7 +90,7 @@ Font_xmlHandler::~Font_xmlHandler()
             "Font XML Handler is being destroyed, but loading of Font with name \"" + d_font->getName() + "\" has not been completed.",
             LoggingLevel::Warning);
 
-        delete d_font;
+        FontManager::getSingleton().destroy(*d_font);
     }
 }
 
@@ -309,11 +309,12 @@ void Font_xmlHandler::createPixmapFont(const XMLAttributes& attributes)
     CEGUI_LOGINSANE("----     Source file: " + filename +
                     " in resource group: " + (resource_group.empty() ? "(Default)" : resource_group));
 
-    d_font = new PixmapFont(name, filename, resource_group,
+    d_font = &FontManager::getSingleton().createPixmapFont(name, filename, resource_group,
         PropertyHelper<AutoScaledMode>::fromString(
                         attributes.getValueAsString(FontAutoScaledAttribute)),
         Sizef(attributes.getValueAsFloat(FontNativeHorzResAttribute, 640.0f),
-              attributes.getValueAsFloat(FontNativeVertResAttribute, 480.0f)));
+              attributes.getValueAsFloat(FontNativeVertResAttribute, 480.0f)),
+        d_resourceExistsAction);
 }
 
 

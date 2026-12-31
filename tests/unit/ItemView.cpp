@@ -231,4 +231,14 @@ BOOST_AUTO_TEST_CASE(EnsureItemIsVisible_ScrollsHorizontallyAndVertically)
     BOOST_REQUIRE_CLOSE(0.0f, view->getHorzScrollbar()->getScrollPosition(), 1.0f);
 }
 
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(ModelChangedAfterViewIsDestroyed)
+{
+    WindowManager::getSingleton().destroyWindow(view);
+    model.d_items.push_back("ITEM1");
+    model.notifyChildrenAdded(model.getRootIndex(), 0, 1);
+    BOOST_REQUIRE(!WindowManager::getSingleton().isDeadPoolEmpty());
+    WindowManager::getSingleton().cleanDeadPool();
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -411,18 +411,16 @@ void TreeView::handleSelectionAction(TreeViewItemRenderingState& item, bool togg
 //----------------------------------------------------------------------------//
 bool TreeView::onChildrenRemoved(const EventArgs& args)
 {
-    ItemView::onChildrenRemoved(args);
-
     const ModelEventArgs& margs = static_cast<const ModelEventArgs&>(args);
     TreeViewItemRenderingState* item = getTreeViewItemForIndex(margs.d_parentIndex);
 
     if (item == nullptr)
-        return true;
+        return ItemView::onChildrenRemoved(args);
 
     item->d_totalChildCount -= margs.d_count;
 
     if (!item->d_subtreeIsExpanded)
-        return true;
+        return ItemView::onChildrenRemoved(args);
 
     auto begin = item->d_children.begin() + margs.d_startId;
     auto end = begin + margs.d_count;
@@ -440,24 +438,24 @@ bool TreeView::onChildrenRemoved(const EventArgs& args)
 
     item->sortChildren();
     invalidateView(false);
-    return true;
+
+    // Call this last because event handlers can use the changed items
+    return ItemView::onChildrenRemoved(args);
 }
 
 //----------------------------------------------------------------------------//
 bool TreeView::onChildrenAdded(const EventArgs& args)
 {
-    ItemView::onChildrenAdded(args);
-
     const ModelEventArgs& margs = static_cast<const ModelEventArgs&>(args);
     TreeViewItemRenderingState* item = getTreeViewItemForIndex(margs.d_parentIndex);
 
     if (item == nullptr)
-        return true;
+        return ItemView::onChildrenAdded(args);
 
     item->d_totalChildCount += margs.d_count;
 
     if (!item->d_subtreeIsExpanded)
-        return true;
+        return ItemView::onChildrenAdded(args);
 
     std::vector<TreeViewItemRenderingState> states;
     for (size_t id = margs.d_startId; id < margs.d_startId + margs.d_count; ++id)
@@ -476,7 +474,9 @@ bool TreeView::onChildrenAdded(const EventArgs& args)
 
     item->sortChildren();
     invalidateView(false);
-    return true;
+
+    // Call this last because event handlers can use the changed items
+    return ItemView::onChildrenAdded(args);
 }
 
 //----------------------------------------------------------------------------//

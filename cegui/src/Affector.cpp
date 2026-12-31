@@ -151,7 +151,7 @@ void Affector::destroyKeyFrame(KeyFrame* keyframe)
 {
     KeyFrameMap::iterator it = d_keyFrames.find(keyframe->getPosition());
 
-    if (it == d_keyFrames.end())
+    if (it == d_keyFrames.end() || it->second != keyframe)
     {
         throw InvalidRequestException(
                         "Unable to destroy given KeyFrame! "

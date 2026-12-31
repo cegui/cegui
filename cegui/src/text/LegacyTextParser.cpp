@@ -259,10 +259,18 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
         // We were able to split the variable and value, let's see if we get a valid value.
         // Since the handler was found, we are sure that if the second variable couldn't be read,
         // it is empty. We will supply an empty string.
-        if (valueValid)
-            (this->*(*it).second)(TextUtils::fromUtf32(ctrlStr.substr(valueStart, valueEnd - valueStart)));
-        else
-            (this->*(*it).second)(EmptyString);
+        try
+        {
+            if (valueValid)
+                (this->*(*it).second)(TextUtils::fromUtf32(ctrlStr.substr(valueStart, valueEnd - valueStart)));
+            else
+                (this->*(*it).second)(EmptyString);
+        }
+        catch (const Exception&)
+        {
+            Logger::getSingleton().logEvent("LegacyTextParser: skipped invalid tag '" + TextUtils::fromUtf32(ctrlStr) + "'", LoggingLevel::Error);
+            return;
+        }
 
         // For simplicity, consider all other changes as style changes
         d_styleChanged = true;

@@ -76,4 +76,21 @@ BOOST_AUTO_TEST_CASE(Insert_ChildOfNode_InsertsBefore)
     BOOST_REQUIRE_EQUAL(i1_child1->getText(), model.getData(model.makeIndex(1, i1_index), ItemDataRole::Text));
 }
 
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(UpdateItemText_NotifiesAboutTheChangedItem)
+{
+    StandardItemModel model;
+    model.addItem("i1");
+    model.addItem("i2");
+
+    size_t changedId = 0;
+    model.subscribeEvent(ItemModel::EventChildrenDataChanged, [&changedId](const EventArgs& args)
+    {
+        changedId = static_cast<const ModelEventArgs&>(args).d_startId;
+        return true;
+    });
+    model.updateItemText(model.getItemForIndex(model.makeIndex(1, model.getRootIndex())), "new");
+    BOOST_REQUIRE_EQUAL(1, changedId);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

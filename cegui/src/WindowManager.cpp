@@ -243,6 +243,7 @@ Window* WindowManager::loadLayoutFromContainer(const RawDataContainer& source, P
     catch (...)
     {
         Logger::getSingleton().logEvent("WindowManager::loadWindowLayout - loading of layout from a RawDataContainer failed.", LoggingLevel::Error);
+        handler.cleanupLoadedWindows();
         throw;
     }
 
@@ -275,6 +276,7 @@ Window* WindowManager::loadLayoutFromFile(const String& filename, const String& 
 	catch (...)
 	{
         Logger::getSingleton().logEvent("WindowManager::loadLayoutFromFile - loading of layout from file '" + filename +"' failed.", LoggingLevel::Error);
+        handler.cleanupLoadedWindows();
         throw;
 	}
 
@@ -300,6 +302,7 @@ Window* WindowManager::loadLayoutFromString(const String& source, PropertyCallba
     catch (...)
     {
         Logger::getSingleton().logEvent("WindowManager::loadLayoutFromString - loading of layout from string failed.", LoggingLevel::Error);
+        handler.cleanupLoadedWindows();
         throw;
     }
 

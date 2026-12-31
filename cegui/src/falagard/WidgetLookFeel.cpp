@@ -344,7 +344,7 @@ void WidgetLookFeel::initialiseWidget(Window& widget) const
         if (animDef && animDef->hasAutoSubscriptions())
         {
             auto instance = AnimationManager::getSingleton().instantiateAnimation(animDef);
-            d_animationInstances.emplace(&widget, instance);
+            d_animationInstances.emplace(&widget, animName);
             instance->setTargetWindow(&widget);
         }
     }
@@ -402,9 +402,15 @@ void WidgetLookFeel::cleanUpWidget(Window& widget) const
     }
 
     // clean up animation instances assoicated with the window.
+    AnimationManager& animations = AnimationManager::getSingleton();
     const auto range = d_animationInstances.equal_range(&widget);
     for (auto it = range.first; it != range.second; ++it)
-        AnimationManager::getSingleton().destroyAnimationInstance(it->second);
+    {
+        // The application may have destroyed the animation or its instance already
+        if (animations.isAnimationPresent(it->second))
+            if (AnimationInstance* const instance = animations.getAnimationInstance(it->second, &widget))
+                animations.destroyAnimationInstance(instance);
+    }
     d_animationInstances.erase(range.first, range.second);
 }
 
@@ -953,23 +959,14 @@ bool WidgetLookFeel::handleFontRenderSizeChange(Window& window, const Font* font
 WidgetLookFeel::StateImageryPointerMap WidgetLookFeel::getStateImageryMap(bool includeInheritedLook)
 {
     StateImageryPointerMap pointerMap;
-    StringSet nameSet = getStateImageryNames(includeInheritedLook);
-
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto stateImageryIter = d_stateImageryMap.find(currentElementName);
-        if (stateImageryIter == d_stateImageryMap.end())
-        {
-            throw UnknownObjectException("Error: StateImagery with name: \"" + currentElementName
-                + "\" exists in the list of names but a StateImagery with this name"
-                + "could not be found in the map");
-        }
-        else
-        {
-            StateImagery* stateImagery = &stateImageryIter->second;
-            pointerMap.insert(StateImageryPointerMap::value_type(currentElementName, stateImagery));
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getStateImageryMap(true);
     }
+
+    for (auto& entry : d_stateImageryMap)
+        pointerMap[entry.first] = &entry.second;
 
     return pointerMap;
 }
@@ -978,22 +975,14 @@ WidgetLookFeel::StateImageryPointerMap WidgetLookFeel::getStateImageryMap(bool i
 WidgetLookFeel::ImagerySectionPointerMap WidgetLookFeel::getImagerySectionMap(bool includeInheritedLook)
 {
     ImagerySectionPointerMap pointerMap;
-    StringSet nameSet = getImagerySectionNames(includeInheritedLook);
-    
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto imagerySectionIter = d_imagerySectionMap.find(currentElementName);
-        if (imagerySectionIter == d_imagerySectionMap.end())
-        {
-            throw UnknownObjectException("Error: ImagerySection with name: \"" + currentElementName
-                                               + "\" exists in the list of names but a ImagerySection with this name"
-                                               + "could not be found in the map");
-        }
-        else
-        {
-            pointerMap.emplace(currentElementName, &imagerySectionIter->second);
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getImagerySectionMap(true);
     }
+
+    for (auto& entry : d_imagerySectionMap)
+        pointerMap[entry.first] = &entry.second;
 
     return pointerMap;
 }
@@ -1002,23 +991,14 @@ WidgetLookFeel::ImagerySectionPointerMap WidgetLookFeel::getImagerySectionMap(bo
 WidgetLookFeel::NamedAreaPointerMap WidgetLookFeel::getNamedAreaMap(bool includeInheritedLook)
 {
     NamedAreaPointerMap pointerMap;
-    StringSet nameSet = getNamedAreaNames(includeInheritedLook);
-
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto namedAreaIter = d_namedAreaMap.find(currentElementName);
-        if (namedAreaIter == d_namedAreaMap.end())
-        {
-            throw UnknownObjectException("Error: NamedArea with name: \"" + currentElementName
-                + "\" exists in the list of names but a NamedArea with this name"
-                + "could not be found in the map");
-        }
-        else
-        {
-            NamedArea* namedArea = &namedAreaIter->second;
-            pointerMap.insert(NamedAreaPointerMap::value_type(currentElementName, namedArea));
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getNamedAreaMap(true);
     }
+
+    for (auto& entry : d_namedAreaMap)
+        pointerMap[entry.first] = &entry.second;
 
     return pointerMap;
 }
@@ -1027,23 +1007,14 @@ WidgetLookFeel::NamedAreaPointerMap WidgetLookFeel::getNamedAreaMap(bool include
 WidgetLookFeel::WidgetComponentPointerMap WidgetLookFeel::getWidgetComponentMap(bool includeInheritedLook)
 {
     WidgetComponentPointerMap pointerMap;
-    StringSet nameSet = getWidgetComponentNames(includeInheritedLook);
-
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto widgetComponentIter = findWidgetComponent(d_widgetComponents, currentElementName);
-        if (widgetComponentIter == d_widgetComponents.end())
-        {
-            throw UnknownObjectException("Error: WidgetComponent with name: \"" + currentElementName
-                + "\" exists in the list of names but a WidgetComponent with this name"
-                + "could not be found in the map");
-        }
-        else
-        {
-            WidgetComponent* widgetComponent = &*widgetComponentIter;
-            pointerMap.insert(WidgetComponentPointerMap::value_type(currentElementName, widgetComponent));
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getWidgetComponentMap(true);
     }
+
+    for (WidgetComponent& child : d_widgetComponents)
+        pointerMap[child.getWidgetName()] = &child;
 
     return pointerMap;
 }
@@ -1052,23 +1023,14 @@ WidgetLookFeel::WidgetComponentPointerMap WidgetLookFeel::getWidgetComponentMap(
 WidgetLookFeel::PropertyInitialiserPointerMap WidgetLookFeel::getPropertyInitialiserMap(bool includeInheritedLook)
 {
     PropertyInitialiserPointerMap pointerMap;
-    StringSet nameSet = getPropertyInitialiserNames(includeInheritedLook);
-
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto propertyInitIter = d_propertyInitialiserMap.find(currentElementName);
-        if (propertyInitIter == d_propertyInitialiserMap.end())
-        {
-            throw UnknownObjectException("Error: PropertyInitialiser with name: \"" + currentElementName
-                + "\" exists in the list of names but a PropertyInitialiser with this name"
-                + "could not be found in the map");
-        }
-        else
-        {
-            PropertyInitialiser* propInitialiser = &propertyInitIter->second;
-            pointerMap.insert(PropertyInitialiserPointerMap::value_type(currentElementName, propInitialiser));
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getPropertyInitialiserMap(true);
     }
+
+    for (auto& entry : d_propertyInitialiserMap)
+        pointerMap[entry.first] = &entry.second;
 
     return pointerMap;
 }
@@ -1078,23 +1040,14 @@ WidgetLookFeel::PropertyInitialiserPointerMap WidgetLookFeel::getPropertyInitial
 WidgetLookFeel::PropertyDefinitionBasePointerMap WidgetLookFeel::getPropertyDefinitionMap(bool includeInheritedLook)
 {
     PropertyDefinitionBasePointerMap pointerMap;
-    StringSet nameSet = getPropertyDefinitionNames(includeInheritedLook);
-
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto propDefIter = d_propertyDefinitionMap.find(currentElementName);
-        if (propDefIter == d_propertyDefinitionMap.end())
-        {
-            throw UnknownObjectException("Error: PropertyDefinition with name: \"" + currentElementName
-                + "\" exists in the list of names but a PropertyDefinition with this name"
-                + "could not be found in the map");
-        }
-        else
-        {
-            PropertyDefinitionBase* propertyDefinition = propDefIter->second;
-            pointerMap.insert(PropertyDefinitionBasePointerMap::value_type(currentElementName, propertyDefinition));
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getPropertyDefinitionMap(true);
     }
+
+    for (auto& entry : d_propertyDefinitionMap)
+        pointerMap[entry.first] = entry.second;
 
     return pointerMap;
 }
@@ -1103,23 +1056,14 @@ WidgetLookFeel::PropertyDefinitionBasePointerMap WidgetLookFeel::getPropertyDefi
 WidgetLookFeel::PropertyDefinitionBasePointerMap WidgetLookFeel::getPropertyLinkDefinitionMap(bool includeInheritedLook)
 {
     PropertyDefinitionBasePointerMap pointerMap;
-    StringSet nameSet = getPropertyLinkDefinitionNames(includeInheritedLook);
-
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto propLinkDefIter = d_propertyLinkDefinitionMap.find(currentElementName);
-        if (propLinkDefIter == d_propertyLinkDefinitionMap.end())
-        {
-            throw UnknownObjectException("Error: PropertyLinkDefinition with name: \"" + currentElementName
-                + "\" exists in the list of names but a PropertyLinkDefinition with this name"
-                + "could not be found in the map");
-        }
-        else
-        {        
-            PropertyDefinitionBase* propertyLinkDefinition = propLinkDefIter->second;
-            pointerMap.insert(PropertyDefinitionBasePointerMap::value_type(currentElementName, propertyLinkDefinition));
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getPropertyLinkDefinitionMap(true);
     }
+
+    for (auto& entry : d_propertyLinkDefinitionMap)
+        pointerMap[entry.first] = entry.second;
 
     return pointerMap;
 }
@@ -1129,23 +1073,14 @@ WidgetLookFeel::PropertyDefinitionBasePointerMap WidgetLookFeel::getPropertyLink
 WidgetLookFeel::EventLinkDefinitionPointerMap WidgetLookFeel::getEventLinkDefinitionMap(bool includeInheritedLook)
 {
     EventLinkDefinitionPointerMap pointerMap;
-    StringSet nameSet = getEventLinkDefinitionNames(includeInheritedLook);
-
-    for (const String& currentElementName : nameSet)
+    if (includeInheritedLook)
     {
-        auto eventLinkDefIter = d_eventLinkDefinitionMap.find(currentElementName);
-        if (eventLinkDefIter == d_eventLinkDefinitionMap.end())
-        {
-            throw UnknownObjectException("Error: EventLinkDefinition with name: \"" + currentElementName
-                + "\" exists in the list of names but a EventLinkDefinition with this name"
-                + "could not be found in the map");
-        }
-        else
-        {
-            EventLinkDefinition* eventLinkDefinition = &eventLinkDefIter->second;
-            pointerMap.insert(EventLinkDefinitionPointerMap::value_type(currentElementName, eventLinkDefinition));
-        }
+        if (WidgetLookFeel* inherited = getInheritedWidgetLookFeel())
+            pointerMap = inherited->getEventLinkDefinitionMap(true);
     }
+
+    for (auto& entry : d_eventLinkDefinitionMap)
+        pointerMap[entry.first] = &entry.second;
 
     return pointerMap;
 }

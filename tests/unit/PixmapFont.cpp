@@ -1,0 +1,83 @@
+/***************************************************************************
+ *   Copyright (C) 2004 - 2026 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+
+#include "CEGUI/Exceptions.h"
+#include "CEGUI/FontManager.h"
+#include "CEGUI/ImageManager.h"
+#include "CEGUI/text/PixmapFont.h"
+
+#include <boost/test/unit_test.hpp>
+
+using namespace CEGUI;
+
+struct PixmapFontFixture
+{
+    PixmapFontFixture() :
+        d_font(static_cast<PixmapFont&>(FontManager::getSingleton().createPixmapFont("FairChar", "FairChar.imageset", "imagesets")))
+    {
+    }
+
+    ~PixmapFontFixture() { FontManager::getSingleton().destroy("FairChar"); }
+
+    PixmapFont& d_font;
+};
+
+BOOST_FIXTURE_TEST_SUITE(PixmapFontTests, PixmapFontFixture)
+
+BOOST_AUTO_TEST_CASE(MappingProperty)
+{
+    BOOST_TEST(!d_font.isCodepointAvailable('A'));
+    d_font.setProperty("Mapping", "65,12.5,A");
+    BOOST_TEST(d_font.isCodepointAvailable('A'));
+
+    for (const char* mapping : {"", "65", "65,12.5", "65,12.5,"})
+        BOOST_CHECK_THROW(d_font.setProperty("Mapping", mapping), InvalidRequestException);
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE(FontLoading)
+
+BOOST_AUTO_TEST_CASE(LoadedPixmapFontIsRegistered)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    const auto loaded = fonts.createFromFile("FairChar-30.font");
+    BOOST_REQUIRE(loaded.size() == 1u);
+    BOOST_REQUIRE(fonts.isDefined("FairChar"));
+    BOOST_TEST(&fonts.get("FairChar") == loaded.front());
+    fonts.destroy("FairChar");
+}
+
+BOOST_AUTO_TEST_CASE(BrokenFontIsRemoved)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    BOOST_CHECK_THROW(fonts.createFromString(R"(<Fonts version="4">
+        <Font name="BrokenFont" filename="FairChar.imageset" type="Pixmap">
+            <Mapping codepoint="65" image="Unknown" />
+        </Font>
+    </Fonts>)"), Exception);
+    BOOST_TEST(!fonts.isDefined("BrokenFont"));
+}
+
+BOOST_AUTO_TEST_SUITE_END()

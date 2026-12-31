@@ -592,4 +592,20 @@ BOOST_AUTO_TEST_CASE(MultipleLevelsHierarchy_RenderedMaxWidthGreaterThanViewSize
     BOOST_REQUIRE(view->getRenderedMaxWidth() > 100);
 }
 
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(EventHandlersSeeTheChangedItems)
+{
+    size_t count = 0;
+    view->prepareForRender();
+    view->subscribeEvent(ItemView::EventViewContentsChanged, [&](const EventArgs&)
+    {
+        count = view->getRootItemState().d_renderedChildren.size();
+        return true;
+    });
+    model.addRandomItemWithChildren(model.getRootIndex(), 0, 0);
+    BOOST_REQUIRE_EQUAL(1, count);
+    model.removeItem(model.makeIndex(0, model.getRootIndex()));
+    BOOST_REQUIRE_EQUAL(0, count);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

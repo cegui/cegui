@@ -318,4 +318,15 @@ BOOST_AUTO_TEST_CASE(Progressions)
     BOOST_CHECK(!KeyFrame::progressionFromString("unknown"));
 }
 
+BOOST_AUTO_TEST_CASE(DestroyKeyFrameOfAnotherAffector)
+{
+    CEGUI::Affector* const affector = d_zeroToOne->getAffectorAtIndex(0);
+    CEGUI::Affector* const other = d_zeroToOne->createAffector("Alpha", "float");
+    CEGUI::KeyFrame* const keyFrame = other->createKeyFrame(0.0f, "0");
+    BOOST_CHECK_THROW(affector->destroyKeyFrame(keyFrame), CEGUI::InvalidRequestException);
+    BOOST_CHECK_EQUAL(affector->getNumKeyFrames(), 2u);
+    other->destroyKeyFrame(keyFrame);
+    BOOST_CHECK_EQUAL(other->getNumKeyFrames(), 0u);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

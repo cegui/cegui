@@ -21,6 +21,8 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "TestContext.h"
+#include "CEGUI/AnimationManager.h"
+#include "CEGUI/falagard/WidgetLookFeel.h"
 #include "CEGUI/WindowFactoryManager.h"
 #include "CEGUI/falagard/WidgetLookManager.h"
 
@@ -140,6 +142,69 @@ BOOST_AUTO_TEST_CASE(SavedLookKeepsOrder)
         pos = xml.find("\"" + name + "\"", pos);
         BOOST_REQUIRE(pos != String::npos);
     }
+}
+
+BOOST_AUTO_TEST_CASE(MapsContainInheritedElements)
+{
+    WidgetLookManager& looks = WidgetLookManager::getSingleton();
+    looks.parseLookNFeelSpecificationFromString(R"(<Falagard version="7">
+        <WidgetLook name="MapTest/Base">
+            <PropertyDefinition name="Defined" initialValue="1" type="float" />
+            <PropertyLinkDefinition name="Linked" targetProperty="Text" />
+            <Property name="Alpha" value="0.5" />
+            <NamedArea name="Area"><Area>
+                <Dim type="LeftEdge"><AbsoluteDim value="0" /></Dim>
+                <Dim type="TopEdge"><AbsoluteDim value="0" /></Dim>
+                <Dim type="Width"><AbsoluteDim value="9" /></Dim>
+                <Dim type="Height"><AbsoluteDim value="9" /></Dim>
+            </Area></NamedArea>
+            <ImagerySection name="Section" />
+            <StateImagery name="Enabled" />
+        </WidgetLook>
+        <WidgetLook name="MapTest/Derived" inherits="MapTest/Base">
+            <ImagerySection name="Section" />
+            <ImagerySection name="Other" />
+        </WidgetLook>
+    </Falagard>)");
+    WidgetLookFeel& derived = *looks.getWidgetLookPointerMap().at("MapTest/Derived");
+
+    const auto sections = derived.getImagerySectionMap(true);
+    BOOST_TEST(sections.size() == 2u);
+    BOOST_TEST(sections.at("Section") == &derived.getImagerySection("Section", false));
+    BOOST_TEST(derived.getImagerySectionMap(false).size() == 2u);
+    BOOST_TEST(derived.getNamedAreaMap(true).size() == 1u);
+    BOOST_TEST(derived.getNamedAreaMap(false).empty());
+    BOOST_TEST(derived.getStateImageryMap(true).size() == 1u);
+    BOOST_TEST(derived.getPropertyInitialiserMap(true).size() == 1u);
+    BOOST_TEST(derived.getPropertyDefinitionMap(true).size() == 1u);
+    BOOST_TEST(derived.getPropertyLinkDefinitionMap(true).size() == 1u);
+
+    looks.eraseWidgetLook("MapTest/Derived");
+    looks.eraseWidgetLook("MapTest/Base");
+}
+
+BOOST_AUTO_TEST_CASE(AnimationOfLookDestroyedBeforeWindow)
+{
+    WidgetLookManager& looks = WidgetLookManager::getSingleton();
+    looks.parseLookNFeelSpecificationFromString(R"(<Falagard version="7">
+        <WidgetLook name="OrderTest/Animated">
+            <AnimationDefinition name="Fade" duration="1" replayMode="loop">
+                <Affector property="Alpha" interpolator="float">
+                    <KeyFrame position="0" value="0" />
+                    <KeyFrame position="1" value="1" />
+                </Affector>
+                <Subscription event="Shown" action="Start" />
+            </AnimationDefinition>
+        </WidgetLook>
+    </Falagard>)");
+    WindowFactoryManager::getSingleton().addFalagardWindowMapping("OrderTest/Window", "DefaultWindow", "OrderTest/Animated", "Core/Default");
+    Window* const window = WindowManager::getSingleton().createWindow("OrderTest/Window");
+    AnimationManager& animations = AnimationManager::getSingleton();
+    BOOST_REQUIRE(animations.isAnimationPresent("OrderTest/Animated/Fade"));
+    animations.destroyAllInstancesOfAnimation(animations.getAnimation("OrderTest/Animated/Fade"));
+    WindowManager::getSingleton().destroyWindow(window);
+    WindowManager::getSingleton().cleanDeadPool();
+    looks.eraseWidgetLook("OrderTest/Animated");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

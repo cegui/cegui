@@ -823,7 +823,7 @@ private:
     //! List of animation names associated with this WidgetLookFeel.
     std::vector<String> d_animations;
     //! Map of windows and their associated animation instances
-    mutable std::multimap<Window*, AnimationInstance*> d_animationInstances;
+    mutable std::multimap<Window*, String> d_animationInstances;
     //! Collection of EventLinkDefinition objects.
     std::unordered_map<String, EventLinkDefinition> d_eventLinkDefinitionMap;
 

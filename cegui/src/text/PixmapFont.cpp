@@ -203,7 +203,6 @@ void PixmapFont::defineMapping(char32_t codePoint, const String& imageName, floa
 //----------------------------------------------------------------------------//
 void PixmapFont::defineMapping(const String& value)
 {
-    CEGUI::String imageName;
     float adv;
     unsigned int codePoint;
 
@@ -224,13 +223,14 @@ void PixmapFont::defineMapping(const String& value)
         throw InvalidRequestException("Glyph Mapping lacks float value as "
                                        " second parameter : "+ value);
     sstream >> mandatoryChar<','>;
+    if (sstream.fail())
+        throw InvalidRequestException("Glyph Mapping lacks second comma separator: " + value);
 
-    imageName = sstream.str();
+    std::string imageName;
+    std::getline(sstream >> std::ws, imageName);
+    if (imageName.empty())
+        throw InvalidRequestException("Glyph Mapping lacks image name: " + value);
 
-    //" %u , %g , %32s", &codepoint, &adv, img
-        throw InvalidRequestException(
-            "Bad glyph Mapping specified: " + value);
-    
     defineMapping(codePoint, imageName, adv);
 }
 

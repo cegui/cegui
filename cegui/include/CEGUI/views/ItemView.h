@@ -412,6 +412,7 @@ protected:
     void onMouseButtonDown(MouseButtonEventArgs& e) override;
     void onCursorMove(CursorMoveEventArgs& e) override;
     void onKeyDown(KeyEventArgs& e) override;
+    void onDestructionStarted(WindowEventArgs& e) override;
 
     virtual void onSized(ElementEventArgs& e) override;
     virtual void onFontChanged(WindowEventArgs& e) override;

@@ -502,6 +502,14 @@ static inline void disconnectIfNotNull(Event::Connection& connection)
 }
 
 //----------------------------------------------------------------------------//
+void ItemView::onDestructionStarted(WindowEventArgs& e)
+{
+    // Stop listening to the model because a destroyed view cannot handle its events
+    disconnectModelEvents();
+    Window::onDestructionStarted(e);
+}
+
+//----------------------------------------------------------------------------//
 void ItemView::disconnectModelEvents()
 {
     disconnectIfNotNull(d_eventChildrenWillBeAddedConnection);
