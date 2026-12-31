@@ -1888,8 +1888,7 @@ void Window::onTooltipTypeChanged(WindowEventArgs& e)
 void Window::onTooltipTextChanged(WindowEventArgs& e)
 {
     // call this method for all children that inherit the tooltip text
-    const size_t childCount = getChildCount();
-    for (size_t i = 0; i < childCount; ++i)
+    for (size_t i = 0; i < getChildCount(); ++i)
     {
         Window* child = getChildAtIndex(i);
         if (child->d_inheritsTooltipText && child->d_tooltipText.empty())
@@ -1906,8 +1905,7 @@ void Window::onTooltipTextChanged(WindowEventArgs& e)
 void Window::onAlphaChanged(WindowEventArgs& e)
 {
     // call this method for all children that inherit alpha
-    const size_t childCount = getChildCount();
-    for (size_t i = 0; i < childCount; ++i)
+    for (size_t i = 0; i < getChildCount(); ++i)
     {
         Window* child = getChildAtIndex(i);
         if (child->inheritsAlpha())
@@ -1953,8 +1951,7 @@ void Window::onEnabled(WindowEventArgs& e)
 {
     // signal all non-disabled children that they are now enabled
     // (via inherited state)
-    const size_t child_count = getChildCount();
-    for (size_t i = 0; i < child_count; ++i)
+    for (size_t i = 0; i < getChildCount(); ++i)
     {
         if (getChildAtIndex(i)->d_enabled)
         {
@@ -1972,8 +1969,7 @@ void Window::onDisabled(WindowEventArgs& e)
 {
     // signal all non-disabled children that they are now disabled
     // (via inherited state)
-    const size_t child_count = getChildCount();
-    for (size_t i = 0; i < child_count; ++i)
+    for (size_t i = 0; i < getChildCount(); ++i)
     {
         if (getChildAtIndex(i)->d_enabled)
         {

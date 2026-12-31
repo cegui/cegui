@@ -35,6 +35,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <limits>
+
 struct SampleAnimationSetupFixture
 {
     SampleAnimationSetupFixture()
@@ -238,6 +240,55 @@ BOOST_AUTO_TEST_CASE(ZeroDurationReplayModes)
 
         CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
     }
+}
+
+BOOST_AUTO_TEST_CASE(StartWithoutTarget)
+{
+    // Relative affectors read the start value from the target
+    d_zeroToOne->getAffectorAtIndex(0)->setApplicationMethod(CEGUI::Affector::ApplicationMethod::ApplyRelative);
+    CEGUI::AnimationInstance* instance = CEGUI::AnimationManager::getSingleton().instantiateAnimation(d_zeroToOne);
+    instance->start(false);
+    instance->step(0.5f);
+    BOOST_CHECK(instance->isRunning());
+
+    CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
+}
+
+BOOST_AUTO_TEST_CASE(RemovedTargetDoesNotStart)
+{
+    d_zeroToOne->setAutoStart(true);
+    CEGUI::AnimationInstance* instance = CEGUI::AnimationManager::getSingleton().instantiateAnimation(d_zeroToOne);
+    instance->setTarget(nullptr);
+    BOOST_CHECK(!instance->isRunning());
+
+    CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
+}
+
+BOOST_AUTO_TEST_CASE(DurationSetToZeroWhileRunning)
+{
+    for (const auto mode : {CEGUI::Animation::ReplayMode::Loop, CEGUI::Animation::ReplayMode::Bounce})
+    {
+        CEGUI::AnimationInstance* instance = CEGUI::AnimationManager::getSingleton().instantiateAnimation(d_zeroToOne);
+        d_zeroToOne->setReplayMode(mode);
+        d_zeroToOne->setDuration(1.0f);
+        instance->start(false);
+        d_zeroToOne->setDuration(0.0f);
+        instance->step(0.5f);
+        BOOST_CHECK(!instance->isRunning());
+
+        CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(InfiniteStepThrows)
+{
+    CEGUI::AnimationInstance* instance = CEGUI::AnimationManager::getSingleton().instantiateAnimation(d_zeroToOne);
+    d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::Loop);
+    instance->start(false);
+    BOOST_CHECK_THROW(instance->step(std::numeric_limits<float>::infinity()), CEGUI::InvalidRequestException);
+    BOOST_CHECK_THROW(instance->step(std::numeric_limits<float>::quiet_NaN()), CEGUI::InvalidRequestException);
+
+    CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
 
 BOOST_AUTO_TEST_CASE(Progressions)

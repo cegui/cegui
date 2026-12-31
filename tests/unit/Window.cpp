@@ -238,4 +238,10 @@ BOOST_AUTO_TEST_CASE(DeadPoolWindowDestroysAnotherWindow)
     BOOST_TEST(!manager.isAlive(owned));
 }
 
+BOOST_AUTO_TEST_CASE(BisectionEndsForNegativeValues)
+{
+    const CEGUI::USize size(CEGUI::UDim(1, 0), CEGUI::UDim(1, 0));
+    BOOST_TEST(d_insideRoot->getSizeAdjustedToContent_bisection(size, -2.f, 0.f).d_width == 0.f);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

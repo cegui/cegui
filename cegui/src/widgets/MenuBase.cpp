@@ -29,6 +29,7 @@
 #include "CEGUI/widgets/MenuBase.h"
 #include "CEGUI/widgets/PopupMenu.h"
 #include "CEGUI/widgets/MenuItem.h"
+#include <algorithm>
 
 namespace CEGUI
 {
@@ -99,8 +100,13 @@ void MenuBase::setPopupMenuItemClosing()
 //----------------------------------------------------------------------------//
 void MenuBase::closeAllChildPopups()
 {
-    for (auto item : d_listItems)
+    // Iterate over a copy because event handlers can change the list
+    const auto items = d_listItems;
+    for (auto item : items)
     {
+        if (std::find(d_listItems.begin(), d_listItems.end(), item) == d_listItems.end())
+            continue;
+
         if (auto menuItem = dynamic_cast<MenuItem*>(item))
         {
             if (!menuItem->getPopupMenu())

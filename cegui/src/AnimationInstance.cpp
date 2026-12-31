@@ -31,6 +31,7 @@
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/Window.h"
 #include "CEGUI/Logger.h"
+#include <cmath>
 
 namespace CEGUI
 {
@@ -68,7 +69,7 @@ void AnimationInstance::setTarget(PropertySet* target)
 
     purgeSavedPropertyValues();
 
-    if (d_definition->getAutoStart() && !isRunning())
+    if (d_target && d_definition->getAutoStart() && !isRunning())
         start();
 }
 
@@ -138,7 +139,8 @@ void AnimationInstance::start(bool skipNextStep)
         d_running = true;
 
         purgeSavedPropertyValues();
-        d_definition->savePropertyValues(this);
+        if (d_target)
+            d_definition->savePropertyValues(this);
 
         onAnimationStarted();
     }
@@ -226,6 +228,9 @@ void AnimationInstance::step(float delta)
         return;
     }
 
+    if (!std::isfinite(delta))
+        throw InvalidRequestException("The delta of an animation step should be a finite number.");
+
     if (delta < 0.0f)
     {
         throw InvalidRequestException(
@@ -263,6 +268,15 @@ void AnimationInstance::step(float delta)
 
     const auto lifetime = getLifetimeToken();
     const float duration = d_definition->getDuration();
+
+    // The duration can be set to 0 while the animation runs, so it would loop forever
+    if (duration <= 0.0f)
+    {
+        stop();
+        if (!lifetime.expired())
+            onAnimationEnded();
+        return;
+    }
 
     // we modify the delta according to playback speed
     delta *= d_speed;

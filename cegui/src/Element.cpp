@@ -655,7 +655,8 @@ Sizef Element::getSizeAdjustedToContent_bisection(const USize& size_func, float 
     Sizef element_size(0.f, 0.f);
     while (true)
     {
-        int param((domain_min_int+domain_max_int+1) / 2);
+        // Round up for negative values too, otherwise the loop may never end
+        int param(domain_min_int + (domain_max_int - domain_min_int + 1) / 2);
         float param_float(static_cast<float>(param));
         element_size = Sizef(size_func.d_width.d_scale*param_float + size_func.d_width.d_offset,
                              size_func.d_height.d_scale*param_float + size_func.d_height.d_offset);

@@ -284,6 +284,9 @@ void ScrollablePane::initialiseComponents()
 //----------------------------------------------------------------------------//
 void ScrollablePane::configureScrollbars()
 {
+    if (isDestructionStarted())
+        return;
+
     // controls should all be valid by this stage
     Scrollbar* const vertScrollbar = getVertScrollbar();
     Scrollbar* const horzScrollbar = getHorzScrollbar();
@@ -298,6 +301,8 @@ void ScrollablePane::configureScrollbars()
             vertScrollbar->hide();
             horzScrollbar->hide();
             notifyScreenAreaChanged();
+            if (isDestructionStarted())
+                return;
         }
     }
 
@@ -310,6 +315,8 @@ void ScrollablePane::configureScrollbars()
         {
             vertScrollbar->setVisible(show);
             notifyScreenAreaChanged();
+            if (isDestructionStarted())
+                return;
         }
     }
 
@@ -323,6 +330,8 @@ void ScrollablePane::configureScrollbars()
         {
             horzScrollbar->setVisible(show);
             notifyScreenAreaChanged();
+            if (isDestructionStarted())
+                return;
         }
     }
 
@@ -337,6 +346,8 @@ void ScrollablePane::configureScrollbars()
         {
             vertScrollbar->setVisible(show);
             notifyScreenAreaChanged();
+            if (isDestructionStarted())
+                return;
         }
     }
     
@@ -350,6 +361,8 @@ void ScrollablePane::configureScrollbars()
     vertScrollbar->setStepSize(std::max(1.0f, viewableArea.getHeight() * d_vertStep));
     vertScrollbar->setOverlapSize(std::max(1.0f, viewableArea.getHeight() * d_vertOverlap));
     vertScrollbar->setScrollPosition(vertScrollbar->getScrollPosition());
+    if (isDestructionStarted())
+        return;
     
     // set up horizontal scroll bar values
     horzScrollbar->setDocumentSize(paneSize.d_width);
@@ -381,6 +394,9 @@ void ScrollablePane::scrollContentPane(float dx, float dy, ScrollablePane::Scrol
 //----------------------------------------------------------------------------//
 void ScrollablePane::updateContainerPosition(void)
 {
+    if (isDestructionStarted())
+        return;
+
     // basePos is the position represented by the scrollbars
     // (these are negated so pane is scrolled in the correct directions)
     UVector2 basePos(cegui_absdim(-getHorzScrollbar()->getScrollPosition()),
@@ -446,6 +462,8 @@ bool ScrollablePane::handleContentAreaChange(const EventArgs&)
     d_suspendContentChangedConn = true;
     
     configureScrollbars();
+    if (isDestructionStarted()) // by an event handler
+        return false;
 
     // get updated extents of the content
     const Rectf contentRect(getScrolledContainer()->getContentPixelRect());
@@ -460,6 +478,8 @@ bool ScrollablePane::handleContentAreaChange(const EventArgs&)
     // update scrollbar positions (which causes container pane to be moved as needed).
     Scrollbar* const horzScrollbar = getHorzScrollbar();
     horzScrollbar->setScrollPosition(horzScrollbar->getScrollPosition() - xChange);
+    if (isDestructionStarted())
+        return false;
     Scrollbar* const vertScrollbar = getVertScrollbar();
     vertScrollbar->setScrollPosition(vertScrollbar->getScrollPosition() - yChange);
     
@@ -556,6 +576,8 @@ void ScrollablePane::onSized(ElementEventArgs& e)
 void ScrollablePane::onScroll(ScrollEventArgs& e)
 {
     Window::onScroll(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (Scrollbar::standardProcessing(getVertScrollbar(), getHorzScrollbar(), -e.d_delta, e.d_modifiers.hasAlt()))
         ++e.handled;

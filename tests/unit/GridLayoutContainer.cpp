@@ -1,0 +1,76 @@
+/***************************************************************************
+ *   Copyright (C) 2004 - 2026 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+
+#include "TestContext.h"
+#include "CEGUI/widgets/GridLayoutContainer.h"
+
+#include <boost/test/unit_test.hpp>
+
+using namespace CEGUI;
+
+struct GridLayoutContainerFixture : TestContext
+{
+    GridLayoutContainerFixture() :
+        TestContext(Sizef(800.f, 600.f)),
+        d_grid(static_cast<GridLayoutContainer*>(WindowManager::getSingleton().createWindow("GridLayoutContainer")))
+    {
+        d_context.setRootWindow(d_grid);
+    }
+
+    GridLayoutContainer* const d_grid;
+};
+
+BOOST_FIXTURE_TEST_SUITE(GridLayoutContainerTests, GridLayoutContainerFixture)
+
+BOOST_AUTO_TEST_CASE(EmptyCellsHaveAParent)
+{
+    d_grid->setGridDimensions(3, 2);
+    BOOST_REQUIRE(d_grid->getChildCount() == 6u);
+    for (size_t i = 0; i < d_grid->getChildCount(); ++i)
+        BOOST_TEST(d_grid->getChildAtIndex(i)->getParent() == d_grid);
+}
+
+BOOST_AUTO_TEST_CASE(ShrinkingKeepsTheWindowsOfTheCells)
+{
+    d_grid->setGridDimensions(2, 2);
+    Window* const button = WindowManager::getSingleton().createWindow("TaharezLook/Button");
+    d_grid->addChildToCell(button, 0, 0);
+    d_grid->setGridDimensions(1, 1);
+    BOOST_TEST(d_grid->getChildCount() == 1u);
+    BOOST_TEST(d_grid->getChildAtIndex(0) == button);
+}
+
+BOOST_AUTO_TEST_CASE(EmptyGridRejectsAnIndex)
+{
+    for (const bool rowMajor : {true, false})
+    {
+        d_grid->setGridDimensions(0, 0);
+        d_grid->setRowMajor(rowMajor);
+        Window* const button = WindowManager::getSingleton().createWindow("TaharezLook/Button");
+        BOOST_CHECK_THROW(d_grid->addChildAtIndex(button, 0), InvalidRequestException);
+        WindowManager::getSingleton().destroyWindow(button);
+    }
+}
+
+BOOST_AUTO_TEST_SUITE_END()

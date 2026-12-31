@@ -331,6 +331,8 @@ void Scrollbar::onMouseButtonDown(MouseButtonEventArgs& e)
 {
     // base class processing
     Window::onMouseButtonDown(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (e.d_button != MouseButton::Left)
         return;
@@ -350,6 +352,8 @@ void Scrollbar::onScroll(ScrollEventArgs& e)
 {
     // base class processing
     Window::onScroll(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     // scroll by vertical scroll * stepSize
     scrollByWheel(-e.d_delta);

@@ -293,6 +293,8 @@ void Spinner::onActivated(ActivationEventArgs& e)
 void Spinner::onScroll(ScrollEventArgs& e)
 {
     Window::onScroll(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
     value_type prevValue = d_currentValue;
     setCurrentValue(d_currentValue + d_stepSize * e.d_delta);
     if (prevValue != d_currentValue)
@@ -316,13 +318,15 @@ void Spinner::onKeyDown(KeyEventArgs& e)
     {
         case Key::Scan::ArrowUp:
             setCurrentValue(d_currentValue + step);
-            getEditbox()->setCaretIndex(0);
+            if (!isDestructionStarted()) // by an event handler
+                getEditbox()->setCaretIndex(0);
             ++e.handled;
             return;
 
         case Key::Scan::ArrowDown:
             setCurrentValue(d_currentValue - step);
-            getEditbox()->setCaretIndex(0);
+            if (!isDestructionStarted()) // by an event handler
+                getEditbox()->setCaretIndex(0);
             ++e.handled;
             return;
     }

@@ -405,6 +405,8 @@ void FrameWindow::onCursorMove(CursorMoveEventArgs& e)
 {
     // default processing (this is now essential as it controls event firing).
     Window::onCursorMove(e);
+    if (d_destructionStarted) // by an event handler
+        return;
 
     // if we are not the window containing the cursor, do NOT change the indicator
     const Window* wndUnderCursor = getGUIContext().getWindowContainingCursor();
@@ -508,6 +510,9 @@ void FrameWindow::onCaptureLost(WindowEventArgs& e)
 void FrameWindow::onTextChanged(WindowEventArgs& e)
 {
     Window::onTextChanged(e);
+    if (d_destructionStarted) // by an event handler
+        return;
+
     // pass this onto titlebar component.
     getTitlebar()->setText(getText());
     // maybe the user is using a fontdim for titlebar dimensions ;)

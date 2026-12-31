@@ -184,38 +184,35 @@ void WindowFactoryManager::removeAllFactories(void)
 *************************************************************************/
 WindowFactory* WindowFactoryManager::getFactory(const String& type) const
 {
-    // first, dereference aliased types, as needed.
-    String targetType(getDereferencedAliasType(type));
+    String targetType = type;
 
-	// try for a 'real' type
-	WindowFactoryRegistry::const_iterator pos = d_factoryRegistry.find(targetType);
-
-	// found an actual factory for this type
-	if (pos != d_factoryRegistry.end())
-	{
-		return pos->second;
-	}
-    // no concrete type, try for a falagard mapped type
-    else
+    // Stop after 32 steps because mappings can form an endless loop (A -> B -> A)
+    for (int depth = 0; depth < 32; ++depth)
     {
-        FalagardMapRegistry::const_iterator falagard = d_falagardRegistry.find(targetType);
+        // first, dereference aliased types, as needed.
+        targetType = getDereferencedAliasType(targetType);
 
-        // found falagard mapping for this type
-        if (falagard != d_falagardRegistry.end())
-        {
-            // recursively call getFactory on the target base type
-            return getFactory(falagard->second.d_baseType);
-        }
+        // try for a 'real' type
+        const auto pos = d_factoryRegistry.find(targetType);
+        if (pos != d_factoryRegistry.end())
+            return pos->second;
+
+        // no concrete type, try for a falagard mapped type
+        const auto falagard = d_falagardRegistry.find(targetType);
+
         // type not found anywhere, give up with an exception.
-        else
-        {
+        if (falagard == d_falagardRegistry.end())
             throw UnknownObjectException(
-                "A WindowFactory object, an alias, or mapping for '" + type +
+                "A WindowFactory object, an alias, or mapping for '" + targetType +
                 "' Window objects is not registered with the system.\n\n"
                 "Have you forgotten to load a scheme using "
                 "CEGUI::SchemeManager::createFromFile(..)?");
-        }
+
+        targetType = falagard->second.d_baseType;
     }
+
+    throw InvalidRequestException(
+        "Cyclic Falagard mapping detected while resolving '" + type + "'.");
 }
 
 
@@ -417,15 +414,22 @@ const String& WindowFactoryManager::getMappedRendererForType(const String& type)
 
 String WindowFactoryManager::getDereferencedAliasType(const String& type) const
 {
-    TypeAliasRegistry::const_iterator alias = d_aliasRegistry.find(type);
+    String targetType = type;
 
-    // if this is an aliased type, ensure to fully dereference by recursively
-    // calling ourselves on the active target for the given type.
-    if (alias != d_aliasRegistry.end())
-        return getDereferencedAliasType(alias->second.getActiveTarget());
+    // Stop after 32 steps because aliases can form an endless loop (A -> B -> A)
+    for (int depth = 0; depth < 32; ++depth)
+    {
+        const auto alias = d_aliasRegistry.find(targetType);
 
-    // we're not an alias, so return the input type unchanged
-    return type;
+        // we're not an alias, so return the type
+        if (alias == d_aliasRegistry.end())
+            return targetType;
+
+        targetType = alias->second.getActiveTarget();
+    }
+
+    throw InvalidRequestException(
+        "Cyclic WindowType alias detected while resolving '" + type + "'.");
 }
 
 const WindowFactoryManager::FalagardWindowMapping& WindowFactoryManager::getFalagardMappingForType(const String& type) const

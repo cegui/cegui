@@ -145,9 +145,17 @@ void GridLayoutContainer::setGridDimensions(size_t width, size_t height)
 
     // Register new dummies as our childs. This will not insert a second copy
     // of the child into d_children, but will do all necessary setup.
-    for (Element* child : d_children)
+    // Do not use addChild() because it ignores elements that are in d_children already.
+    const std::vector<Element*> newChildren(d_children);
+    for (Element* child : newChildren)
+    {
         if (!child->getParentElement())
-            addChild(child);
+        {
+            addChild_impl(child);
+            ElementEventArgs args(child);
+            onChildAdded(args);
+        }
+    }
 
     // Now remove children that are left unused and do not fit into the new grid
     for (Element* child : oldChildren)
@@ -437,15 +445,18 @@ size_t GridLayoutContainer::mapCellToIndex(size_t gridX, size_t gridY) const
 //----------------------------------------------------------------------------//
 void GridLayoutContainer::mapIndexToCell(size_t idx, size_t& gridX, size_t& gridY) const
 {
+    // Use a size of at least 1 because dividing by the size of an empty grid would crash
     if (d_rowMajor)
     {
-        gridY = idx / d_gridWidth;
-        gridX = idx - gridY * d_gridWidth;
+        const size_t width = std::max<size_t>(1, d_gridWidth);
+        gridY = idx / width;
+        gridX = idx - gridY * width;
     }
     else
     {
-        gridX = idx / d_gridHeight;
-        gridY = idx - gridX * d_gridHeight;
+        const size_t height = std::max<size_t>(1, d_gridHeight);
+        gridX = idx / height;
+        gridY = idx - gridX * height;
     }
 }
 

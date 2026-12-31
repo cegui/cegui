@@ -485,6 +485,8 @@ void Combobox::onTextChanged(WindowEventArgs& e)
 		// done before doing base class processing so event subscribers see 'updated' version of this.
         editbox->setText(getText());
 		++e.handled;
+        if (isDestructionStarted()) // by an event handler
+            return;
 
         selectListItemWithEditboxText();
 	}
@@ -649,7 +651,8 @@ void Combobox::onActivated(ActivationEventArgs& e)
 //----------------------------------------------------------------------------//
 void Combobox::onSized(ElementEventArgs& e)
 {
-    if (isDropDownListVisible())
+    // Event handlers of the children can have destroyed the combobox
+    if (!isDestructionStarted() && isDropDownListVisible())
         updateAutoSizedDropList();
 
     Window::onSized(e);

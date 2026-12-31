@@ -115,11 +115,13 @@ void LibxmlParser::parseXML(XMLHandler& handler,
         xmlError* err = xmlGetLastError();
 #endif
 
-        throw GenericException(
-            String("xmlParseMemory failed in file: '") +
-            err->file + "' at line number" +
-            PropertyHelper<std::uint32_t>::toString(err->line) + ".  Error is:" +
-            err->message);
+        String message("xmlParseMemory failed");
+        if (err)
+            message += " at line number " +
+                PropertyHelper<std::uint32_t>::toString(err->line) +
+                ".  Error is: " + (err->message ? err->message : "unknown");
+
+        throw GenericException(message);
     }
 
     // get root element

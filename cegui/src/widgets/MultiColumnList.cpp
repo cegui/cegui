@@ -2047,6 +2047,8 @@ void MultiColumnList::onFontChanged(WindowEventArgs& e)
 void MultiColumnList::onSized(ElementEventArgs& e)
 {
 	Window::onSized(e);
+	if (isDestructionStarted()) // by an event handler
+	    return;
 	configureScrollbars();
 	++e.handled;
 }
@@ -2055,6 +2057,8 @@ void MultiColumnList::onSized(ElementEventArgs& e)
 void MultiColumnList::onMouseButtonDown(MouseButtonEventArgs& e)
 {
     Window::onMouseButtonDown(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (e.d_button == MouseButton::Left)
     {
@@ -2067,6 +2071,8 @@ void MultiColumnList::onMouseButtonDown(MouseButtonEventArgs& e)
 void MultiColumnList::onScroll(ScrollEventArgs& e)
 {
 	Window::onScroll(e);
+	if (isDestructionStarted()) // by an event handler
+	    return;
 
     if (Scrollbar::standardProcessing(getVertScrollbar(), getHorzScrollbar(), -e.d_delta, e.d_modifiers.hasAlt()))
         ++e.handled;
