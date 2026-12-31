@@ -223,12 +223,26 @@ void FalagardStaticText::adjustSizeToContent()
     getVertScrollbarWithoutUpdate()->hide();
     if (d_wordWrap)
     {
-        const Sizef& contentMaxSize = d_renderedText.getExtents();
+        const bool keepAspectRatio = isSizeAdjustedToContentKeepingAspectRatio();
+        const bool needsMaxSize = keepAspectRatio || d_window->isWidthAdjustedToContent();
+        if (needsMaxSize)
+        {
+            // Measure the text without wrapping because the wrapped width depends on the current window size
+            updateFormatting();
+            d_renderedText.setWordWrapEnabled(false);
+            d_renderedText.updateFormatting(0.f);
+        }
+        const Sizef contentMaxSize = d_renderedText.getExtents();
+        if (needsMaxSize)
+        {
+            d_renderedText.setWordWrapEnabled(true);
+            invalidateFormatting();
+        }
         USize sizeFunc(
             d_window->getElementWidthLowerBoundAsFuncOfWidthOfAreaReservedForContent(),
             d_window->getElementHeightLowerBoundAsFuncOfHeightOfAreaReservedForContent());
         float windowMaxWidth((contentMaxSize.d_width + epsilon) * sizeFunc.d_width.d_scale + sizeFunc.d_width.d_offset);
-        if (isSizeAdjustedToContentKeepingAspectRatio())
+        if (keepAspectRatio)
         {
             adjustSizeToContent_wordWrap_keepingAspectRatio(contentMaxSize, sizeFunc, windowMaxWidth, epsilon);
             return;
@@ -272,7 +286,7 @@ bool FalagardStaticText::contentFits() const
         return false;
 
     const Rectf area(getTextRenderArea());
-    return !d_renderedText.isFittingIntoAreaWidth() &&
+    return d_renderedText.isFittingIntoAreaWidth() &&
       contentSize.d_width <= area.getWidth() &&
       contentSize.d_height <= area.getHeight();
 }
