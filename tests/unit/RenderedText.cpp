@@ -23,6 +23,11 @@
  ***************************************************************************/
 
 #include "CEGUI/FontManager.h"
+#include "CEGUI/GeometryBuffer.h"
+#include "CEGUI/Image.h"
+#include "CEGUI/ImageManager.h"
+#include "CEGUI/Renderer.h"
+#include "CEGUI/System.h"
 #include "CEGUI/text/Font.h"
 #include "CEGUI/text/FontGlyph.h"
 #include "CEGUI/text/LegacyTextParser.h"
@@ -30,6 +35,8 @@
 #include "CEGUI/text/RenderedTextStyle.h"
 
 #include <boost/test/unit_test.hpp>
+
+#include <cmath>
 
 using namespace CEGUI;
 
@@ -54,6 +61,7 @@ struct RenderedTextFixture
     {
         RenderedText renderedText;
         renderedText.renderText(text, parser, &d_font);
+        renderedText.updateDynamicObjectExtents(nullptr);
         renderedText.updateFormatting(10000.f);
         return renderedText.getExtents().d_width;
     }
@@ -89,6 +97,49 @@ BOOST_AUTO_TEST_CASE(DifferentFontsHaveNoKerning)
             BOOST_TEST(getWidth(String(1, first) + other + second, &d_parser) == advance + getWidth(other + second, &d_parser));
     }
     FontManager::getSingleton().destroy("DejaVuSans-14");
+}
+
+BOOST_AUTO_TEST_CASE(ImagesTakeSpace)
+{
+    // The image also removes the kerning between the letters
+    const float width = getWidth("ab", &d_parser);
+    const float imageWidth = ImageManager::getSingleton().get("TaharezLook/MenuLeft").getRenderedSize().d_width;
+    BOOST_TEST(std::abs(getWidth("a[image='TaharezLook/MenuLeft']b", &d_parser) - (width + imageWidth)) < 0.5f);
+    BOOST_TEST(std::abs(getWidth("a[image-size='w:50 h:20'][image='TaharezLook/MenuLeft']b", &d_parser) - (width + 50.f)) < 0.5f);
+    BOOST_TEST(std::abs(getWidth("a[image-width='30'][image-height='10'][image='TaharezLook/MenuLeft']b", &d_parser) - (width + 30.f)) < 0.5f);
+    BOOST_TEST(std::abs(getWidth("a[image-width='30'][reset='image'][image='TaharezLook/MenuLeft']b", &d_parser) - (width + imageWidth)) < 0.5f);
+}
+
+BOOST_AUTO_TEST_CASE(StyledTextIsDrawn)
+{
+    const auto countVertices = [this](const String& text)
+    {
+        RenderedText renderedText;
+        renderedText.renderText(text, &d_parser, &d_font);
+        renderedText.updateFormatting(1000.f);
+        std::vector<GeometryBuffer*> buffers;
+        renderedText.createRenderGeometry(buffers, glm::vec2(0.f, 0.f));
+        size_t count = 0;
+        for (GeometryBuffer* const buffer : buffers)
+        {
+            count += buffer->getVertexCount();
+            System::getSingleton().getRenderer()->destroyGeometryBuffer(*buffer);
+        }
+        return count;
+    };
+
+    const size_t count = countVertices("Text");
+    BOOST_TEST(count == 4u * 6u);
+    BOOST_TEST(countVertices("[colour='FF00FF00'][padding='l:1 t:2 r:3 b:4'][vert-formatting='CentreAligned']Text") == count);
+    for (const char* tag : {"[bg-colour='FF0000FF']", "[underline='true']", "[strikeout='true']",
+        "[outline-size='1'][outline-colour='FF0000FF']", "[image-size='w:20 h:20'][image='TaharezLook/MenuLeft']"})
+    {
+        BOOST_TEST_CONTEXT(tag)
+        {
+            BOOST_TEST(countVertices(String(tag) + "Text") > count);
+        }
+    }
+    BOOST_TEST(countVertices("[underline='true'][bg-colour='FF0000FF'][reset='full']Text") == count);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

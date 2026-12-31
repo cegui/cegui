@@ -26,6 +26,7 @@
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/text/Font.h"
 #include "CEGUI/widgets/ListboxTextItem.h"
+#include "CEGUI/widgets/Scrollbar.h"
 #include "TestContext.h"
 
 #include <boost/test/unit_test.hpp>
@@ -138,6 +139,220 @@ BOOST_AUTO_TEST_CASE(CopiedHeaderCanHaveNoColumns)
     WindowManager::getSingleton().destroyWindow(header);
     if (copy)
         WindowManager::getSingleton().destroyWindow(copy);
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+struct MultiColumnListGridFixture : TestContext
+{
+    MultiColumnListGridFixture() : TestContext(Sizef(800.f, 600.f))
+    {
+        d_context.setRootWindow(WindowManager::getSingleton().createWindow("DefaultWindow"));
+        d_list = static_cast<CEGUI::MultiColumnList*>(d_context.getRootWindow()->createChild("TaharezLook/MultiColumnList"));
+        d_list->setSize(USize(cegui_absdim(400.f), cegui_absdim(300.f)));
+        for (unsigned int column = 0; column < 3; ++column)
+            d_list->addColumn("Column", column + 10, cegui_absdim(100.f));
+        for (const char* text : {"b", "c", "a"})
+        {
+            const unsigned int row = d_list->addRow(new ListboxTextItem(text), 10);
+            d_list->setItem(new ListboxTextItem(String(text) + "2"), 11, row);
+            d_list->setItem(new ListboxTextItem(String(text) + "3"), 12, row);
+        }
+        d_list->setUserSortControlEnabled(false);
+    }
+
+    //! The texts of all items, the rows are separated by a space
+    String getTexts() const
+    {
+        String texts;
+        for (unsigned int row = 0; row < d_list->getRowCount(); ++row)
+        {
+            if (row)
+                texts += " ";
+            for (unsigned int column = 0; column < d_list->getColumnCount(); ++column)
+                if (const ListboxItem* const item = d_list->getItemAtGridReference(MCLGridRef(row, column)))
+                    texts += item->getText();
+        }
+        return texts;
+    }
+
+    unsigned int select(unsigned int row, unsigned int column)
+    {
+        d_list->setItemSelectState(MCLGridRef(row, column), true);
+        return d_list->getSelectedCount();
+    }
+
+    void moveToHeader(float x)
+    {
+        const Rectf area = d_list->getListHeader()->getUnclippedOuterRect().get();
+        d_context.injectMousePosition(area.left() + x, (area.top() + area.bottom()) * 0.5f);
+    }
+
+    CEGUI::MultiColumnList* d_list;
+};
+
+BOOST_FIXTURE_TEST_SUITE(MultiColumnListGrid, MultiColumnListGridFixture)
+
+BOOST_AUTO_TEST_CASE(ColumnsAndRowsChange)
+{
+    BOOST_TEST(getTexts() == "bb2b3 cc2c3 aa2a3");
+    d_list->moveColumnWithID(12, 0);
+    BOOST_TEST(getTexts() == "b3bb2 c3cc2 a3aa2");
+    BOOST_TEST(d_list->getColumnWithID(12) == 0u);
+
+    d_list->insertColumn("New", 20, cegui_absdim(50.f), 1);
+    BOOST_TEST(d_list->getColumnWithHeaderText("New") == 1u);
+    d_list->setItem(new ListboxTextItem("x"), 20, 1);
+    BOOST_TEST(getTexts() == "b3bb2 c3xcc2 a3aa2");
+    d_list->removeColumnWithID(20);
+    d_list->removeColumn(0);
+    BOOST_TEST(getTexts() == "bb2 cc2 aa2");
+
+    d_list->insertRow(new ListboxTextItem("d"), 10, 1, 5);
+    BOOST_TEST(getTexts() == "bb2 d cc2 aa2");
+    BOOST_TEST(d_list->getRowWithID(5) == 1u);
+    d_list->removeRow(0);
+    BOOST_TEST(getTexts() == "d cc2 aa2");
+
+    BOOST_CHECK_THROW(d_list->removeRow(3), InvalidRequestException);
+    BOOST_CHECK_THROW(d_list->removeColumn(2), InvalidRequestException);
+    BOOST_CHECK_THROW(d_list->getColumnWithID(20), InvalidRequestException);
+
+    d_list->resetList();
+    BOOST_TEST(d_list->getRowCount() == 0u);
+    BOOST_TEST(d_list->getColumnCount() == 2u);
+}
+
+BOOST_AUTO_TEST_CASE(SortedRows)
+{
+    d_list->setSortColumnByID(11);
+    d_list->setSortDirection(ListHeaderSegment::SortDirection::Ascending);
+    BOOST_TEST(getTexts() == "aa2a3 bb2b3 cc2c3");
+    d_list->setSortDirection(ListHeaderSegment::SortDirection::Descending);
+    BOOST_TEST(getTexts() == "cc2c3 bb2b3 aa2a3");
+    BOOST_TEST(d_list->addRow(new ListboxTextItem("bb"), 11) == 1u);
+}
+
+BOOST_AUTO_TEST_CASE(SelectionModes)
+{
+    typedef CEGUI::MultiColumnList::SelectionMode Mode;
+    struct { Mode mode; unsigned int first; unsigned int second; } const expected[] = {
+        {Mode::RowSingle, 3, 3}, {Mode::RowMultiple, 3, 6},
+        {Mode::CellSingle, 1, 1}, {Mode::CellMultiple, 1, 2},
+        {Mode::ColumnSingle, 3, 3}, {Mode::ColumnMultiple, 3, 6},
+        // Only the second row or column can be selected
+        {Mode::NominatedRowSingle, 1, 1}, {Mode::NominatedRowMultiple, 1, 1},
+        {Mode::NominatedColumnSingle, 1, 1}, {Mode::NominatedColumnMultiple, 1, 1}};
+    d_list->setNominatedSelectionColumnID(11);
+    d_list->setNominatedSelectionRow(1);
+    for (const auto& entry : expected)
+    {
+        BOOST_TEST_CONTEXT(PropertyHelper<Mode>::toString(entry.mode))
+        {
+            d_list->setSelectionMode(entry.mode);
+            d_list->clearAllSelections();
+            BOOST_TEST(select(1, 1) == entry.first);
+            BOOST_TEST(select(2, 2) == entry.second);
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(FindItems)
+{
+    const ListboxItem* const item = d_list->findListItemWithText("c2", nullptr);
+    BOOST_REQUIRE(item);
+    BOOST_TEST((d_list->getItemGridReference(item) == MCLGridRef(1, 1)));
+    BOOST_TEST(d_list->isListboxItemInColumn(item, 1));
+    BOOST_TEST(!d_list->isListboxItemInRow(item, 0));
+    BOOST_TEST(d_list->findColumnItemWithText("c2", 1, nullptr) == item);
+    BOOST_TEST(!d_list->findColumnItemWithText("c2", 0, nullptr));
+    BOOST_TEST(d_list->findRowItemWithText("c2", 1, nullptr) == item);
+    BOOST_TEST(!d_list->findRowItemWithText("c2", 2, nullptr));
+    BOOST_TEST(!d_list->findListItemWithText("c2", item));
+}
+
+BOOST_AUTO_TEST_CASE(ScrollToItem)
+{
+    for (int i = 0; i < 100; ++i)
+        d_list->addRow(new ListboxTextItem("x"), 10);
+    d_list->setColumnHeaderWidth(0, cegui_absdim(1000.f));
+    BOOST_TEST(d_list->getVertScrollbar()->isVisible());
+    BOOST_TEST(d_list->getHorzScrollbar()->isVisible());
+
+    d_list->ensureItemIsVisible(MCLGridRef(102, 2));
+    BOOST_TEST(d_list->getVertScrollbar()->getUnitIntervalScrollPosition() == 1.f);
+    BOOST_TEST(d_list->getHorzScrollbar()->getUnitIntervalScrollPosition() == 1.f);
+    d_list->ensureItemIsVisible(MCLGridRef(0, 0));
+    BOOST_TEST(d_list->getVertScrollbar()->getScrollPosition() == 0.f);
+}
+
+BOOST_AUTO_TEST_CASE(MouseSelectsRows)
+{
+    d_list->setSelectionMode(CEGUI::MultiColumnList::SelectionMode::RowMultiple);
+    const auto click = [this](unsigned int row)
+    {
+        const Rectf area = d_list->getUnclippedOuterRect().get();
+        const Rectf rows = d_list->getListRenderArea();
+        const float rowHeight = d_list->getHighestRowItemHeight(0);
+        d_context.injectMousePosition(area.left() + rows.left() + 5.f, area.top() + rows.top() + (row + 0.5f) * rowHeight);
+        d_context.injectMouseButtonDown(MouseButton::Left);
+        d_context.injectMouseButtonUp(MouseButton::Left);
+    };
+
+    click(1);
+    BOOST_TEST(d_list->getSelectedCount() == 3u);
+    BOOST_TEST(d_list->isItemSelected(MCLGridRef(1, 0)));
+    d_context.injectKeyDown(Key::Scan::LeftControl);
+    click(2);
+    BOOST_TEST(d_list->getSelectedCount() == 6u);
+    d_context.injectKeyUp(Key::Scan::LeftControl);
+    click(0);
+    BOOST_TEST(d_list->getSelectedCount() == 3u);
+    d_context.injectKeyDown(Key::Scan::LeftShift);
+    click(2);
+    BOOST_TEST(d_list->getSelectedCount() == 9u);
+}
+
+BOOST_AUTO_TEST_CASE(MouseChangesColumns)
+{
+    d_list->setUserSortControlEnabled(true);
+    moveToHeader(150.f);
+    for (const char* texts : {"cc2c3 bb2b3 aa2a3", "aa2a3 bb2b3 cc2c3"})
+    {
+        d_context.injectMouseButtonDown(MouseButton::Left);
+        d_context.injectMouseButtonUp(MouseButton::Left);
+        BOOST_TEST(getTexts() == texts);
+    }
+    BOOST_TEST(d_list->getSortColumnID() == 11u);
+
+    // Drag the right border of the first column
+    moveToHeader(98.f);
+    d_context.injectMouseButtonDown(MouseButton::Left);
+    moveToHeader(128.f);
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST(d_list->getListHeader()->getSegmentFromColumn(0).getPixelSize().d_width == 130.f);
+
+    // Drag the first column to the end
+    moveToHeader(50.f);
+    d_context.injectMouseButtonDown(MouseButton::Left);
+    moveToHeader(70.f);
+    moveToHeader(300.f);
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST(getTexts() == "a2a3a b2b3b c2c3c");
+}
+
+BOOST_AUTO_TEST_CASE(ColumnsAreSaved)
+{
+    WindowManager& windows = WindowManager::getSingleton();
+    d_list->setSortColumnByID(12);
+    d_list->setSortDirection(ListHeaderSegment::SortDirection::Ascending);
+    auto copy = static_cast<CEGUI::MultiColumnList*>(windows.loadLayoutFromString(windows.getLayoutAsString(*d_list)));
+    BOOST_TEST(copy->getColumnCount() == 3u);
+    BOOST_TEST(copy->getColumnWithID(11) == 1u);
+    BOOST_TEST(copy->getSortColumnID() == 12u);
+    BOOST_TEST((copy->getSortDirection() == ListHeaderSegment::SortDirection::Ascending));
+    BOOST_TEST((copy->getColumnHeaderWidth(1) == cegui_absdim(100.f)));
+    windows.destroyWindow(copy);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

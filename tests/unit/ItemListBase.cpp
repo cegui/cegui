@@ -124,7 +124,7 @@ BOOST_AUTO_TEST_CASE(FontSizeChange)
 {
     Font& font = FontManager::getSingleton().createFreeTypeFont(
         "MenuFont", 10.f, FontSizeUnit::Pixels, true, "DejaVuSans.ttf");
-    d_root->setFont(&font);
+    d_context.setDefaultFont(&font);
 
     auto popup = static_cast<PopupMenu*>(d_root->createChild("TaharezLook/PopupMenu"));
     popup->setAutoResizeEnabled(true);
@@ -141,8 +141,54 @@ BOOST_AUTO_TEST_CASE(FontSizeChange)
     BOOST_TEST(popup->getPixelSize().d_height > oldSize.d_height);
     BOOST_TEST(redraws > 0);
 
-    d_root->setProperty("Font", "");
+    d_context.setDefaultFont(nullptr);
     FontManager::getSingleton().destroy(font);
+}
+
+BOOST_AUTO_TEST_CASE(PopupMenusOpenedByMouse)
+{
+    d_second->hide(); // It covers the first menu bar
+    d_first->setSize(USize(cegui_absdim(600.f), cegui_absdim(40.f)));
+    MenuItem* items[2];
+    for (int i = 0; i < 2; ++i)
+    {
+        items[i] = static_cast<MenuItem*>(d_first->getItemFromIndex(i));
+        items[i]->setText("Item");
+        items[i]->createChild("TaharezLook/PopupMenu")->createChild("TaharezLook/MenuItem")->setText("Child");
+    }
+    const auto moveTo = [this](const Window& window)
+    {
+        const Rectf area = window.getUnclippedOuterRect().get();
+        d_context.injectMousePosition((area.left() + area.right()) * 0.5f, (area.top() + area.bottom()) * 0.5f);
+    };
+    const auto click = [this]()
+    {
+        d_context.injectMouseButtonDown(MouseButton::Left);
+        d_context.injectMouseButtonUp(MouseButton::Left);
+    };
+
+    moveTo(*items[0]);
+    BOOST_TEST(items[0]->isHovering());
+    BOOST_TEST(!items[0]->isOpened());
+    click();
+    BOOST_TEST(items[0]->isOpened());
+
+    // An open menu follows the cursor
+    moveTo(*items[1]);
+    BOOST_TEST(!items[0]->isOpened());
+    BOOST_TEST(items[1]->isOpened());
+    click();
+    BOOST_TEST(!items[1]->isOpened());
+
+    // A click on an item without a popup menu closes the menu
+    click();
+    moveTo(*items[1]->getPopupMenu()->getChildAtIndex(0));
+    int clicks = 0;
+    const Event::ScopedConnection connection =
+        items[1]->getPopupMenu()->getChildAtIndex(0)->subscribeEvent(MenuItem::EventClicked, [&clicks]() { ++clicks; });
+    click();
+    BOOST_TEST(clicks == 1);
+    BOOST_TEST(!items[1]->isOpened());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
