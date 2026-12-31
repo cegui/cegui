@@ -98,6 +98,13 @@ static bool layoutParagraph(RenderedTextParagraph& out, const std::u32string& te
         if (!font)
             return false;
 
+        // The glyphs of different fonts have no kerning
+        if (font != currFont)
+        {
+            currFont = font;
+            prevGlyph = nullptr;
+        }
+
         renderedGlyph.fontGlyphIndex = font->getGlyphIndexForCodepoint(codePoint);
         auto fontGlyph = font->loadGlyph(renderedGlyph.fontGlyphIndex);
         if (fontGlyph)

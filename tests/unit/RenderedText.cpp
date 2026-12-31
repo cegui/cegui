@@ -24,6 +24,7 @@
 
 #include "CEGUI/FontManager.h"
 #include "CEGUI/text/Font.h"
+#include "CEGUI/text/FontGlyph.h"
 #include "CEGUI/text/LegacyTextParser.h"
 #include "CEGUI/text/RenderedText.h"
 #include "CEGUI/text/RenderedTextStyle.h"
@@ -75,6 +76,19 @@ BOOST_AUTO_TEST_CASE(FailedParserKeepsNoStyles)
 {
     FailingTextParser parser;
     BOOST_TEST(getWidth("Text", &parser) == getWidth("Text", nullptr));
+}
+
+BOOST_AUTO_TEST_CASE(DifferentFontsHaveNoKerning)
+{
+    FontManager::getSingleton().createFromFile("DejaVuSans-14.font");
+    const String other = "[font='DejaVuSans-14']";
+    for (const char first : {'A', 'T', 'V', 'f', 'r'})
+    {
+        const float advance = d_font.loadGlyph(d_font.getGlyphIndexForCodepoint(first))->getAdvance();
+        for (const String second : {"V", "o", "A", "j", "."})
+            BOOST_TEST(getWidth(String(1, first) + other + second, &d_parser) == advance + getWidth(other + second, &d_parser));
+    }
+    FontManager::getSingleton().destroy("DejaVuSans-14");
 }
 
 BOOST_AUTO_TEST_SUITE_END()
