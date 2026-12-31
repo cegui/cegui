@@ -207,4 +207,43 @@ BOOST_AUTO_TEST_CASE(AnimationOfLookDestroyedBeforeWindow)
     looks.eraseWidgetLook("OrderTest/Animated");
 }
 
+BOOST_AUTO_TEST_CASE(SavedLookKeepsEventLinksAndAnimations)
+{
+    WidgetLookManager& looks = WidgetLookManager::getSingleton();
+    looks.parseLookNFeelSpecificationFromString(R"(<Falagard version="7">
+        <WidgetLook name="SaveTest/First">
+            <EventLinkDefinition name="Linked">
+                <EventLinkTarget widget="__auto_button__" event="Clicked" />
+                <EventLinkTarget widget="__auto_other__" />
+            </EventLinkDefinition>
+            <AnimationDefinition name="Fade" duration="1" replayMode="loop">
+                <Affector property="Alpha" interpolator="float">
+                    <KeyFrame position="0" value="0" />
+                    <KeyFrame position="1" value="1" />
+                </Affector>
+                <Subscription event="Shown" action="Start" />
+            </AnimationDefinition>
+        </WidgetLook>
+    </Falagard>)");
+
+    const auto rename = [](String xml)
+    {
+        const String oldName("SaveTest/First");
+        const size_t pos = xml.find(oldName);
+        BOOST_REQUIRE((pos != String::npos));
+        return xml.replace(pos, oldName.size(), "SaveTest/Second");
+    };
+    const String saved = looks.getWidgetLookAsString("SaveTest/First");
+    BOOST_TEST((saved.find("__auto_other__") != String::npos));
+    BOOST_TEST((saved.find("KeyFrame") != String::npos));
+
+    // The loaded copy is the same
+    looks.parseLookNFeelSpecificationFromString(rename(saved));
+    BOOST_TEST(AnimationManager::getSingleton().isAnimationPresent("SaveTest/Second/Fade"));
+    BOOST_TEST(looks.getWidgetLookAsString("SaveTest/Second") == rename(saved));
+
+    looks.eraseWidgetLook("SaveTest/First");
+    looks.eraseWidgetLook("SaveTest/Second");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -791,6 +791,10 @@ void WidgetLookFeel::writeXMLToStream(XMLSerializer& xml_stream) const
     if(!d_inheritedLookName.empty())
         xml_stream.attribute(Falagard_xmlHandler::InheritsAttribute, d_inheritedLookName);
 
+    // output event links
+    for (const auto& pair : d_eventLinkDefinitionMap)
+        pair.second.writeXMLToStream(xml_stream);
+
     // output property definitions
     for (const auto& pair : d_propertyDefinitionMap)
         pair.second->writeDefinitionXMLToStream(xml_stream);
@@ -818,6 +822,16 @@ void WidgetLookFeel::writeXMLToStream(XMLSerializer& xml_stream) const
     // output states
     for (const auto& pair : d_stateImageryMap)
         pair.second.writeXMLToStream(xml_stream);
+
+    // output animations without the name of the look because the loader adds it again
+    const AnimationManager& animations = AnimationManager::getSingleton();
+    const String prefix = d_lookName + '/';
+    for (const String& name : d_animations)
+    {
+        if (animations.isAnimationPresent(name))
+            animations.getAnimation(name)->writeXMLToStream(xml_stream,
+                name.compare(0, prefix.size(), prefix) == 0 ? name.substr(prefix.size()) : name);
+    }
 
     xml_stream.closeTag();
 }

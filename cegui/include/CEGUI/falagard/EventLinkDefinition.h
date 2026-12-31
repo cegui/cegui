@@ -40,6 +40,8 @@
 // Start of CEGUI namespace section
 namespace CEGUI
 {
+class XMLSerializer;
+
 class CEGUIEXPORT EventLinkDefinition
 {
 public:
@@ -61,6 +63,9 @@ public:
     void setName(const String& name);
     //! return the name of the Event defined here.
     const String& getName() const;
+
+    //! Writes the event link as XML.
+    void writeXMLToStream(XMLSerializer& xml_stream) const;
 
 protected:
     //! Return a pointer to the target window with the given name.

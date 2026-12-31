@@ -29,6 +29,7 @@
 #include "CEGUI/Window.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/LinkedEvent.h"
+#include "CEGUI/XMLSerializer.h"
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -88,6 +89,24 @@ void EventLinkDefinition::setName(const String& name)
 const String& EventLinkDefinition::getName() const
 {
     return d_eventName;
+}
+
+//----------------------------------------------------------------------------//
+void EventLinkDefinition::writeXMLToStream(XMLSerializer& xml_stream) const
+{
+    xml_stream.openTag(Falagard_xmlHandler::EventLinkDefinitionElement);
+    xml_stream.attribute(Falagard_xmlHandler::NameAttribute, d_eventName);
+
+    for (const auto& target : d_targets)
+    {
+        xml_stream.openTag(Falagard_xmlHandler::EventLinkTargetElement);
+        xml_stream.attribute(Falagard_xmlHandler::WidgetAttribute, target.first);
+        if (!target.second.empty())
+            xml_stream.attribute(Falagard_xmlHandler::EventAttribute, target.second);
+        xml_stream.closeTag();
+    }
+
+    xml_stream.closeTag();
 }
 
 //----------------------------------------------------------------------------//
