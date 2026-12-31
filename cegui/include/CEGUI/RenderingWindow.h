@@ -180,6 +180,9 @@ public:
     */
     const glm::vec3& getPivot() const { return d_pivot; }
 
+    //! \brief Returns the geometry that draws this RenderingWindow to its owner.
+    const GeometryBuffer& getGeometryBuffer() const { return d_geometryBuffer; }
+
     /*!
     \brief
         Return the TextureTarget object that is the target for content rendered

@@ -170,4 +170,84 @@ BOOST_AUTO_TEST_CASE(RotatedChildMovesWithItsParent)
     BOOST_CHECK_EQUAL(d_root->getTargetChildAtPosition(glm::vec2(200, 240)), parent);
 }
 
+BOOST_AUTO_TEST_CASE(MovingRequestsARedraw)
+{
+    CEGUI::Window* const window = d_root->createChild("TaharezLook/Button");
+    place(*window, 100, 100, 200, 200);
+    d_gui.draw();
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+
+    window->setPosition(UVector2(cegui_absdim(100), cegui_absdim(100)));
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+
+    window->setPosition(UVector2(cegui_absdim(150), cegui_absdim(100)));
+    BOOST_TEST(d_gui.isRedrawNeeded());
+    BOOST_TEST(!d_gui.isDirty());
+
+    d_gui.draw();
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+}
+
+BOOST_AUTO_TEST_CASE(TransformingASurfaceRequestsARedraw)
+{
+    CEGUI::Window* const window = d_root->createChild("TaharezLook/Button");
+    place(*window, 100, 100, 200, 200);
+    window->setUsingAutoRenderingSurface(true);
+    d_gui.draw();
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+
+    window->setPosition(UVector2(cegui_absdim(150), cegui_absdim(100)));
+    BOOST_TEST(d_gui.isRedrawNeeded());
+    BOOST_TEST(!d_gui.isDirty());
+
+    d_gui.draw();
+    window->setRotation(QuarterTurn);
+    BOOST_TEST(d_gui.isRedrawNeeded());
+
+    d_gui.draw();
+    window->setPivot(UVector3(cegui_reldim(0), cegui_reldim(0), cegui_absdim(0)));
+    BOOST_TEST(d_gui.isRedrawNeeded());
+
+    d_gui.draw();
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+}
+
+BOOST_AUTO_TEST_CASE(NestedSurfaceUpdatesItsOwner)
+{
+    CEGUI::Window* const parent = d_root->createChild("TaharezLook/Button");
+    place(*parent, 100, 100, 200, 200);
+    parent->setUsingAutoRenderingSurface(true);
+    CEGUI::Window* const child = parent->createChild("TaharezLook/Button");
+    place(*child, 10, 10, 50, 50);
+    child->setUsingAutoRenderingSurface(true);
+    d_gui.draw();
+    BOOST_TEST(!parent->getRenderingSurface()->isInvalidated());
+
+    parent->setPosition(UVector2(cegui_absdim(150), cegui_absdim(100)));
+    BOOST_TEST(!parent->getRenderingSurface()->isInvalidated());
+
+    child->setRotation(QuarterTurn);
+    BOOST_TEST(parent->getRenderingSurface()->isInvalidated());
+    BOOST_TEST(d_gui.isDirty());
+}
+
+BOOST_AUTO_TEST_CASE(OnlyAVisibleCursorRequestsARedraw)
+{
+    d_gui.setDefaultCursorImage("TaharezLook/MouseArrow");
+    d_gui.draw();
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+
+    d_gui.setCursorPosition(glm::vec2(20, 20));
+    BOOST_TEST(d_gui.isRedrawNeeded());
+    d_gui.draw();
+    d_gui.setCursorPosition(glm::vec2(20, 20));
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+
+    d_gui.setCursorVisible(false);
+    BOOST_TEST(d_gui.isRedrawNeeded());
+    d_gui.draw();
+    d_gui.setCursorPosition(glm::vec2(30, 30));
+    BOOST_TEST(!d_gui.isRedrawNeeded());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

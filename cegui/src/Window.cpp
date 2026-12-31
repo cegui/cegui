@@ -2885,13 +2885,8 @@ void Window::onRotated(ElementEventArgs& e)
         }
 
         // Checks / setup complete!  Now we can finally set the rotation.
-        static_cast<RenderingWindow*>(d_surface)->setRotation(d_rotation);
-
-        // FIXME: this is required here because Element::setPivot notifies us only with onRotated
-        static_cast<RenderingWindow*>(d_surface)->setPivot(
-            glm::vec3(CoordConverter::asAbsolute(d_pivot.d_x, d_pixelSize.d_width, false),
-                CoordConverter::asAbsolute(d_pivot.d_y, d_pixelSize.d_height, false),
-                CoordConverter::asAbsolute(d_pivot.d_z, 0, false)));
+        // Also sets the pivot because Element::setPivot notifies us only with onRotated
+        updateRenderingWindow(false);
     }
 }
 
@@ -3027,6 +3022,12 @@ void Window::updateRenderingWindow(bool updateSize)
         return;
 
     auto rw = static_cast<RenderingWindow*>(d_surface);
+    const GeometryBuffer& buffer = rw->getGeometryBuffer();
+    const glm::vec3 oldTranslation = buffer.getTranslation();
+    const Rectf oldClippingRegion = buffer.getClippingRegion();
+    const glm::quat oldRotation = rw->getRotation();
+    const glm::vec3 oldPivot = rw->getPivot();
+
     rw->setPosition(getUnclippedOuterRect().get().getPosition());
     rw->setClippingRegion(getParentClipRect());
     rw->setRotation(d_rotation);
@@ -3034,6 +3035,17 @@ void Window::updateRenderingWindow(bool updateSize)
         glm::vec3(CoordConverter::asAbsolute(d_pivot.d_x, d_pixelSize.d_width, false),
             CoordConverter::asAbsolute(d_pivot.d_y, d_pixelSize.d_height, false),
             CoordConverter::asAbsolute(d_pivot.d_z, 0, false)));
+
+    if (oldTranslation != buffer.getTranslation() || oldClippingRegion != buffer.getClippingRegion() ||
+        oldRotation != rw->getRotation() || oldPivot != rw->getPivot())
+    {
+        // The texture of the owning rendering window still shows this window at the old place
+        const bool isNested = rw->getOwner().isRenderingWindow();
+        if (isNested)
+            rw->getOwner().invalidate();
+        if (d_guiContext)
+            isNested ? d_guiContext->markAsDirty() : d_guiContext->requestRedraw();
+    }
 
     // This invalidates the window geometry so we prefer to touch it only when necessary
     if (updateSize)
@@ -3066,14 +3078,15 @@ void Window::updateGeometryTransformAndClipping()
         if (!clippingRegion.empty())
             clippingRegion.offset(-ctx.offset);
 
-        // Need to redraw the target surface if geometry offset or clipping changed
         const GeometryBuffer* anyBuffer = d_geometryBuffers.front();
-        if (ctx.surface && ctx.surface->isRenderingWindow() &&
-            (translation != anyBuffer->getTranslation() || clippingRegion != anyBuffer->getClippingRegion()))
+        if (translation != anyBuffer->getTranslation() || clippingRegion != anyBuffer->getClippingRegion())
         {
-            ctx.surface->invalidate();
+            // The texture of the rendering window still shows this window at the old place
+            const bool isInTexture = ctx.surface && ctx.surface->isRenderingWindow();
+            if (isInTexture)
+                ctx.surface->invalidate();
             if (d_guiContext)
-                d_guiContext->markAsDirty();
+                isInTexture ? d_guiContext->markAsDirty() : d_guiContext->requestRedraw();
         }
     }
 

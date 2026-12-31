@@ -428,6 +428,7 @@ void GUIContext::draw(std::uint32_t drawModeMask)
     drawModeMask &= d_dirtyDrawModeMask;
 
     drawWindowContentToTarget(drawModeMask);
+    d_redrawRequested = false;
 
     if (drawCursor)
         drawModeMask |= DrawModeFlagMouseCursor;
@@ -514,6 +515,7 @@ bool GUIContext::areaChangedHandler(const EventArgs&)
 {
     d_surfaceSize = d_target->getArea().getSize();
     d_cursorDirty = true;
+    requestRedraw();
 
     if (d_rootWindow)
     {
@@ -1628,6 +1630,8 @@ void GUIContext::setCursorImage(const Image* image)
 
     d_cursorImage = image;
     d_cursorDirty = true;
+    if (d_cursorVisible)
+        requestRedraw();
 
     // Tooltip tries not to occlude the cursor
     positionTooltip();
@@ -1667,8 +1671,22 @@ void GUIContext::setDefaultCursorImage(const String& name)
 }
 
 //----------------------------------------------------------------------------//
+void GUIContext::setCursorVisible(bool visible)
+{
+    if (d_cursorVisible == visible)
+        return;
+
+    d_cursorVisible = visible;
+    if (d_cursorImage)
+        requestRedraw();
+}
+
+//----------------------------------------------------------------------------//
 void GUIContext::setCursorSize(float w, float h)
 {
+    if (d_cursorVisible && d_cursorImage && d_cursorSize != Sizef(w, h))
+        requestRedraw();
+
     d_cursorSize.d_width = w;
     d_cursorSize.d_height = h;
     d_cursorDirty = true;
@@ -1677,7 +1695,11 @@ void GUIContext::setCursorSize(float w, float h)
 //----------------------------------------------------------------------------//
 void GUIContext::setCursorPosition(const glm::vec2& position)
 {
+    const glm::vec2 oldPosition = d_cursorPosition;
     d_cursorPosition = CoordConverter::asAbsolute(d_cursorConstraints, d_surfaceSize).clampPointToRect(position);
+    if (d_cursorVisible && d_cursorImage && d_cursorPosition != oldPosition)
+        requestRedraw();
+
     for (auto currentBuffer : d_cursorGeometry)
         currentBuffer->setTranslation(glm::vec3(d_cursorPosition, 0));
 }

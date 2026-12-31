@@ -110,6 +110,11 @@ public:
     bool isDirty() const { return d_dirtyDrawModeMask != 0; }
     std::uint32_t getDirtyDrawModeMask() const { return d_dirtyDrawModeMask; }
 
+    //! \brief Requests a new frame without drawing the window hierarchy again, e.g. after a window moved.
+    void requestRedraw() { d_redrawRequested = true; }
+    //! \brief Returns whether draw() would show something different from its last call.
+    bool isRedrawNeeded() const { return d_redrawRequested || isDirty(); }
+
     /*!
     \brief
         Function to inject time pulses into the context.
@@ -241,7 +246,7 @@ public:
     void setDefaultCursorImage(const String& name);
     const Image* getDefaultCursorImage() const { return d_defaultCursorImage; }
 
-    void setCursorVisible(bool visible) { d_cursorVisible = visible; }
+    void setCursorVisible(bool visible);
     bool isCursorVisible() const { return d_cursorVisible; }
 
     /*!
@@ -460,6 +465,7 @@ protected:
 
     bool d_cursorVisible = true;
     bool d_cursorDirty = false;
+    bool d_redrawRequested = false;
     bool d_windowContainingCursorIsUpToDate = true;
     bool d_tooltipFollowsCursor = false;
     bool d_moveToFrontOnActivateAllowed = true;
