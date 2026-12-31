@@ -30,7 +30,6 @@
 #include "CEGUI/XMLSerializer.h"
 #include "CEGUI/Window.h"
 #include "CEGUI/Logger.h"
-#include "CEGUI/SharedStringStream.h"
 
 namespace CEGUI
 {
@@ -110,24 +109,19 @@ void EventAction::initialiseWidget(Window& widget) const
         throw InvalidRequestException(
             "EvenAction can only be initialised on child widgets.");
 
-    d_connections.insert(
-        std::make_pair(makeConnectionKeyName(widget),
-                       widget.subscribeEvent(d_eventName,
-                            EventActionFunctor(*parent, d_action))));
+    d_connections[&widget] = widget.subscribeEvent(d_eventName, EventActionFunctor(*parent, d_action));
 }
 
 //----------------------------------------------------------------------------//
 void EventAction::cleanupWidget(Window& widget) const
 {
-    const String keyname(makeConnectionKeyName(widget));
-
-    ConnectionMap::iterator i = d_connections.find(keyname);
+    ConnectionMap::iterator i = d_connections.find(&widget);
 
     if (i != d_connections.end())
         d_connections.erase(i);
     else
         Logger::getSingleton().logEvent("EventAction::cleanupWidget: "
-            "An event connection with key '" + keyname + "' was not "
+            "An event connection for the window '" + widget.getNamePath() + "' was not "
             "found.  This may be harmless, but most likely could point "
             "to a double-deletion or some other serious issue.", LoggingLevel::Error);
 }
@@ -139,14 +133,6 @@ void EventAction::writeXMLToStream(XMLSerializer& xml_stream) const
         .attribute(Falagard_xmlHandler::EventAttribute, d_eventName)
         .attribute(Falagard_xmlHandler::ActionAttribute, FalagardXMLHelper<ChildEventAction>::toString(d_action))
         .closeTag();
-}
-
-//----------------------------------------------------------------------------//
-String EventAction::makeConnectionKeyName(const Window& /*widget*/) const
-{
-    String addressStr = SharedStringstream::GetPointerAddressAsString(this);
-
-    return addressStr + d_eventName + FalagardXMLHelper<ChildEventAction>::toString(d_action);
 }
 
 //----------------------------------------------------------------------------//

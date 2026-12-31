@@ -63,9 +63,7 @@ protected:
     String d_eventName;
     ChildEventAction d_action;
 
-    String makeConnectionKeyName(const Window& widget) const;
-    
-    typedef std::multimap<String, Event::ScopedConnection> ConnectionMap;
+    typedef std::map<const Window*, Event::ScopedConnection> ConnectionMap;
     mutable ConnectionMap d_connections;
 };
 

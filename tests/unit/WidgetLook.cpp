@@ -256,4 +256,31 @@ BOOST_AUTO_TEST_CASE(LookWithTheSameNameReplacesTheOldOne)
     looks.eraseWidgetLook("ReplaceTest");
 }
 
+BOOST_AUTO_TEST_CASE(EventActionsOfOtherWindowsStayConnected)
+{
+    WidgetLookManager& looks = WidgetLookManager::getSingleton();
+    String xml = createLook("name=\"ActionTest\"", { "child" });
+    const String childEnd("</Child>");
+    xml.insert(xml.find(childEnd), "<EventAction event=\"TextChanged\" action=\"Redraw\" />");
+    looks.parseLookNFeelSpecificationFromString(xml);
+    WindowFactoryManager::getSingleton().addFalagardWindowMapping("ActionTest/Window", "DefaultWindow", "ActionTest", "Core/Default");
+
+    WindowManager& windows = WindowManager::getSingleton();
+    Window* const first = windows.createWindow("ActionTest/Window");
+    Window* const second = windows.createWindow("ActionTest/Window");
+    int redraws = 0;
+    first->subscribeEvent(Window::EventInvalidated, [&redraws]() { ++redraws; });
+
+    first->getChild("child")->setText("a");
+    BOOST_TEST(redraws == 1);
+    windows.destroyWindow(second);
+    first->getChild("child")->setText("b");
+    BOOST_TEST(redraws == 2);
+
+    windows.destroyWindow(first);
+    windows.cleanDeadPool();
+    WindowFactoryManager::getSingleton().removeFalagardWindowMapping("ActionTest/Window");
+    looks.eraseWidgetLook("ActionTest");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
