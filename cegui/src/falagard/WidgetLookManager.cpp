@@ -181,7 +181,7 @@ namespace CEGUI
                 "WidgetLookManager::addWidgetLook - Widget look and feel '" + look.getName() + "' already exists.  Replacing previous definition.");
         }
 
-        d_widgetLooks.emplace(look.getName(), std::move(look));
+        d_widgetLooks.insert_or_assign(look.getName(), std::move(look));
     }
 
     void WidgetLookManager::writeWidgetLookToStream(const String& name, OutStream& out_stream) const

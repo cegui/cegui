@@ -246,4 +246,14 @@ BOOST_AUTO_TEST_CASE(SavedLookKeepsEventLinksAndAnimations)
     looks.eraseWidgetLook("SaveTest/Second");
 }
 
+BOOST_AUTO_TEST_CASE(LookWithTheSameNameReplacesTheOldOne)
+{
+    WidgetLookManager& looks = WidgetLookManager::getSingleton();
+    looks.parseLookNFeelSpecificationFromString(createLook("name=\"ReplaceTest\"", { "old" }));
+    looks.parseLookNFeelSpecificationFromString(createLook("name=\"ReplaceTest\"", { "new" }));
+    BOOST_TEST(looks.getWidgetLook("ReplaceTest").isWidgetComponentPresent("new"));
+    BOOST_TEST(!looks.getWidgetLook("ReplaceTest").isWidgetComponentPresent("old"));
+    looks.eraseWidgetLook("ReplaceTest");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
