@@ -127,9 +127,12 @@ void ListboxTextItem::setTextColours(Colour top_left_colour,
 }
 
 //----------------------------------------------------------------------------//
-// FIXME: now this silently resets a custom parser!
 void ListboxTextItem::setTextParsingEnabled(bool enable)
 {
+    // Keep a custom parser
+    if (enable == isTextParsingEnabled())
+        return;
+
     setCustomTextParser(enable ? CEGUI::System::getSingleton().getDefaultTextParser() : nullptr);
 }
 
