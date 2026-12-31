@@ -157,6 +157,10 @@ FalagardSlider::value_type FalagardSlider::getValueAtPoint(float pt) const
             thumbCurrOffset = thumbMaxOffset - thumbCurrOffset;
     }
 
+    // The thumb can't move if it fills the whole track
+    if (thumbMaxOffset <= 0.f)
+        return w->getCurrentValue();
+
     // Linearly interpolate between min and max
     const float frac = thumbCurrOffset / thumbMaxOffset;
     return w->getMinimumValue() + frac * (w->getMaximumValue() - w->getMinimumValue());

@@ -26,6 +26,7 @@
 #include "CEGUI/System.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/widgets/Slider.h"
+#include "CEGUI/widgets/Thumb.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -97,6 +98,17 @@ BOOST_AUTO_TEST_CASE(RangeIsMultipleOfStepSize)
     checkScroll(-1.f, 0.6);
     checkScroll(-1.f, 0.3);
     checkScroll(2.f, 0.9);
+}
+
+BOOST_AUTO_TEST_CASE(ThumbFillsTheTrack)
+{
+    d_slider->setCurrentValue(4.0);
+    const auto* const renderer = static_cast<const CEGUI::SliderWindowRenderer*>(d_slider->getWindowRenderer());
+    for (const float height : {d_slider->getThumb()->getPixelSize().d_height, 5.f})
+    {
+        d_slider->setSize(CEGUI::USize(cegui_absdim(16.f), cegui_absdim(height)));
+        BOOST_CHECK_CLOSE(renderer->getValueFromThumb(), 4.0, 0.0001);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
