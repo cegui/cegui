@@ -17,6 +17,7 @@ Breaking changes:
 - NamedElement class removed, use Window class
 - SequentialLayoutContainer class removed, use LayoutContainer class
 - LayoutContainer hierarchy and especially GridLayoutContainer reworked
+- Hidden children of layout containers take no space
 - ScrollablePane and ScrolledContainer reworked
 - Spinner and Slider API made similar
 - DragContainer in a sticky mode uses bool result from EventDragDropItemDropped to accept or reject dropping. Rejection continues dragging.

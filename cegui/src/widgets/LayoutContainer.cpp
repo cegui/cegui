@@ -128,6 +128,9 @@ void LayoutContainer::addChild_impl(Element* element)
     d_eventConnections.insert(std::make_pair(wnd,
         wnd->subscribeEvent(Window::EventMarginChanged,
             Event::Subscriber(&LayoutContainer::handleChildMarginChanged, this))));
+    for (const String* const eventName : {&Window::EventShown, &Window::EventHidden})
+        d_eventConnections.insert(std::make_pair(wnd,
+            wnd->subscribeEvent(*eventName, [this]() { markNeedsLayouting(); })));
 }
 
 //----------------------------------------------------------------------------//
@@ -195,6 +198,9 @@ UVector2 LayoutContainer::getOffsetForWindow(Window* window) const
 //----------------------------------------------------------------------------//
 UVector2 LayoutContainer::getBoundingSizeForWindow(Window* window) const
 {
+    if (!window->isVisible())
+        return UVector2(UDim(0.f, 0.f), UDim(0.f, 0.f));
+
     // we rely on pixelSize rather than mixed absolute and relative getSize
     // this seems to solve problems when windows overlap because their size
     // is constrained by min size

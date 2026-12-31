@@ -48,7 +48,8 @@ namespace CEGUI
     required interface for derived classes.
 
     Layout Container provides means for automatic positioning based on sizes of
-    it's child Windows. This is useful for dynamic UIs.
+    it's child Windows. This is useful for dynamic UIs. Hidden children take no
+    space.
 */
 class CEGUIEXPORT LayoutContainer : public Window
 {
@@ -166,7 +167,8 @@ protected:
 
     /*!
     \brief
-        returns bounding size for window, including margins
+        returns bounding size for window, including margins, or zero if the
+        window is hidden
     */
     virtual UVector2 getBoundingSizeForWindow(Window* window) const;
 
