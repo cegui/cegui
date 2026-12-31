@@ -24,6 +24,9 @@
 #include "TestContext.h"
 #include "CEGUI/widgets/Menubar.h"
 #include "CEGUI/widgets/MenuItem.h"
+#include "CEGUI/widgets/PopupMenu.h"
+#include "CEGUI/FontManager.h"
+#include "CEGUI/text/Font.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -115,6 +118,31 @@ BOOST_AUTO_TEST_CASE(PopupMenuMovedToAnotherParent)
     item->openPopupMenu();
     BOOST_TEST(closedCount == 0);
     BOOST_TEST(!item->isOpened());
+}
+
+BOOST_AUTO_TEST_CASE(FontSizeChange)
+{
+    Font& font = FontManager::getSingleton().createFreeTypeFont(
+        "MenuFont", 10.f, FontSizeUnit::Pixels, true, "DejaVuSans.ttf");
+    d_root->setFont(&font);
+
+    auto popup = static_cast<PopupMenu*>(d_root->createChild("TaharezLook/PopupMenu"));
+    popup->setAutoResizeEnabled(true);
+    popup->createChild("TaharezLook/MenuItem")->setText("Text");
+    const Sizef oldSize = popup->getPixelSize();
+
+    // This item keeps its size because it is not in a menu
+    Window* const item = d_root->createChild("TaharezLook/MenuItem");
+    int redraws = 0;
+    const Event::ScopedConnection connection = item->subscribeEvent(Window::EventInvalidated, [&redraws]() { ++redraws; });
+
+    font.setProperty("Size", "30");
+    BOOST_TEST(popup->getPixelSize().d_width > oldSize.d_width);
+    BOOST_TEST(popup->getPixelSize().d_height > oldSize.d_height);
+    BOOST_TEST(redraws > 0);
+
+    d_root->setProperty("Font", "");
+    FontManager::getSingleton().destroy(font);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

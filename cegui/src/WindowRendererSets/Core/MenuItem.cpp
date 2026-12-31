@@ -124,15 +124,23 @@ void FalagardMenuItem::createRenderGeometry()
 //----------------------------------------------------------------------------//
 bool FalagardMenuItem::handleFontRenderSizeChange(const Font* const font)
 {
+    const bool result = WindowRenderer::handleFontRenderSizeChange(font);
+
     if (getContentNamedArea().handleFontRenderSizeChange(*d_window, font))
     {
         if (Window* const parent = d_window->getParent())
+        {
+            auto list = dynamic_cast<ItemListBase*>(parent);
+            if (list && list->isAutoResizeEnabled())
+                list->sizeToContent();
+
             parent->performChildLayout(false, false);
+        }
 
         return true;
     }
 
-    return false;
+    return result;
 }
 
 //----------------------------------------------------------------------------//
