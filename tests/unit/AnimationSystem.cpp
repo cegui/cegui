@@ -329,4 +329,26 @@ BOOST_AUTO_TEST_CASE(DestroyKeyFrameOfAnotherAffector)
     BOOST_CHECK_EQUAL(other->getNumKeyFrames(), 0u);
 }
 
+BOOST_AUTO_TEST_CASE(DestroyedWindowsReceiveNoEvents)
+{
+    CEGUI::WindowManager& windows = CEGUI::WindowManager::getSingleton();
+    CEGUI::Window* const target = windows.createWindow("DefaultWindow");
+    CEGUI::Window* const other = windows.createWindow("DefaultWindow");
+    CEGUI::AnimationInstance* instance = CEGUI::AnimationManager::getSingleton().instantiateAnimation(d_zeroToOne);
+    d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::Loop);
+    instance->setTarget(target);
+    instance->setEventSender(other);
+    instance->setEventReceiver(other);
+    instance->start(false);
+
+    windows.destroyWindow(other);
+    windows.cleanDeadPool();
+    BOOST_CHECK(!instance->getEventSender());
+    BOOST_CHECK(!instance->getEventReceiver());
+    instance->step(1.5f);
+    BOOST_CHECK_CLOSE(instance->getPosition(), 0.5f, 0.0001f);
+
+    windows.destroyWindow(target);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

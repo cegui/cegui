@@ -32,6 +32,7 @@
 #include "CEGUI/Logger.h"
 #include "CEGUI/Animation.h"
 #include "CEGUI/AnimationInstance.h"
+#include "CEGUI/EventSet.h"
 #include "CEGUI/TplInterpolators.h"
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/System.h"
@@ -291,6 +292,8 @@ void AnimationManager::destroyAnimationInstance(AnimationInstance* instance)
 //----------------------------------------------------------------------------//
 void AnimationManager::destroyAnimationInstances(PropertySet* target)
 {
+    const EventSet* const eventSet = dynamic_cast<const EventSet*>(target);
+
     // Destroying a running instance fires an event, its handler may access the instances
     std::vector<std::unique_ptr<AnimationInstance>> destroyed;
     for (auto it = d_animationInstances.begin(); it != d_animationInstances.end(); /**/)
@@ -302,6 +305,11 @@ void AnimationManager::destroyAnimationInstances(PropertySet* target)
         }
         else
         {
+            // The target can also send or receive the events of an instance with another target
+            if (eventSet && it->second->getEventSender() == eventSet)
+                it->second->setEventSender(nullptr);
+            if (eventSet && it->second->getEventReceiver() == eventSet)
+                it->second->setEventReceiver(nullptr);
             ++it;
         }
     }
