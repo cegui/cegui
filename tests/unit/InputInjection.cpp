@@ -298,4 +298,17 @@ BOOST_AUTO_TEST_CASE(MouseButtonUpWithoutDownIsNoClick)
     BOOST_REQUIRE_EQUAL(clickCount, 1);
 }
 
+BOOST_AUTO_TEST_CASE(CheckboxOfADisabledParentIgnoresKeys)
+{
+    auto checkbox = static_cast<ToggleButton*>(d_window->createChild("TaharezLook/Checkbox"));
+    checkbox->activate();
+    pressKey(d_guiContext, Key::Scan::Return);
+    BOOST_REQUIRE(checkbox->isSelected());
+
+    d_window->disable();
+    d_guiContext->injectKeyDown(Key::Scan::Return);
+    d_guiContext->injectKeyUp(Key::Scan::Return);
+    BOOST_REQUIRE(checkbox->isSelected());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

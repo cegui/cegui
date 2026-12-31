@@ -95,7 +95,7 @@ bool ToggleButton::getPostClickSelectState() const
 //----------------------------------------------------------------------------//
 void ToggleButton::onKeyDown(KeyEventArgs& e)
 {
-    if (!isDisabled() && d_guiContext->isInputSemantic(SemanticValue::Confirm, e))
+    if (!isEffectiveDisabled() && d_guiContext->isInputSemantic(SemanticValue::Confirm, e))
     {
         setSelected(getPostClickSelectState());
         ++e.handled;
