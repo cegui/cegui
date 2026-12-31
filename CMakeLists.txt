@@ -263,7 +263,7 @@ if (CEGUI_BUILD_RENDERER_OPENGL OR CEGUI_BUILD_RENDERER_OPENGL3)
     if (CEGUI_BUILD_RENDERER_OPENGL AND NOT CEGUI_USE_GLEW)
         message (FATAL_ERROR "Building the old OpenGL 1.2 (fixed pipeline) renderer module is only supported using GLEW.")
     endif ()
-    set( CEGUI_USE_GLFW_VER none )
+    set( CEGUI_USE_GLFW_VER "" )
     if (NOT ANDROID)
         set (CEGUI_GLFW_VER "" CACHE STRING "Specifies which major version of GLFW to use for the samples (2 or 3). The default is to look for both, giving priority to version 2.")
 
