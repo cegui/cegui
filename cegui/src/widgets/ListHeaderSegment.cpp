@@ -249,6 +249,7 @@ void ListHeaderSegment::onSegmentSized(WindowEventArgs& e)
 *************************************************************************/
 void ListHeaderSegment::onClickableSettingChanged(WindowEventArgs& e)
 {
+	invalidate();
 	fireEvent(EventClickableSettingChanged, e, EventNamespace);
 }
 
@@ -466,6 +467,7 @@ void ListHeaderSegment::onMouseButtonDown(MouseButtonEventArgs& e)
 			else
 			{
 				d_segmentPushed = true;
+				invalidate();
 			}
 		}
 		++e.handled;
@@ -534,6 +536,7 @@ void ListHeaderSegment::onCaptureLost(WindowEventArgs& e)
 	d_dragSizing = false;
 	d_segmentPushed = false;
 	d_dragMoving = false;
+	invalidate();
 
 	++e.handled;
 }
