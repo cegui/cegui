@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "CEGUI/Exceptions.h"
 #include "CEGUI/GUIContext.h"
 #include "CEGUI/Renderer.h"
 #include "CEGUI/System.h"
@@ -263,6 +264,19 @@ BOOST_AUTO_TEST_CASE(ChildOfDisabledParentHasNoFocus)
     BOOST_CHECK(!child->isFocused());
     child->activate();
     BOOST_CHECK(child->isFocused());
+}
+
+BOOST_AUTO_TEST_CASE(WrongWindowRendererKeepsTheOldOne)
+{
+    CEGUI::Window* const slider = d_root->createChild("TaharezLook/Slider");
+    const CEGUI::String name = slider->getWindowRendererName();
+    BOOST_CHECK_THROW(slider->setWindowRenderer("Core/Editbox"), CEGUI::InvalidRequestException);
+    BOOST_CHECK_EQUAL(slider->getWindowRendererName(), name);
+    BOOST_CHECK_THROW(slider->setWindowRenderer("Unknown"), CEGUI::UnknownObjectException);
+    BOOST_CHECK_EQUAL(slider->getWindowRendererName(), name);
+    BOOST_CHECK_THROW(slider->setWindowRenderer(""), CEGUI::InvalidRequestException);
+    BOOST_CHECK_EQUAL(slider->getWindowRendererName(), name);
+    d_context.draw();
 }
 
 BOOST_AUTO_TEST_SUITE_END()

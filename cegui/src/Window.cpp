@@ -2221,14 +2221,6 @@ void Window::setWindowRenderer(const String& name)
     if (d_windowRenderer && d_windowRenderer->getName() == name)
         return;
 
-    WindowRendererManager& wrm = WindowRendererManager::getSingleton();
-    if (d_windowRenderer)
-    {
-        WindowEventArgs e(this);
-        onWindowRendererDetached(e);
-        wrm.destroyWindowRenderer(d_windowRenderer);
-    }
-
     if (name.empty())
         throw InvalidRequestException(
             "Attempt to assign a 'null' window renderer to window '" +
@@ -2237,7 +2229,25 @@ void Window::setWindowRenderer(const String& name)
     Logger::getSingleton().logEvent("Assigning the window renderer '" +
         name + "' to the window '" + d_name + "'", LoggingLevel::Informative);
 
-    d_windowRenderer = wrm.createWindowRenderer(name);
+    // Keep the old renderer if the new one is unknown or not compatible
+    WindowRendererManager& wrm = WindowRendererManager::getSingleton();
+    WindowRenderer* const newRenderer = wrm.createWindowRenderer(name);
+    if (!validateWindowRenderer(newRenderer))
+    {
+        wrm.destroyWindowRenderer(newRenderer);
+        throw InvalidRequestException(
+            "The window renderer '" + name + "' is not "
+            "compatible with this widget type (" + getType() + ")");
+    }
+
+    if (d_windowRenderer)
+    {
+        WindowEventArgs e(this);
+        onWindowRendererDetached(e);
+        wrm.destroyWindowRenderer(d_windowRenderer);
+    }
+
+    d_windowRenderer = newRenderer;
     WindowEventArgs e(this);
     onWindowRendererAttached(e);
 }
@@ -2245,11 +2255,6 @@ void Window::setWindowRenderer(const String& name)
 //----------------------------------------------------------------------------//
 void Window::onWindowRendererAttached(WindowEventArgs& e)
 {
-    if (!validateWindowRenderer(d_windowRenderer))
-        throw InvalidRequestException(
-            "The window renderer '" + d_windowRenderer->getName() + "' is not "
-            "compatible with this widget type (" + getType() + ")");
-
     d_windowRenderer->d_window = this;
     d_windowRenderer->onAttach();
     fireEvent(EventWindowRendererAttached, e, EventNamespace);
