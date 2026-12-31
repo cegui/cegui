@@ -130,15 +130,17 @@ void MenuBase::onChildRemoved(ElementEventArgs& e)
 }
 
 //----------------------------------------------------------------------------//
-void MenuBase::onHidden(WindowEventArgs&)
+void MenuBase::onHidden(WindowEventArgs& e)
 {
-    if (!getAutoCloseNestedPopups())
-        return;
+    if (getAutoCloseNestedPopups())
+    {
+        changePopupMenuItem(nullptr);
 
-    changePopupMenuItem(nullptr);
+        if (d_allowMultiplePopups)
+            closeAllChildPopups();
+    }
 
-    if (d_allowMultiplePopups)
-        closeAllChildPopups();
+    ItemListBase::onHidden(e);
 }
 
 //----------------------------------------------------------------------------//

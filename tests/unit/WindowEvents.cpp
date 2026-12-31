@@ -235,4 +235,24 @@ BOOST_AUTO_TEST_CASE(SurfaceOwnerDestroyedWhenDrawn)
     BOOST_CHECK_EQUAL(d_root->getChildCount(), 2);
 }
 
+BOOST_AUTO_TEST_CASE(HiddenMenusFireEventsAndLoseTheFocus)
+{
+    for (const char* type : {"TaharezLook/Menubar", "TaharezLook/PopupMenu"})
+    {
+        CEGUI::Window* const menu = d_root->createChild(type);
+        menu->show();
+        int hiddenCount = 0;
+        menu->subscribeEvent(CEGUI::Window::EventHidden, [&] { ++hiddenCount; });
+        menu->activate();
+        menu->captureInput();
+        BOOST_REQUIRE(menu->isFocused());
+        BOOST_REQUIRE_EQUAL(d_context.getInputCaptureWindow(), menu);
+
+        menu->hide();
+        BOOST_CHECK_EQUAL(hiddenCount, 1);
+        BOOST_CHECK(!menu->isFocused());
+        BOOST_CHECK(!d_context.getInputCaptureWindow());
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
