@@ -52,6 +52,8 @@ void FalagardListView::createRenderGeometry()
     ListView* list_view = static_cast<ListView*>(d_window);
 
     list_view->prepareForRender();
+    if (list_view->isDestructionStarted()) // by an event handler
+        return;
 
     bool has_focused_state =
         list_view->isFocused() && wlf.isStateImageryPresent("EnabledFocused");

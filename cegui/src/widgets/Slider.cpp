@@ -123,7 +123,8 @@ void Slider::setCurrentValue(value_type value)
         onValueChanged(args);
     }
 
-    if (needUpdateThumb)
+    // An event handler may have destroyed the slider
+    if (needUpdateThumb && !isDestructionStarted())
     {
         Thumb* thumb = getThumb();
         const bool prevMuted = thumb->isMuted();
@@ -233,6 +234,8 @@ void Slider::onThumbTrackEnded(WindowEventArgs& e)
 void Slider::onMouseButtonDown(MouseButtonEventArgs& e)
 {
     Window::onMouseButtonDown(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (e.d_button == MouseButton::Left)
 	{
@@ -249,6 +252,8 @@ void Slider::onMouseButtonDown(MouseButtonEventArgs& e)
 void Slider::onScroll(ScrollEventArgs& e)
 {
     Window::onScroll(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     const value_type prevValue = d_currentValue;
     changeCurrentValue(d_stepSize * e.d_delta);

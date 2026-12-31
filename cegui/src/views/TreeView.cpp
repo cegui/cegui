@@ -299,6 +299,8 @@ ModelIndex TreeView::indexAtWithAction(const glm::vec2& localPos, TreeViewItemAc
 
     //TODO: add prepareForLayout() as a cheaper operation alternative?
     prepareForRender();
+    if (isDestructionStarted()) // by an event handler
+        return ModelIndex();
 
     Rectf render_area(getViewRenderer()->getViewRenderArea());
     if (!render_area.isPointInRectf(localPos))

@@ -53,6 +53,8 @@ void FalagardTreeView::createRenderGeometry()
     TreeView* tree_view = getView();
 
     tree_view->prepareForRender();
+    if (tree_view->isDestructionStarted()) // by an event handler
+        return;
 
     bool has_focused_state =
         tree_view->isFocused() && wlf.isStateImageryPresent("EnabledFocused");

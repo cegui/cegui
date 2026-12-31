@@ -23,6 +23,9 @@
  ***************************************************************************/
 
 #include "TestContext.h"
+#include "CEGUI/views/ListView.h"
+#include "CEGUI/views/StandardItemModel.h"
+#include "CEGUI/views/TreeView.h"
 #include "CEGUI/widgets/Combobox.h"
 #include "CEGUI/widgets/Editbox.h"
 #include "CEGUI/widgets/FrameWindow.h"
@@ -32,6 +35,7 @@
 #include "CEGUI/widgets/PopupMenu.h"
 #include "CEGUI/widgets/ScrollablePane.h"
 #include "CEGUI/widgets/Scrollbar.h"
+#include "CEGUI/widgets/Slider.h"
 #include "CEGUI/widgets/Spinner.h"
 
 #include <boost/test/unit_test.hpp>
@@ -246,6 +250,128 @@ BOOST_AUTO_TEST_CASE(MenuItemsDestroyedByClosedPopup)
     });
     menubar->closeAllChildPopups();
     BOOST_TEST(menubar->getItemCount() == 0u);
+}
+
+BOOST_AUTO_TEST_CASE(SliderDestroyedByValue)
+{
+    auto slider = static_cast<Slider*>(create("TaharezLook/Slider"));
+    destroyOn(*slider, Slider::EventValueChanged);
+    slider->setCurrentValue(0.5f);
+    BOOST_TEST(!d_window);
+}
+
+BOOST_AUTO_TEST_CASE(SliderDestroyedByInput)
+{
+    moveCursorOverWindow();
+    destroyOn(*create("TaharezLook/Slider"), Window::EventMouseButtonDown);
+    d_context.injectMouseButtonDown(MouseButton::Left);
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST(!d_window);
+
+    auto slider = static_cast<Slider*>(create("TaharezLook/Slider"));
+    slider->activate();
+    destroyOn(*slider, Window::EventScroll);
+    d_context.injectMouseWheelChange(1.f);
+    BOOST_TEST(!d_window);
+}
+
+//! The model outlives the views
+struct ItemViewModel
+{
+    void addItems()
+    {
+        for (int i = 0; i < 30; ++i)
+            d_model.addItem("Item");
+    }
+
+    StandardItemModel d_model;
+};
+
+struct ItemViewHandlersFixture : ItemViewModel, EventHandlersFixture
+{
+    //! Sets a model with items, so that the view shows its scrollbar later, when the items are drawn or searched
+    void setFilledModel(ItemView& view)
+    {
+        view.setModel(nullptr);
+        addItems();
+        view.setModel(&d_model);
+    }
+
+    template <typename Test>
+    void forEachView(Test test)
+    {
+        for (const char* type : {"TaharezLook/ListView", "TaharezLook/TreeView"})
+        {
+            BOOST_TEST_CONTEXT(type)
+            {
+                d_model.clear();
+                auto view = static_cast<ItemView*>(create(type));
+                view->setModel(&d_model);
+                view->activate();
+                test(*view);
+                BOOST_TEST(!d_window);
+                WindowManager::getSingleton().cleanDeadPool();
+            }
+        }
+    }
+};
+
+BOOST_FIXTURE_TEST_CASE(ItemViewDestroyedByInput, ItemViewHandlersFixture)
+{
+    moveCursorOverWindow();
+    forEachView([this](ItemView& view)
+    {
+        addItems();
+        destroyOn(view, Window::EventMouseButtonDown);
+        d_context.injectMouseButtonDown(MouseButton::Left);
+        d_context.injectMouseButtonUp(MouseButton::Left);
+    });
+    forEachView([this](ItemView& view)
+    {
+        addItems();
+        destroyOn(view, Window::EventKeyDown);
+        d_context.injectKeyDown(Key::Scan::ArrowDown);
+        d_context.injectKeyUp(Key::Scan::ArrowDown);
+    });
+    forEachView([this](ItemView& view)
+    {
+        addItems();
+        destroyOn(view, Window::EventScroll);
+        d_context.injectMouseWheelChange(1.f);
+    });
+}
+
+BOOST_FIXTURE_TEST_CASE(ItemViewDestroyedByScrollbar, ItemViewHandlersFixture)
+{
+    forEachView([this](ItemView& view)
+    {
+        destroyOn(*view.getVertScrollbar(), Window::EventShown);
+        addItems();
+        d_context.draw();
+    });
+    forEachView([this](ItemView& view)
+    {
+        setFilledModel(view);
+        destroyOn(*view.getVertScrollbar(), Window::EventShown);
+        d_context.draw();
+    });
+    forEachView([this](ItemView& view)
+    {
+        setFilledModel(view);
+        destroyOn(*view.getVertScrollbar(), Window::EventShown);
+        view.indexAt(glm::vec2(50.f, 50.f));
+    });
+    forEachView([this](ItemView& view)
+    {
+        setFilledModel(view);
+        destroyOn(*view.getVertScrollbar(), Window::EventShown);
+        view.ensureIndexIsVisible(d_model.makeIndex(20, d_model.getRootIndex()));
+    });
+    forEachView([this](ItemView& view)
+    {
+        destroyOn(*view.getVertScrollbar(), Window::EventShown);
+        view.setVertScrollbarDisplayMode(ScrollbarDisplayMode::Shown);
+    });
 }
 
 BOOST_AUTO_TEST_SUITE_END()

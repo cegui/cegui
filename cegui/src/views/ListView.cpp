@@ -166,6 +166,8 @@ void ListView::prepareForRender()
 
     const bool wasVertScrollbarVisible = getVertScrollbar()->isVisible();
     updateScrollbars();
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     // The vertical scrollbar reduces the width that is available for the texts
     if (wasVertScrollbarVisible != getVertScrollbar()->isVisible())
@@ -189,6 +191,8 @@ ModelIndex ListView::indexAtLocal(const glm::vec2& localPos)
 
     //TODO: add prepareForLayout() as a cheaper operation alternative?
     prepareForRender();
+    if (isDestructionStarted()) // by an event handler
+        return ModelIndex();
 
     Rectf render_area(getViewRenderer()->getViewRenderArea());
     if (!render_area.isPointInRectf(localPos))

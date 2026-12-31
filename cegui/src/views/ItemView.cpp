@@ -427,6 +427,8 @@ bool ItemView::onScrollPositionChanged(const EventArgs&)
 void ItemView::onMouseButtonDown(MouseButtonEventArgs& e)
 {
     Window::onMouseButtonDown(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (e.d_button == MouseButton::Left)
     {
@@ -466,6 +468,8 @@ void ItemView::onCursorMove(CursorMoveEventArgs& e)
 void ItemView::onKeyDown(KeyEventArgs& e)
 {
     Window::onKeyDown(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (!d_itemModel || (e.d_key != Key::Scan::ArrowDown && e.d_key != Key::Scan::ArrowUp))
         return;
@@ -525,6 +529,8 @@ void ItemView::invalidateView(bool recursive)
 {
     //TODO: allow invalidation only of certain parts (e.g.: items/indices)
     updateScrollbars();
+    if (isDestructionStarted()) // by an event handler
+        return;
     resizeToContent();
     setIsDirty(true);
     invalidate(recursive);
@@ -666,6 +672,9 @@ Scrollbar* ItemView::getHorzScrollbar() const
 //----------------------------------------------------------------------------//
 void ItemView::updateScrollbars()
 {
+    if (isDestructionStarted()) // The scrollbars no longer exist
+        return;
+
     Scrollbar* const vertScrollbar = getVertScrollbar();
     Scrollbar* const horzScrollbar = getHorzScrollbar();
     const ItemViewWindowRenderer* const renderer = getViewRenderer();
@@ -689,8 +698,12 @@ void ItemView::updateScrollbars()
 
     updateScrollbar(vertScrollbar, area.getHeight(), d_renderedTotalHeight,
         showVert ? ScrollbarDisplayMode::Shown : ScrollbarDisplayMode::Hidden);
+    if (isDestructionStarted()) // by an event handler
+        return;
     updateScrollbar(horzScrollbar, area.getWidth(), d_renderedMaxWidth,
         showHorz ? ScrollbarDisplayMode::Shown : ScrollbarDisplayMode::Hidden);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     // The length of a scrollbar may depend on the visibility of the other one
     if (isChanged)
@@ -780,6 +793,8 @@ void ItemView::updateScrollbarDisplayMode(ScrollbarDisplayMode& target_mode,
 void ItemView::onScroll(ScrollEventArgs& e)
 {
     Window::onScroll(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (Scrollbar::standardProcessing(getVertScrollbar(), getHorzScrollbar(), -e.d_delta, e.d_modifiers.hasAlt()))
         ++e.handled;
@@ -862,6 +877,8 @@ void ItemView::onTargetSurfaceChanged(RenderingSurface* newSurface)
     {
         performChildLayout(false, false);
         updateScrollbars();
+        if (isDestructionStarted()) // by an event handler
+            return;
         resizeToContent(); // call invalidateView(false) instead?
     }
 }
@@ -1011,6 +1028,8 @@ void ItemView::ensureIndexIsVisible(const ModelIndex& index)
 
     // The items and scrollbars may not be up to date, e.g. after the model changed
     prepareForRender();
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     Scrollbar* vert_scroll = getVertScrollbar();
     Scrollbar* horz_scroll = getHorzScrollbar();
