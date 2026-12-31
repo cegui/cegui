@@ -36,7 +36,10 @@
 #include "CEGUI/SharedStringStream.h"
 #include "CEGUI/AspectMode.h"
 
+#include <charconv>
+#include <cmath>
 #include <sstream>
+#include <type_traits>
 
 
 namespace CEGUI
@@ -62,6 +65,70 @@ namespace
         throw InvalidRequestException(
             "PropertyHelper::fromString could not parse the type " + typeName + " from the string: \"" + parsedstring +
             "\"");
+    }
+
+    //! Reads the number at the start of \a str, throws if there is none
+    template <typename T>
+    T numberFromString(const String& str)
+    {
+#if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
+        const std::string chars = String::convertUtf32ToUtf8(str.getString());
+#elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
+        const std::string& chars = str.getString();
+#else
+        const std::string& chars = str;
+#endif
+
+        T val{};
+
+// libc++ (macOS, Android), GCC 10 and Visual Studio 2017 do not fully support floats in <charconv>
+#ifndef __cpp_lib_to_chars
+        if constexpr (std::is_integral_v<T>)
+#endif
+        {
+            const char* const end = chars.data() + chars.size();
+            const auto res = std::from_chars(chars.data(), end, val);
+            if (res.ec == std::errc() && res.ptr == end)
+            {
+                // "inf" and "nan" are not allowed
+                if constexpr (std::is_integral_v<T>)
+                    return val;
+                else if (std::isfinite(val))
+                    return val;
+            }
+        }
+
+        // The stream also accepts spaces, a plus sign and text after the number
+        std::stringstream& sstream = SharedStringstream::GetPreparedStream(chars);
+        sstream >> val;
+        if (sstream.fail())
+            throwParsingException(PropertyHelper<T>::getDataTypeName(), str);
+
+        return val;
+    }
+
+    //! Writes a number, floating point values with up to 8 significant digits
+    template <typename T>
+    String numberToString(T val)
+    {
+        char buffer[32];
+
+        if constexpr (std::is_integral_v<T>)
+        {
+            const auto res = std::to_chars(buffer, buffer + sizeof(buffer), val);
+            return String(buffer, static_cast<std::size_t>(res.ptr - buffer));
+        }
+        else
+        {
+#ifdef __cpp_lib_to_chars
+            const auto res = std::to_chars(buffer, buffer + sizeof(buffer), val, std::chars_format::general, 8);
+            return String(buffer, static_cast<std::size_t>(res.ptr - buffer));
+#else
+            std::stringstream& sstream = SharedStringstream::GetPreparedStream();
+            sstream << val;
+            return String(sstream.str());
+#endif
+        }
     }
 }
 
@@ -267,24 +334,14 @@ PropertyHelper<float>::fromString(const String& str)
     {
         return 0.0f;
     }
-    
-    float val = 0.0f;
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
 
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return numberFromString<float>(str);
 }
 
 PropertyHelper<float>::string_return_type PropertyHelper<float>::toString(
     pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return numberToString(val);
 }
 
 const String& PropertyHelper<UDim>::getDataTypeName()
@@ -643,24 +700,14 @@ PropertyHelper<double>::fromString(const String& str)
         return 0.0;
     }
 
-    double val;
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return numberFromString<double>(str);
 }
 
 
 PropertyHelper<double>::string_return_type PropertyHelper<double>::toString(
     pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return numberToString(val);
 }
 
 
@@ -678,25 +725,15 @@ PropertyHelper<std::int16_t>::fromString(const String& str)
     {
         return 0;
     }
-    
-    std::int16_t val = 0;
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
 
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return numberFromString<std::int16_t>(str);
 }
 
 
 PropertyHelper<std::int16_t>::string_return_type PropertyHelper<std::int16_t>::toString(
     pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return numberToString(val);
 }
 
 
@@ -714,25 +751,15 @@ PropertyHelper<std::int32_t>::fromString(const String& str)
     {
         return 0;
     }
-    
-    std::int32_t val = 0;
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
 
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return numberFromString<std::int32_t>(str);
 }
 
 
 PropertyHelper<std::int32_t>::string_return_type PropertyHelper<std::int32_t>::toString(
     PropertyHelper<std::int32_t>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return numberToString(val);
 }
 
 const String& PropertyHelper<std::int64_t>::getDataTypeName()
@@ -749,25 +776,15 @@ PropertyHelper<std::int64_t>::fromString(const String& str)
     {
         return 0;
     }
-    
-    std::int64_t val = 0;
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
 
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return numberFromString<std::int64_t>(str);
 }
 
 
 PropertyHelper<std::int64_t>::string_return_type PropertyHelper<std::int64_t>::toString(
     PropertyHelper<std::int64_t>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return numberToString(val);
 }
 
 
@@ -785,25 +802,15 @@ PropertyHelper<std::uint32_t>::fromString(const String& str)
     {
         return 0;
     }
-    
-    std::uint32_t val = 0;
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
 
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return numberFromString<std::uint32_t>(str);
 }
 
 
 PropertyHelper<std::uint32_t>::string_return_type PropertyHelper<std::uint32_t>::toString(
     PropertyHelper<std::uint32_t>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return numberToString(val);
 }
 
 const String& PropertyHelper<std::uint64_t>::getDataTypeName()
@@ -820,25 +827,15 @@ PropertyHelper<std::uint64_t>::fromString(const String& str)
     {
         return 0;
     }
-    
-    std::uint64_t val = 0;
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
 
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return numberFromString<std::uint64_t>(str);
 }
 
 
 PropertyHelper<std::uint64_t>::string_return_type PropertyHelper<std::uint64_t>::toString(
     PropertyHelper<std::uint64_t>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return numberToString(val);
 }
 
 const String& PropertyHelper<glm::vec2>::getDataTypeName()

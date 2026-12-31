@@ -28,10 +28,13 @@
 #include "CEGUI/PropertyHelper.h"
 #include "CEGUI/Colour.h"
 #include "CEGUI/ColourRect.h"
+#include "CEGUI/Exceptions.h"
 #include "CEGUI/Rectf.h"
 #include "CEGUI/Sizef.h"
 
 #include <boost/test/unit_test.hpp>
+
+#include <limits>
 
 BOOST_AUTO_TEST_SUITE(PropertyHelper)
 
@@ -86,6 +89,59 @@ BOOST_AUTO_TEST_CASE(Double)
     BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::fromString("-123.1"), -123.1);
 }
 
+BOOST_AUTO_TEST_CASE(NumberLimits)
+{
+    using Int16 = CEGUI::PropertyHelper<std::int16_t>;
+    using Int64 = CEGUI::PropertyHelper<std::int64_t>;
+    using UInt64 = CEGUI::PropertyHelper<std::uint64_t>;
+
+    BOOST_CHECK_EQUAL(Int16::toString(-32768), "-32768");
+    BOOST_CHECK_EQUAL(Int16::fromString("-32768"), -32768);
+    BOOST_CHECK_THROW(Int16::fromString("32768"), CEGUI::InvalidRequestException);
+
+    BOOST_CHECK_EQUAL(Int64::toString(std::numeric_limits<std::int64_t>::min()), "-9223372036854775808");
+    BOOST_CHECK_EQUAL(Int64::fromString("-9223372036854775808"), std::numeric_limits<std::int64_t>::min());
+
+    BOOST_CHECK_EQUAL(UInt64::toString(std::numeric_limits<std::uint64_t>::max()), "18446744073709551615");
+    BOOST_CHECK_EQUAL(UInt64::fromString("18446744073709551615"), std::numeric_limits<std::uint64_t>::max());
+    BOOST_CHECK_THROW(UInt64::fromString("18446744073709551616"), CEGUI::InvalidRequestException);
+}
+
+BOOST_AUTO_TEST_CASE(NumberFormats)
+{
+    using Int = CEGUI::PropertyHelper<std::int32_t>;
+    using Float = CEGUI::PropertyHelper<float>;
+    using Double = CEGUI::PropertyHelper<double>;
+
+    // --- toString writes up to 8 significant digits
+    BOOST_CHECK_EQUAL(Float::toString(0.1f), "0.1");
+    BOOST_CHECK_EQUAL(Float::toString(1.0f / 3.0f), "0.33333334");
+    BOOST_CHECK_EQUAL(Double::toString(1234567890.0), "1.2345679e+09");
+    BOOST_CHECK_EQUAL(Double::toString(0.00001), "1e-05");
+
+    // --- fromString ignores spaces, a plus sign and text after the number
+    BOOST_CHECK_EQUAL(Int::fromString(" 12"), 12);
+    BOOST_CHECK_EQUAL(Int::fromString("12 "), 12);
+    BOOST_CHECK_EQUAL(Int::fromString("+12"), 12);
+    BOOST_CHECK_EQUAL(Int::fromString("12.7"), 12);
+    BOOST_CHECK_EQUAL(Float::fromString(" 1.5"), 1.5f);
+    BOOST_CHECK_EQUAL(Float::fromString("+1.5"), 1.5f);
+    BOOST_CHECK_EQUAL(Float::fromString("1.5 2.5"), 1.5f);
+    BOOST_CHECK_EQUAL(Float::fromString(".5"), 0.5f);
+    BOOST_CHECK_EQUAL(Float::fromString("5."), 5.0f);
+    BOOST_CHECK_EQUAL(Float::fromString("1e3"), 1000.0f);
+
+    // --- empty or incomplete numbers are 0
+    BOOST_CHECK_EQUAL(Int::fromString(""), 0);
+    BOOST_CHECK_EQUAL(Int::fromString("-"), 0);
+    BOOST_CHECK_EQUAL(Float::fromString("."), 0.0f);
+
+    // --- anything else is an error
+    BOOST_CHECK_THROW(Int::fromString("abc"), CEGUI::InvalidRequestException);
+    BOOST_CHECK_THROW(Float::fromString("abc"), CEGUI::InvalidRequestException);
+    BOOST_CHECK_THROW(Float::fromString("inf"), CEGUI::InvalidRequestException);
+    BOOST_CHECK_THROW(Double::fromString("nan"), CEGUI::InvalidRequestException);
+}
 
 BOOST_AUTO_TEST_CASE(Colour)
 {
