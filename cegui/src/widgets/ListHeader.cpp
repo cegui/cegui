@@ -454,6 +454,10 @@ void ListHeader::setSortColumn(unsigned int column)
 *************************************************************************/
 void ListHeader::setSortColumnFromID(unsigned int id)
 {
+	// A header without columns has the ID 0, which is set again when the header is copied
+	if (id == 0 && getColumnCount() == 0)
+		return;
+
 	setSortSegment(getSegmentFromID(id));
 }
 

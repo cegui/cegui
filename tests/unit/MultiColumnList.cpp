@@ -130,4 +130,14 @@ BOOST_AUTO_TEST_CASE(ItemWithoutAListHasASize)
     BOOST_TEST(item.getPixelSize().d_width == d_item->getPixelSize().d_width);
 }
 
+BOOST_AUTO_TEST_CASE(CopiedHeaderCanHaveNoColumns)
+{
+    Window* const header = WindowManager::getSingleton().createWindow("TaharezLook/ListHeader");
+    Window* copy = nullptr;
+    BOOST_CHECK_NO_THROW(copy = header->clone());
+    WindowManager::getSingleton().destroyWindow(header);
+    if (copy)
+        WindowManager::getSingleton().destroyWindow(copy);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
