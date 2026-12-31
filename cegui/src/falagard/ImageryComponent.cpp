@@ -154,8 +154,10 @@ namespace CEGUI
 
             case HF_TILED:
                 xpos = destRect.left();
-                horzTiles = std::abs(static_cast<int>(
-                    (destRect.getWidth() + (imgSz.d_width - 1)) / imgSz.d_width));
+                horzTiles = (imgSz.d_width > 0.0f) ?
+                    std::abs(static_cast<int>(
+                        (destRect.getWidth() + (imgSz.d_width - 1)) / imgSz.d_width)) :
+                    0;
                 break;
 
             case HF_LEFT_ALIGNED:
@@ -189,8 +191,10 @@ namespace CEGUI
 
             case VF_TILED:
                 ypos = destRect.top();
-                vertTiles = std::abs(static_cast<int>(
-                    (destRect.getHeight() + (imgSz.d_height - 1)) / imgSz.d_height));
+                vertTiles = (imgSz.d_height > 0.0f) ?
+                    std::abs(static_cast<int>(
+                        (destRect.getHeight() + (imgSz.d_height - 1)) / imgSz.d_height)) :
+                    0;
                 break;
 
             case VF_TOP_ALIGNED:
