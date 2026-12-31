@@ -505,7 +505,7 @@ glm::vec3 SVGData::parseColour(const CEGUI::String& colour_string)
             return parseRgbHexColour(modifiedColourStr, colour_string);
         }
     }
-    else if(colour_string.compare("rgb(") > 0)
+    else if(colour_string.compare(0, 4, "rgb(") == 0)
     {
         CEGUI::String rgbColours = colour_string.substr(4, colour_string.length() - 5);
         std::stringstream& strStream = SharedStringstream::GetPreparedStream(rgbColours);
