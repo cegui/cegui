@@ -754,7 +754,16 @@ void Element::removeChild(Element* element)
                                       "it makes little sense to ask for its "
                                       "removal");
 
+    // Some containers keep the element in an inner pane, so it isn't always a direct child
+    if (!element->isDescendantOf(this))
+        return;
+
     removeChild_impl(element);
+
+    // A child of a child is not removed, so don't send the event
+    if (element->isDescendantOf(this))
+        return;
+
     ElementEventArgs args(element);
     onChildRemoved(args);
 }

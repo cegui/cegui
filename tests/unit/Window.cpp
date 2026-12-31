@@ -33,6 +33,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <memory>
+
 /*
  * Used to bring some Windows up for testing
  *
@@ -194,6 +196,46 @@ BOOST_AUTO_TEST_CASE(TextIsSavedOnce)
     BOOST_REQUIRE((text != CEGUI::String::npos));
     BOOST_TEST((layout.find("Take All", text + 1) == CEGUI::String::npos));
     BOOST_TEST((layout.find("<UserString name=\"Key\" value=\"Value\"") != CEGUI::String::npos));
+}
+
+BOOST_AUTO_TEST_CASE(RemovingWindowThatIsNoChild)
+{
+    int removed = 0;
+    const CEGUI::Event::ScopedConnection connection =
+        d_root->subscribeEvent(CEGUI::Window::EventChildRemoved, [&removed]() { ++removed; });
+
+    d_root->removeChild(d_insideInsideRoot);
+    BOOST_TEST(removed == 0);
+    BOOST_TEST(d_insideRoot->isChild(d_insideInsideRoot));
+    BOOST_TEST(d_insideInsideRoot->getGUIContextPtr() == &d_context);
+
+    d_root->removeChild(d_insideRoot);
+    BOOST_TEST(removed == 1);
+    d_root->addChild(d_insideRoot);
+}
+
+BOOST_AUTO_TEST_CASE(DeadPoolWindowDestroysAnotherWindow)
+{
+    CEGUI::WindowManager& manager = CEGUI::WindowManager::getSingleton();
+    manager.cleanDeadPool();
+
+    CEGUI::Window* const owner = manager.createWindow("DefaultWindow");
+    CEGUI::Window* const owned = manager.createWindow("DefaultWindow");
+
+    // The handler of the owner keeps the other window alive
+    const std::weak_ptr<CEGUI::Window> alive = [&]()
+    {
+        const std::shared_ptr<CEGUI::Window> data(owned, [&manager](CEGUI::Window* window) { manager.destroyWindow(window); });
+        owner->subscribeEvent(CEGUI::Window::EventMoved, [data]() {});
+        return data;
+    }();
+    BOOST_TEST(!alive.expired());
+
+    manager.destroyWindow(owner);
+    manager.cleanDeadPool();
+    BOOST_TEST(alive.expired());
+    BOOST_TEST(manager.isDeadPoolEmpty());
+    BOOST_TEST(!manager.isAlive(owned));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -28,6 +28,7 @@
 #include "CEGUI/EventArgs.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace CEGUI
 {
@@ -41,6 +42,9 @@ Event::Event(const String& name) :
 //----------------------------------------------------------------------------//
 Event::~Event()
 {
+    for (AliveSentinel* s = d_activeSentinel; s; s = s->prev)
+        s->destroyed = true;
+
     unsubscribeAll();
 }
 
@@ -63,28 +67,63 @@ void Event::unsubscribeAll()
 {
     for (auto& groupAndSlot : d_slots)
     {
+        if (!groupAndSlot.second)
+            continue;
+
         // Make all subscribed slots invalid because we can't control their lifetime
         groupAndSlot.second->d_event = nullptr;
-        groupAndSlot.second->d_subscriber->cleanup();
 
-        if (d_isBeingInvoked)
+        if (d_invocationDepth)
+        {
+            // One of the handlers is still running, so don't clean it up here
             groupAndSlot.second = nullptr;
+            d_hasDisconnectedSlots = true;
+        }
+        else
+            groupAndSlot.second->d_subscriber->cleanup();
     }
 
-    if (!d_isBeingInvoked)
+    if (!d_invocationDepth)
         d_slots.clear();
 }
 
 //----------------------------------------------------------------------------//
 void Event::operator()(EventArgs& args)
 {
-    const bool wasBeingInvoked = d_isBeingInvoked;
-    d_isBeingInvoked = true;
+    if (d_slots.empty())
+        return;
+
+    // Removes disconnected slots at the end of the call, even if a handler throws an exception.
+    // If a handler fires this event again, only the first call removes them, because it still uses the list.
+    struct InvocationGuard
+    {
+        Event& event;
+        AliveSentinel sentinel;
+
+        explicit InvocationGuard(Event& e) : event(e)
+        {
+            sentinel.prev = event.d_activeSentinel;
+            event.d_activeSentinel = &sentinel;
+            ++event.d_invocationDepth;
+        }
+
+        ~InvocationGuard()
+        {
+            if (sentinel.destroyed)
+                return;
+
+            event.d_activeSentinel = sentinel.prev;
+            if (--event.d_invocationDepth || !event.d_hasDisconnectedSlots)
+                return;
+
+            event.d_hasDisconnectedSlots = false;
+            for (auto it = event.d_slots.begin(); it != event.d_slots.end(); )
+                it = it->second ? std::next(it) : event.d_slots.erase(it);
+        }
+    } guard(*this);
 
     // Execute all subscribers, updating the 'handled' state as we go.
-    // Erase unsubscribed slots.
-    const auto itLast = d_slots.cend();
-    for (auto it = d_slots.begin(); it != itLast; )
+    for (auto it = d_slots.begin(); it != d_slots.end(); ++it)
     {
         // Hold a strong reference to prevent self-destruction
         Connection curr = it->second;
@@ -93,14 +132,9 @@ void Event::operator()(EventArgs& args)
         if (curr && (*curr->d_subscriber)(args))
             ++args.handled;
 
-        // Erase if unsubscribed
-        if (!it->second)
-            it = d_slots.erase(it);
-        else
-            ++it;
+        if (guard.sentinel.destroyed)
+            return;
     }
-
-    d_isBeingInvoked = wasBeingInvoked;
 }
 
 //----------------------------------------------------------------------------//
@@ -117,8 +151,11 @@ void Event::unsubscribe(const BoundSlot& slot)
     // Delay erasing if we are in the middle of the invocation loop.
     if (it != range.second)
     {
-        if (d_isBeingInvoked)
+        if (d_invocationDepth)
+        {
             it->second = nullptr;
+            d_hasDisconnectedSlots = true;
+        }
         else
         {
             // Remove the connection before destroying captures that may call back into the event.

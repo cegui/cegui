@@ -234,7 +234,7 @@ public:
     void operator()(EventArgs& args);
 
     //! \brief Returns the number of connections to this event
-    bool getConnectionCount() const { return d_slots.size(); }
+    size_t getConnectionCount() const { return d_slots.size(); }
 
 protected:
     friend void CEGUI::BoundSlot::disconnect();
@@ -256,7 +256,16 @@ protected:
 
     std::multimap<Group, Connection, std::less<Group>> d_slots;  //!< Collection holding ref-counted bound slots
     const String d_name;    //!< Name of this event
-    bool d_isBeingInvoked = false;
+    unsigned int d_invocationDepth = 0; //!< Above 1 if a handler fires this event again
+    bool d_hasDisconnectedSlots = false; //!< Slots were disconnected by a handler and are not erased yet
+
+    //! Tells a running operator() that a handler destroyed this event
+    struct AliveSentinel
+    {
+        bool destroyed = false;
+        AliveSentinel* prev = nullptr;
+    };
+    AliveSentinel* d_activeSentinel = nullptr; //!< Sentinel of the innermost operator() call, can be nullptr
 };
 
 } // End of  CEGUI namespace section

@@ -1368,6 +1368,9 @@ void Window::addChild_impl(Element* element)
 //----------------------------------------------------------------------------//
 void Window::removeChild_impl(Element* element)
 {
+    if (element->getParentElement() != this)
+        return;
+
     Window* wnd = static_cast<Window*>(element);
 
     // remove from draw list

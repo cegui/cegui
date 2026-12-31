@@ -31,6 +31,8 @@
 #include "CEGUI/Exceptions.h"
 
 #include <functional>
+#include <memory>
+#include <stdexcept>
 
 #include <boost/test/unit_test.hpp>
 
@@ -453,4 +455,101 @@ BOOST_AUTO_TEST_CASE(Subscribing)
     }
 #endif
 }
+struct EventHandlerFixture
+{
+    void fire() { d_set.fireEvent("Test", d_args); }
+    size_t getConnectionCount() { return d_set.getEventObject("Test", true)->getConnectionCount(); }
+
+    CEGUI::EventSet d_set;
+    CEGUI::EventArgs d_args;
+    CEGUI::Event::Connection d_first;
+    CEGUI::Event::Connection d_second;
+    int d_firstCalls = 0;
+    int d_secondCalls = 0;
+};
+
+BOOST_FIXTURE_TEST_SUITE(EventHandlers, EventHandlerFixture)
+
+BOOST_AUTO_TEST_CASE(DisconnectLaterHandler)
+{
+    d_first = d_set.subscribeEvent("Test", [this]() { ++d_firstCalls; d_second->disconnect(); });
+    d_second = d_set.subscribeEvent("Test", [this]() { ++d_secondCalls; });
+    fire();
+    fire();
+    BOOST_TEST(d_firstCalls == 2);
+    BOOST_TEST(d_secondCalls == 0);
+    BOOST_TEST(getConnectionCount() == 1u);
+}
+
+BOOST_AUTO_TEST_CASE(DisconnectInNestedCall)
+{
+    d_first = d_set.subscribeEvent("Test", [this]()
+    {
+        if (++d_firstCalls == 1)
+            fire();
+        else
+            d_first->disconnect();
+    });
+    d_second = d_set.subscribeEvent("Test", [this]() { ++d_secondCalls; });
+    fire();
+    BOOST_TEST(d_firstCalls == 2);
+    BOOST_TEST(d_secondCalls == 2);
+    BOOST_TEST(getConnectionCount() == 1u);
+}
+
+BOOST_AUTO_TEST_CASE(DisconnectAllAfterOne)
+{
+    d_first = d_set.subscribeEvent("Test", [this]()
+    {
+        ++d_firstCalls;
+        d_first->disconnect();
+        d_set.getEventObject("Test")->unsubscribeAll();
+    });
+    d_second = d_set.subscribeEvent("Test", [this]() { ++d_secondCalls; });
+    fire();
+    fire();
+    BOOST_TEST(d_firstCalls == 1);
+    BOOST_TEST(d_secondCalls == 0);
+    BOOST_TEST(getConnectionCount() == 0u);
+}
+
+BOOST_AUTO_TEST_CASE(RunningHandlerKeepsItsCaptures)
+{
+    const auto data = std::make_shared<int>(1);
+    d_set.subscribeEvent("Test", [this, data]()
+    {
+        d_set.getEventObject("Test")->unsubscribeAll();
+        d_firstCalls += *data;
+    });
+    fire();
+    BOOST_TEST(d_firstCalls == 1);
+    BOOST_TEST(data.use_count() == 1);
+}
+
+BOOST_AUTO_TEST_CASE(DestroyEvent)
+{
+    d_set.subscribeEvent("Test", [this]()
+    {
+        if (++d_firstCalls == 1)
+            fire();
+        else
+            d_set.removeEvent("Test");
+    });
+    d_set.subscribeEvent("Test", [this]() { ++d_secondCalls; });
+    fire();
+    BOOST_TEST(d_firstCalls == 2);
+    BOOST_TEST(d_secondCalls == 0);
+    BOOST_TEST(!d_set.isEventPresent("Test"));
+}
+
+BOOST_AUTO_TEST_CASE(DisconnectAfterException)
+{
+    d_first = d_set.subscribeEvent("Test", []() { throw std::runtime_error("test"); });
+    BOOST_CHECK_THROW(fire(), std::runtime_error);
+    d_first->disconnect();
+    BOOST_TEST(getConnectionCount() == 0u);
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 BOOST_AUTO_TEST_SUITE_END()

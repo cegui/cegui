@@ -316,20 +316,23 @@ bool WindowManager::isDeadPoolEmpty(void) const
 
 void WindowManager::cleanDeadPool(void)
 {
-    WindowVector::reverse_iterator curr = d_deathrow.rbegin();
-    for (; curr != d_deathrow.rend(); ++curr)
+    // Deleting a window can release data of the application that destroys further windows
+    while (!d_deathrow.empty())
     {
+        WindowVector windows;
+        windows.swap(d_deathrow);
+
+        for (auto curr = windows.rbegin(); curr != windows.rend(); ++curr)
+        {
 // in debug mode, log what gets cleaned from the dead pool (insane level)
 #if defined(DEBUG) || defined (_DEBUG)
-        CEGUI_LOGINSANE("Window '" + (*curr)->getName() + "' about to be finally destroyed from dead pool.");
+            CEGUI_LOGINSANE("Window '" + (*curr)->getName() + "' about to be finally destroyed from dead pool.");
 #endif
 
-        WindowFactory* factory = WindowFactoryManager::getSingleton().getFactory((*curr)->getType());
-        factory->destroyWindow(*curr);
+            WindowFactory* factory = WindowFactoryManager::getSingleton().getFactory((*curr)->getType());
+            factory->destroyWindow(*curr);
+        }
     }
-
-    // all done here, so clear all pointers from dead pool
-    d_deathrow.clear();
 }
 
 void WindowManager::writeLayoutToStream(const Window& window, OutStream& out_stream) const
