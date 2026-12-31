@@ -281,4 +281,21 @@ BOOST_AUTO_TEST_CASE(KeyboardSelectWordAndDelete)
     pressKey(d_guiContext, Key::Scan::DeleteKey);
     BOOST_REQUIRE_EQUAL(d_editbox->getText(), "rocks");
 }
+
+BOOST_AUTO_TEST_CASE(MouseButtonUpWithoutDownIsNoClick)
+{
+    int clickCount = 0;
+    Window* const label = d_window->createChild("TaharezLook/Label");
+    label->setArea(cegui_reldim(0.5f), cegui_reldim(0.5f), cegui_reldim(0.2f), cegui_reldim(0.2f));
+    label->subscribeEvent(Window::EventClick, [&clickCount] { ++clickCount; });
+    d_guiContext->injectMousePosition(60.0f, 60.0f);
+    d_guiContext->injectMouseButtonDown(MouseButton::Left);
+    d_guiContext->injectMouseButtonUp(MouseButton::Left);
+    BOOST_REQUIRE_EQUAL(clickCount, 1);
+
+    // The mouse button was pressed outside of the application
+    d_guiContext->injectMouseButtonUp(MouseButton::Left);
+    BOOST_REQUIRE_EQUAL(clickCount, 1);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

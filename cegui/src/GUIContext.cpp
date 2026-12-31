@@ -1229,6 +1229,7 @@ bool GUIContext::injectMouseButtonDown(MouseButton button)
 //----------------------------------------------------------------------------//
 bool GUIContext::injectMouseButtonUp(MouseButton button)
 {
+    const bool wasDown = d_mouseButtons.has(button);
     d_mouseButtons -= button;
 
     if (d_tooltipWindow)
@@ -1253,7 +1254,7 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
             // Check most of click generation conditions once
             if (!consumed)
             {
-                if (!d_clickLimit || d_clickTracker.button != button || !checkClickLocality())
+                if (!wasDown || !d_clickLimit || d_clickTracker.button != button || !checkClickLocality())
                 {
                     resetClickTracker();
                 }
