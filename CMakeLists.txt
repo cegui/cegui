@@ -238,6 +238,11 @@ cegui_dependent_option( CEGUI_BUILD_LUA_GENERATOR "Specifies whether to build th
 
 cegui_dependent_option( CEGUI_BUILD_PYTHON_MODULES "Specifies whether to build the Python extension module(s)" "PYTHONINTERP_FOUND;PYTHONLIBS_FOUND;Boost_PYTHON_FOUND" )
 
+# sanity check on the string class used by the Python bindings
+if (CEGUI_BUILD_PYTHON_MODULES AND NOT CEGUI_STRING_CLASS EQUAL 1)
+    message(SEND_ERROR "The Python extension modules (CEGUI_BUILD_PYTHON_MODULES) only support the default string class. Please set CEGUI_STRING_CLASS to 1 or disable CEGUI_BUILD_PYTHON_MODULES.")
+endif()
+
 option( CEGUI_OPTION_SAFE_LUA_MODULE "Specifies whether to enable extra validation in the Lua script module in non-debug builds" FALSE )
 
 cegui_dependent_option( CEGUI_USE_FRIBIDI "Specifies whether bi-directional text will be supported via the fribidi library." "FRIBIDI_FOUND" )
