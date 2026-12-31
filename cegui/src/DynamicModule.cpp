@@ -68,7 +68,8 @@ struct DynamicModule::Impl :
 
     ~Impl()
     {
-        CEGUI_UNUSED(DYNLIB_UNLOAD(d_handle));
+        if (d_handle)
+            CEGUI_UNUSED(DYNLIB_UNLOAD(d_handle));
     }
 
     //! Holds the name of the loaded module.
@@ -131,7 +132,8 @@ static String getFailureString()
 {
     String retMsg;
 #if defined(__linux__) || defined (__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__HAIKU__) || defined(__CYGWIN__)
-    retMsg = dlerror();
+    const char* const error = dlerror();
+    retMsg = error ? error : "Unknown Error";
 #elif defined(__WIN32__) || defined(_WIN32)
     LPVOID msgBuffer;
 
@@ -220,8 +222,12 @@ DynamicModule::DynamicModule(const String& name) :
 
     // check for library load failure
     if (!d_pimpl->d_handle)
-        CEGUI_THROW(GenericException("Failed to load module '" +
-            d_pimpl->d_moduleName + "': " + getFailureString()));
+    {
+        const String msg("Failed to load module '" +
+            d_pimpl->d_moduleName + "': " + getFailureString());
+        CEGUI_DELETE_AO d_pimpl;
+        CEGUI_THROW(GenericException(msg));
+    }
 }
 
 //----------------------------------------------------------------------------//
