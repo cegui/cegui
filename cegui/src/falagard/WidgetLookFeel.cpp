@@ -31,9 +31,18 @@
 #include "CEGUI/AnimationManager.h"
 #include "CEGUI/AnimationInstance.h"
 #include "CEGUI/Animation.h"
+#include <algorithm>
 
 namespace CEGUI
 {
+//---------------------------------------------------------------------------//
+template <typename T>
+static auto findWidgetComponent(T& components, const String& name)
+{
+    return std::find_if(components.begin(), components.end(),
+        [&name](const WidgetComponent& component) { return component.getWidgetName() == name; });
+}
+
 
 //---------------------------------------------------------------------------//
 WidgetLookFeel::WidgetLookFeel(const String& name, const String& inheritedLookName)
@@ -136,10 +145,10 @@ const PropertyDefinitionBase& WidgetLookFeel::getPropertyLinkDefinition(const St
 //---------------------------------------------------------------------------//
 const WidgetComponent& WidgetLookFeel::getWidgetComponent(const String& name, bool includeInheritedLook) const
 {
-    auto widgetComponentIter = d_widgetComponentMap.find(name);
+    auto widgetComponentIter = findWidgetComponent(d_widgetComponents, name);
 
-    if (widgetComponentIter != d_widgetComponentMap.end())
-        return widgetComponentIter->second;
+    if (widgetComponentIter != d_widgetComponents.end())
+        return *widgetComponentIter;
 
     if (!includeInheritedLook || d_inheritedLookName.empty())
         throw UnknownObjectException("WidgetComponent with name '" + name + "' was not found in WidgetLookFeel '" + d_lookName + "'.");
@@ -202,16 +211,17 @@ void WidgetLookFeel::renameImagerySection(const String& oldName, const String& n
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::addWidgetComponent(const WidgetComponent& widget)
 {
-    auto foundIter = d_widgetComponentMap.find(widget.getWidgetName());
+    // Add first and erase the old one later, because the widget can be from this list
+    d_widgetComponents.push_back(widget);
 
-    if (foundIter != d_widgetComponentMap.end())
+    const auto last = std::prev(d_widgetComponents.end());
+    const auto old = findWidgetComponent(d_widgetComponents, last->getWidgetName());
+    if (old != last)
     {
         Logger::getSingleton().logEvent("WidgetLookFeel::addWidgetComponent - Entry for WidgetComponent '" +
-            widget.getWidgetName() + "' already exists. Replacing previous definition.");
-        d_widgetComponentMap.erase(foundIter);
+            old->getWidgetName() + "' already exists. Replacing previous definition.");
+        d_widgetComponents.erase(old);
     }
-
-    d_widgetComponentMap.emplace(widget.getWidgetName(), widget);
 }
 
 //---------------------------------------------------------------------------//
@@ -253,7 +263,7 @@ void WidgetLookFeel::clearImagerySections()
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::clearWidgetComponents()
 {
-    d_widgetComponentMap.clear();
+    d_widgetComponents.clear();
 }
 
 //---------------------------------------------------------------------------//
@@ -441,9 +451,9 @@ bool WidgetLookFeel::isNamedAreaPresent(const String& name, bool includeInherite
 //---------------------------------------------------------------------------//
 bool WidgetLookFeel::isWidgetComponentPresent(const String& name, bool includeInheritedLook) const
 {
-    auto widgetComponentIter = d_widgetComponentMap.find(name);
+    auto widgetComponentIter = findWidgetComponent(d_widgetComponents, name);
 
-    if (widgetComponentIter != d_widgetComponentMap.end())
+    if (widgetComponentIter != d_widgetComponents.end())
         return true;
 
     if (d_inheritedLookName.empty() || !includeInheritedLook)
@@ -679,8 +689,8 @@ WidgetLookFeel::StringSet WidgetLookFeel::getNamedAreaNames(bool includeInherite
 WidgetLookFeel::StringSet WidgetLookFeel::getWidgetComponentNames(bool includeInheritedLook) const
 {
     StringSet result;
-    for (const auto& pair : d_widgetComponentMap)
-        result.insert(pair.first);
+    for (const WidgetComponent& child : d_widgetComponents)
+        result.insert(child.getWidgetName());
 
     if (!d_inheritedLookName.empty() && includeInheritedLook)
     {
@@ -792,8 +802,8 @@ void WidgetLookFeel::writeXMLToStream(XMLSerializer& xml_stream) const
         pair.second.writeXMLToStream(xml_stream);
 
     // output child widgets
-    for (const auto& pair : d_widgetComponentMap)
-        pair.second.writeXMLToStream(xml_stream);
+    for (const WidgetComponent& child : d_widgetComponents)
+        child.writeXMLToStream(xml_stream);
 
     // output imagery sections
     for (const auto& pair : d_imagerySectionMap)
@@ -857,8 +867,9 @@ void WidgetLookFeel::appendChildWidgetComponents(WidgetComponentCollator& col,
         WidgetLookManager::getSingleton().
             getWidgetLook(d_inheritedLookName).appendChildWidgetComponents(col);
 
-    for (const auto& pair : d_widgetComponentMap)
-        col.set(pair.first, &pair.second);
+    // Add the children in the order of their definition, so later ones are drawn on top
+    for (const WidgetComponent& child : d_widgetComponents)
+        col.set(child.getWidgetName(), &child);
 }
 
 //---------------------------------------------------------------------------//
@@ -927,8 +938,8 @@ bool WidgetLookFeel::handleFontRenderSizeChange(Window& window, const Font* font
     for (const auto& pair : d_imagerySectionMap)
         result |= pair.second.handleFontRenderSizeChange(window, font);
 
-    for (const auto& pair : d_widgetComponentMap)
-        result |= pair.second.handleFontRenderSizeChange(window, font);
+    for (const WidgetComponent& child : d_widgetComponents)
+        result |= child.handleFontRenderSizeChange(window, font);
 
     if (!d_inheritedLookName.empty())
         result |= WidgetLookManager::getSingleton().
@@ -1020,8 +1031,8 @@ WidgetLookFeel::WidgetComponentPointerMap WidgetLookFeel::getWidgetComponentMap(
 
     for (const String& currentElementName : nameSet)
     {
-        auto widgetComponentIter = d_widgetComponentMap.find(currentElementName);
-        if (widgetComponentIter == d_widgetComponentMap.end())
+        auto widgetComponentIter = findWidgetComponent(d_widgetComponents, currentElementName);
+        if (widgetComponentIter == d_widgetComponents.end())
         {
             throw UnknownObjectException("Error: WidgetComponent with name: \"" + currentElementName
                 + "\" exists in the list of names but a WidgetComponent with this name"
@@ -1029,7 +1040,7 @@ WidgetLookFeel::WidgetComponentPointerMap WidgetLookFeel::getWidgetComponentMap(
         }
         else
         {
-            WidgetComponent* widgetComponent = &widgetComponentIter->second;
+            WidgetComponent* widgetComponent = &*widgetComponentIter;
             pointerMap.insert(WidgetComponentPointerMap::value_type(currentElementName, widgetComponent));
         }
     }

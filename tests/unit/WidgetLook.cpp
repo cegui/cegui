@@ -1,0 +1,145 @@
+/***************************************************************************
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+#include "TestContext.h"
+#include "CEGUI/WindowFactoryManager.h"
+#include "CEGUI/falagard/WidgetLookManager.h"
+
+#include <boost/test/unit_test.hpp>
+
+#include <vector>
+
+using namespace CEGUI;
+
+static String createLook(const String& attributes, const std::vector<String>& childNames)
+{
+    String xml = "<Falagard version=\"7\"><WidgetLook " + attributes + ">";
+    for (const String& name : childNames)
+        xml += "<Child type=\"DefaultWindow\" nameSuffix=\"" + name + "\"><Area>"
+            "<Dim type=\"LeftEdge\"><AbsoluteDim value=\"0\" /></Dim>"
+            "<Dim type=\"TopEdge\"><AbsoluteDim value=\"0\" /></Dim>"
+            "<Dim type=\"Width\"><AbsoluteDim value=\"9\" /></Dim>"
+            "<Dim type=\"Height\"><AbsoluteDim value=\"9\" /></Dim>"
+            "</Area></Child>";
+    return xml + "</WidgetLook></Falagard>";
+}
+
+struct LookChildOrderFixture
+{
+    LookChildOrderFixture()
+    {
+        WidgetLookManager& looks = WidgetLookManager::getSingleton();
+        looks.parseLookNFeelSpecificationFromString(createLook("name=\"OrderTest/Base\"", d_baseNames));
+        looks.parseLookNFeelSpecificationFromString(createLook("name=\"OrderTest/Derived\" inherits=\"OrderTest/Base\"", { "seven", "two", "six" }));
+    }
+
+    ~LookChildOrderFixture()
+    {
+        WindowFactoryManager::getSingleton().removeFalagardWindowMapping("OrderTest/Window");
+        WidgetLookManager::getSingleton().eraseWidgetLook("OrderTest/Derived");
+        WidgetLookManager::getSingleton().eraseWidgetLook("OrderTest/Base");
+    }
+
+    static void checkChildren(const String& look, const std::vector<String>& expectedNames)
+    {
+        WindowFactoryManager::getSingleton().addFalagardWindowMapping("OrderTest/Window", "DefaultWindow", look, "Core/Default");
+        Window* const window = WindowManager::getSingleton().createWindow("OrderTest/Window");
+        BOOST_REQUIRE_EQUAL(window->getChildCount(), expectedNames.size());
+        for (size_t i = 0; i < expectedNames.size(); ++i)
+            BOOST_TEST(window->getChildAtIndex(i)->getName() == expectedNames[i]);
+        WindowManager::getSingleton().destroyWindow(window);
+    }
+
+    const std::vector<String> d_baseNames = { "one", "two", "three", "four", "five" };
+};
+
+BOOST_FIXTURE_TEST_SUITE(LookChildOrder, LookChildOrderFixture)
+
+BOOST_AUTO_TEST_CASE(ChildrenHaveDefinitionOrder)
+{
+    checkChildren("OrderTest/Base", d_baseNames);
+}
+
+BOOST_AUTO_TEST_CASE(InheritedChildrenComeFirst)
+{
+    // OrderTest/Derived has its own "two"
+    checkChildren("OrderTest/Derived", { "one", "three", "four", "five", "seven", "two", "six" });
+}
+
+BOOST_AUTO_TEST_CASE(ReplacedChildMovesToEnd)
+{
+    WidgetLookFeel& look = *WidgetLookManager::getSingleton().getWidgetLookPointerMap().at("OrderTest/Base");
+    look.addWidgetComponent(WidgetComponent("DefaultWindow", "two", "", true));
+    checkChildren("OrderTest/Base", { "one", "three", "four", "five", "two" });
+}
+
+BOOST_AUTO_TEST_CASE(OwnChildCanBeAddedAgain)
+{
+    WidgetLookFeel& look = *WidgetLookManager::getSingleton().getWidgetLookPointerMap().at("OrderTest/Base");
+    look.addWidgetComponent(look.getWidgetComponent("two"));
+    checkChildren("OrderTest/Base", { "one", "three", "four", "five", "two" });
+}
+
+BOOST_AUTO_TEST_CASE(ReferencesToChildrenStayValid)
+{
+    WidgetLookFeel& look = *WidgetLookManager::getSingleton().getWidgetLookPointerMap().at("OrderTest/Base");
+    const WidgetComponent& three = look.getWidgetComponent("three");
+    look.addWidgetComponent(WidgetComponent("DefaultWindow", "two", "", true));
+    look.addWidgetComponent(WidgetComponent("DefaultWindow", "new", "", true));
+    BOOST_TEST(&look.getWidgetComponent("three") == &three);
+    BOOST_TEST(three.getWidgetName() == "three");
+}
+
+BOOST_AUTO_TEST_CASE(RenamedChildIsFound)
+{
+    WidgetLookFeel& look = *WidgetLookManager::getSingleton().getWidgetLookPointerMap().at("OrderTest/Base");
+    look.getWidgetComponentMap().at("two")->setWidgetName("new");
+    BOOST_TEST(look.isWidgetComponentPresent("new"));
+    BOOST_TEST(!look.isWidgetComponentPresent("two"));
+    checkChildren("OrderTest/Base", { "one", "new", "three", "four", "five" });
+}
+
+BOOST_AUTO_TEST_CASE(LastChildIsOnTop)
+{
+    TestContext context(Sizef(100.f, 100.f));
+    WindowFactoryManager::getSingleton().addFalagardWindowMapping("OrderTest/Window", "DefaultWindow", "OrderTest/Base", "Core/Default");
+    Window* const window = WindowManager::getSingleton().createWindow("OrderTest/Window");
+    context.d_context.setRootWindow(window);
+
+    // All children have the same area
+    const Window* const topChild = window->getChildAtPosition(glm::vec2(5.f, 5.f));
+    BOOST_REQUIRE(topChild);
+    BOOST_TEST(topChild->getName() == "five");
+}
+
+BOOST_AUTO_TEST_CASE(SavedLookKeepsOrder)
+{
+    const String xml = WidgetLookManager::getSingleton().getWidgetLookAsString("OrderTest/Base");
+    size_t pos = 0;
+    for (const String& name : d_baseNames)
+    {
+        pos = xml.find("\"" + name + "\"", pos);
+        BOOST_REQUIRE(pos != String::npos);
+    }
+}
+
+BOOST_AUTO_TEST_SUITE_END()

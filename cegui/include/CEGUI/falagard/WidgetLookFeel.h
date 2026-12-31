@@ -36,6 +36,7 @@
 #include "./NamedArea.h"
 #include "./NamedDefinitionCollator.h"
 #include "../String.h"
+#include <list>
 #include <unordered_map>
 #include <unordered_set>
 #include <map>
@@ -807,8 +808,8 @@ private:
     CEGUI::String d_inheritedLookName;
     //! Map of ImagerySection objects.
     std::unordered_map<String, ImagerySection> d_imagerySectionMap;
-    //! Map of WidgetComponent objects.
-    std::unordered_map<String, WidgetComponent> d_widgetComponentMap;
+    //! Child widgets in the order of their definition, a list keeps pointers to them valid
+    std::list<WidgetComponent> d_widgetComponents;
     //! Map of StateImagery objects.
     std::unordered_map<String, StateImagery> d_stateImageryMap;
     //! Map of PropertyInitialser objects.
