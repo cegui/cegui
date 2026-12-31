@@ -175,7 +175,11 @@ System::System(Renderer& renderer,
         {
             // cleanup XML stuff
             d_xmlParser->cleanup();
-            CEGUI_DELETE_AO d_xmlParser;
+
+            // Keep the parser module loaded because its code may have thrown the exception
+            if (d_ourXmlParser)
+                CEGUI_DELETE_AO d_xmlParser;
+
             CEGUI_RETHROW;
         }
     }
