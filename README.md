@@ -32,7 +32,7 @@ If in doubt which branch to target, please contact us!
 
 ## Building CEGUI
 
-The master branch requires CMake 3.8 or newer and a C++17 toolchain, such as Visual Studio 2017 version 15.7 or newer. The legacy scripts in `android/` target NDK r10e. Building master for Android requires a C++17-capable NDK and its CMake toolchain.
+The master branch requires CMake 3.10 or newer and a C++17 toolchain, such as Visual Studio 2017 version 15.7 or newer. The legacy scripts in `android/` target NDK r10e. Building master for Android requires a C++17-capable NDK and its CMake toolchain.
 The following script is more or less universal for *NIX systems and Windows. Minor changes may be required.
 
 ```bash

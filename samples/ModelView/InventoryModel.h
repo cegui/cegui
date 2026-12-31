@@ -54,7 +54,7 @@ public:
     InventoryItem(CEGUI::String name);
     float d_weight;
 
-    bool operator==(const InventoryItem& other);
+    bool operator==(const InventoryItem& other) const;
 
     static InventoryItem* make(const CEGUI::String& name, float weight,
         GenericItem* parent = nullptr);

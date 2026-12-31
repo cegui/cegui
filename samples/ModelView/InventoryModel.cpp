@@ -48,7 +48,7 @@ InventoryItem* InventoryItem::make(const String& name, float weight, GenericItem
 }
 
 //----------------------------------------------------------------------------//
-bool InventoryItem::operator==(const InventoryItem& other)
+bool InventoryItem::operator==(const InventoryItem& other) const
 {
     if (!GenericItem::operator==(other))
         return false;
