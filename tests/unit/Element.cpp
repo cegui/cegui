@@ -281,6 +281,27 @@ BOOST_AUTO_TEST_CASE(AspectLocking)
     delete root;
 }
 
+BOOST_AUTO_TEST_CASE(CyclicHierarchy)
+{
+    CEGUI::Element* root = new CEGUI::Element();
+    CEGUI::Element* child = new CEGUI::Element();
+    CEGUI::Element* grandchild = new CEGUI::Element();
+    root->addChild(child);
+    child->addChild(grandchild);
+
+    BOOST_CHECK_THROW(root->addChild(root), CEGUI::InvalidRequestException);
+    BOOST_CHECK_THROW(child->addChild(root), CEGUI::InvalidRequestException);
+    BOOST_CHECK_THROW(grandchild->addChild(root), CEGUI::InvalidRequestException);
+
+    // Moving an element up in its own hierarchy is still allowed
+    root->addChild(grandchild);
+    BOOST_CHECK(grandchild->getParentElement() == root);
+
+    delete grandchild;
+    delete child;
+    delete root;
+}
+
 BOOST_AUTO_TEST_CASE(PixelAlignment)
 {
     CEGUI::Element* root = new CEGUI::Element();

@@ -352,10 +352,10 @@ void Element::addChild(Element* element)
         CEGUI_THROW(
                 InvalidRequestException("Can't add NULL to Element as a child!"));
 
-    if (element == this)
+    if (element == this || isAncestor(element))
         CEGUI_THROW(
-                InvalidRequestException("Can't make element its own child - "
-                                        "this->addChild(this); is forbidden."));
+                InvalidRequestException("Can't make element its own child or "
+                                        "descendant."));
 
     addChild_impl(element);
     ElementEventArgs args(element);
