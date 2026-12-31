@@ -123,4 +123,52 @@ BOOST_AUTO_TEST_CASE(DestroyedWithOpenList)
     BOOST_TEST(!isAlive());
 }
 
+BOOST_AUTO_TEST_CASE(ClosingWithoutAChoiceKeepsTheSelection)
+{
+    const auto openAndLeave = [this](bool clickOutside)
+    {
+        d_combobox->showDropList();
+        d_combobox->getDropList()->setArmed(true);
+        const glm::vec2 pos = d_combobox->getDropList()->getUnclippedInnerRect().get().d_min + glm::vec2(12.f, 14.f);
+        d_context.injectMousePosition(pos.x - 1.f, pos.y);
+        d_context.injectMousePosition(pos.x, pos.y);
+        BOOST_REQUIRE(d_combobox->getSelectedItem());
+        BOOST_TEST(d_combobox->getSelectedItem()->getText() == "First"); // follows the cursor
+        if (clickOutside)
+        {
+            d_context.injectMousePosition(390.f, 390.f);
+            d_context.injectMouseButtonDown(MouseButton::Left);
+            d_context.injectMouseButtonUp(MouseButton::Left);
+        }
+        else
+        {
+            d_combobox->hideDropList();
+        }
+        BOOST_TEST(!d_combobox->isDropDownListVisible());
+    };
+
+    for (const bool clickOutside : {false, true})
+    {
+        BOOST_TEST_CONTEXT(clickOutside)
+        {
+            d_combobox->setText("Second");
+            openAndLeave(clickOutside);
+            BOOST_TEST(d_combobox->getText() == "Second");
+            BOOST_REQUIRE(d_combobox->getSelectedItem());
+            BOOST_TEST(d_combobox->getSelectedItem()->getText() == "Second");
+
+            // The text is not in the list
+            d_combobox->setText("Other");
+            openAndLeave(clickOutside);
+            BOOST_TEST(d_combobox->getText() == "Other");
+            BOOST_TEST(!d_combobox->getSelectedItem());
+        }
+    }
+
+    selectFirstItem();
+    BOOST_TEST(d_combobox->getText() == "First");
+    BOOST_REQUIRE(d_combobox->getSelectedItem());
+    BOOST_TEST(d_combobox->getSelectedItem()->getText() == "First");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

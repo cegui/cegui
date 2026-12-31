@@ -186,17 +186,19 @@ void ComboDropList::onCaptureLost(WindowEventArgs& e)
     ListWidget::onCaptureLost(e);
 
 	d_armed = false;
-	hide();
-	++e.handled;
 
-    // ensure 'sticky' selection remains.
-    if (d_lastItemSelected && isItemSelected(d_lastItemSelected))
+    // The selection follows the cursor, so restore the last chosen item if the list closes without a choice
+    if (getFirstSelectedItem() != d_lastItemSelected)
     {
         // clearSelections() triggers onSelectionChanged() which resets d_lastItemSelected while inactive
         StandardItem* const item = d_lastItemSelected;
         clearSelections();
-        setIndexSelectionState(item, true);
+        if (item)
+            setIndexSelectionState(item, true);
     }
+
+	hide();
+	++e.handled;
 }
 
 }
