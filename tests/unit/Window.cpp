@@ -244,4 +244,25 @@ BOOST_AUTO_TEST_CASE(BisectionEndsForNegativeValues)
     BOOST_TEST(d_insideRoot->getSizeAdjustedToContent_bisection(size, -2.f, 0.f).d_width == 0.f);
 }
 
+BOOST_AUTO_TEST_CASE(ChildOfDisabledParentHasNoFocus)
+{
+    CEGUI::Window* const parent = d_root->createChild("TaharezLook/Label");
+    CEGUI::Window* const child = parent->createChild("TaharezLook/Editbox");
+    child->activate();
+    BOOST_REQUIRE(child->isFocused());
+
+    parent->disable();
+    BOOST_CHECK(!child->isFocused());
+    child->activate();
+    BOOST_CHECK(!child->isFocused());
+    d_context.injectChar('a');
+    BOOST_CHECK(child->getText().empty());
+
+    // The focus does not return on its own
+    parent->enable();
+    BOOST_CHECK(!child->isFocused());
+    child->activate();
+    BOOST_CHECK(child->isFocused());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -839,8 +839,8 @@ bool Window::isActive() const
 //----------------------------------------------------------------------------//
 bool Window::canFocus() const
 {
-    // by default all widgets can be focused if they are not disabled
-    return !isDisabled();
+    // by default all widgets can be focused if they and their parents are not disabled
+    return !isEffectiveDisabled();
 }
 
 //----------------------------------------------------------------------------//
