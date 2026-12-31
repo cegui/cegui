@@ -117,7 +117,9 @@ void FalagardEditbox::createRenderGeometry()
 {
     // NB: this may affect the text area and therefore is done first
     auto w = static_cast<EditboxBase*>(d_window);
-    const auto& renderedText = w->getRenderedText();
+    w->getRenderedText();
+    if (w->isDestructionStarted()) // by an event handler
+        return;
 
     // Create the render geometry for the general frame and stuff before we handle the text itself
     renderBaseImagery();

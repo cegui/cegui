@@ -84,6 +84,8 @@ void MultiLineEditbox::updateFormatting()
     {
         vertScrollbar->hide();
         horzScrollbar->hide();
+        if (isDestructionStarted()) // by an event handler
+            return;
         textArea = wr->getTextRenderArea();
         d_renderedText.updateFormatting(textArea.getWidth() - caretWidth);
     }
@@ -94,6 +96,8 @@ void MultiLineEditbox::updateFormatting()
         if (vertScrollbar->isVisible() != show)
         {
             vertScrollbar->setVisible(show);
+            if (isDestructionStarted()) // by an event handler
+                return;
             textArea = wr->getTextRenderArea();
             d_renderedText.updateFormatting(textArea.getWidth() - caretWidth);
         }
@@ -106,6 +110,8 @@ void MultiLineEditbox::updateFormatting()
         if (wasVisibleHorz != show)
         {
             horzScrollbar->setVisible(show);
+            if (isDestructionStarted()) // by an event handler
+                return;
             textArea = wr->getTextRenderArea();
             d_renderedText.updateFormatting(textArea.getWidth() - caretWidth);
         }
@@ -119,6 +125,8 @@ void MultiLineEditbox::updateFormatting()
         if (vertScrollbar->isVisible() != show)
         {
             vertScrollbar->setVisible(show);
+            if (isDestructionStarted()) // by an event handler
+                return;
             textArea = wr->getTextRenderArea();
             d_renderedText.updateFormatting(textArea.getWidth() - caretWidth);
         }
@@ -132,6 +140,8 @@ void MultiLineEditbox::updateFormatting()
     vertScrollbar->setPageSize(textArea.getHeight());
     vertScrollbar->setStepSize(std::max(1.0f, textArea.getHeight() / 10.0f));
     vertScrollbar->setScrollPosition(vertScrollbar->getScrollPosition());
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     horzScrollbar->setDocumentSize(d_renderedText.getExtents().d_width);
     horzScrollbar->setPageSize(textArea.getWidth());
@@ -171,6 +181,8 @@ void MultiLineEditbox::ensureCaretIsVisible()
         return;
 
     updateRenderedText();
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     const Rectf caretRect = wr->getCaretRect();
 
@@ -359,6 +371,8 @@ void MultiLineEditbox::processKeyDownEvent(KeyEventArgs& e)
 void MultiLineEditbox::onScroll(ScrollEventArgs& e)
 {
     Window::onScroll(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
 
     if (Scrollbar::standardProcessing(getVertScrollbar(), getHorzScrollbar(), -e.d_delta, e.d_modifiers.hasAlt()))
         ++e.handled;

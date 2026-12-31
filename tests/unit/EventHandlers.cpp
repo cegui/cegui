@@ -32,6 +32,7 @@
 #include "CEGUI/widgets/Menubar.h"
 #include "CEGUI/widgets/MenuItem.h"
 #include "CEGUI/widgets/MultiColumnList.h"
+#include "CEGUI/widgets/MultiLineEditbox.h"
 #include "CEGUI/widgets/PopupMenu.h"
 #include "CEGUI/widgets/ScrollablePane.h"
 #include "CEGUI/widgets/Scrollbar.h"
@@ -372,6 +373,42 @@ BOOST_FIXTURE_TEST_CASE(ItemViewDestroyedByScrollbar, ItemViewHandlersFixture)
         destroyOn(*view.getVertScrollbar(), Window::EventShown);
         view.setVertScrollbarDisplayMode(ScrollbarDisplayMode::Shown);
     });
+}
+
+BOOST_AUTO_TEST_CASE(MultiLineEditboxDestroyedByInput)
+{
+    moveCursorOverWindow();
+    create("TaharezLook/MultiLineEditbox")->activate();
+    destroyOn(*d_window, Window::EventScroll);
+    d_context.injectMouseWheelChange(1.f);
+    BOOST_TEST(!d_window);
+}
+
+BOOST_AUTO_TEST_CASE(MultiLineEditboxDestroyedByScrollbar)
+{
+    const String text("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15");
+    for (const bool isDrawn : {true, false})
+    {
+        auto editbox = static_cast<MultiLineEditbox*>(create("TaharezLook/MultiLineEditbox"));
+        d_context.draw(); // hides the scrollbar
+        destroyOn(*editbox->getVertScrollbar(), Window::EventShown);
+        editbox->setText(text);
+        if (isDrawn)
+            d_context.draw();
+        else
+            editbox->ensureCaretIsVisible();
+        BOOST_TEST(!d_window);
+    }
+
+    // The scrollbar is hidden again
+    auto editbox = static_cast<MultiLineEditbox*>(create("TaharezLook/MultiLineEditbox"));
+    editbox->setText(text);
+    d_context.draw();
+    BOOST_REQUIRE(editbox->getVertScrollbar()->isVisible());
+    destroyOn(*editbox->getVertScrollbar(), Window::EventHidden);
+    editbox->setText("");
+    d_context.draw();
+    BOOST_TEST(!d_window);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
