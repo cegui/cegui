@@ -20,6 +20,7 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/GeometryBuffer.h"
 #include "TestContext.h"
 
 #include <boost/test/unit_test.hpp>
@@ -74,6 +75,25 @@ BOOST_AUTO_TEST_CASE(WrappedTextAdjustsTheWidth)
     d_window->setText(d_longText);
     BOOST_TEST(getWidth() == width);
     checkFits();
+}
+
+BOOST_AUTO_TEST_CASE(AlignmentAfterTheSizeWasAdjusted)
+{
+    d_window->setProperty("WordWrap", "false");
+    d_window->setText("Short");
+    const auto getTextLeft = [this]()
+    {
+        d_window->draw();
+        return d_window->getGeometryBuffers().back()->getVertexData().front();
+    };
+    const float left = getTextLeft();
+
+    // A single line is centred while the width is adjusted
+    d_window->setAdjustWidthToContent(true);
+    getTextLeft();
+    d_window->setAdjustWidthToContent(false);
+    d_window->setWidth(cegui_absdim(100.f));
+    BOOST_TEST(getTextLeft() == left);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -631,6 +631,7 @@ void FalagardStaticText::updateFormatting() const
 
     d_actualHorzFormatting = d_horzFormatting;
     d_actualVertFormatting = d_vertFormatting;
+    d_renderedText.setHorizontalFormatting(d_horzFormatting);
 
     TextParser* parser = nullptr;
     if (isTextParsingEnabled())
