@@ -299,4 +299,14 @@ BOOST_AUTO_TEST_CASE(ChildIsClippedToTheResizedParent)
     BOOST_CHECK_EQUAL(child->getGeometryBuffers().front()->getClippingRegion().right(), 150.f);
 }
 
+BOOST_AUTO_TEST_CASE(NameWithLineBreakIsSaved)
+{
+    CEGUI::WindowManager& windows = CEGUI::WindowManager::getSingleton();
+    CEGUI::Window* const window = windows.createWindow("DefaultWindow", "two\nlines");
+    CEGUI::Window* const loaded = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
+    BOOST_TEST(loaded->getName() == window->getName());
+    windows.destroyWindow(loaded);
+    windows.destroyWindow(window);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

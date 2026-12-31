@@ -216,7 +216,7 @@ String XMLSerializer::convertEntityInAttribute(const String& attributeValue)
                 break;
       
             case '\n':
-                res += "\\n";
+                res += "&#10;";
                 break;
 
             default:
