@@ -351,4 +351,26 @@ BOOST_AUTO_TEST_CASE(DestroyedWindowsReceiveNoEvents)
     windows.destroyWindow(target);
 }
 
+BOOST_AUTO_TEST_CASE(RestartedBounceRunsForwards)
+{
+    auto& manager = CEGUI::AnimationManager::getSingleton();
+    d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::Bounce);
+    CEGUI::AnimationInstance* const instance = manager.instantiateAnimation(d_zeroToOne);
+    int loopCount = 0;
+    CEGUI::EventSet receiver;
+    receiver.subscribeEvent(CEGUI::AnimationInstance::EventAnimationLooped, [&loopCount]() { ++loopCount; });
+    instance->setEventReceiver(&receiver);
+
+    instance->start(false);
+    instance->step(1.2f); // on the way back
+    BOOST_TEST(loopCount == 1);
+
+    instance->start(false);
+    instance->step(0.2f);
+    BOOST_TEST(loopCount == 1);
+    BOOST_CHECK_CLOSE(instance->getPosition(), 0.2f, 0.001f);
+
+    manager.destroyAnimationInstance(instance);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

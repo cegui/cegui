@@ -132,6 +132,7 @@ void AnimationInstance::setSpeed(float speed)
 void AnimationInstance::start(bool skipNextStep)
 {
     setPosition(0.0);
+    d_bounceBackwards = false;
     d_skipNextStep = skipNextStep;
 
     if (d_definition && d_definition->getDuration() > 0)
