@@ -27,6 +27,7 @@
 #include "CEGUI/DefaultResourceProvider.h"
 #include "CEGUI/DataContainer.h"
 #include "CEGUI/Exceptions.h"
+#include <climits>
 
 #if defined(__WIN32__) || defined(_WIN32)
 #   include "CEGUI/System.h"
@@ -91,9 +92,14 @@ void DefaultResourceProvider::loadRawDataContainer(const String& filename,
     if (file == nullptr)
         throw FileIOException(final_filename + " does not exist");
     
-    fseek(file, 0, SEEK_END);
-    const size_t size = ftell(file);
-    fseek(file, 0, SEEK_SET);
+    // Some Linux file systems report LONG_MAX as the size of a directory
+    const long fileSize = (fseek(file, 0, SEEK_END) == 0) ? ftell(file) : -1;
+    if (fileSize < 0 || fileSize == LONG_MAX || fseek(file, 0, SEEK_SET) != 0)
+    {
+        fclose(file);
+        throw FileIOException("The size of the file cannot be determined: " + final_filename);
+    }
+    const size_t size = static_cast<size_t>(fileSize);
 
     unsigned char* const buffer = new unsigned char[size];
 
