@@ -27,9 +27,11 @@
 #include <boost/test/unit_test.hpp>
 
 #include "CEGUI/views/ListView.h"
+#include "CEGUI/views/StandardItemModel.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/widgets/Scrollbar.h"
 #include "ItemModelStub.h"
+#include "TestContext.h"
 
 using namespace CEGUI;
 
@@ -239,6 +241,22 @@ BOOST_AUTO_TEST_CASE(ModelChangedAfterViewIsDestroyed)
     model.notifyChildrenAdded(model.getRootIndex(), 0, 1);
     BOOST_REQUIRE(!WindowManager::getSingleton().isDeadPoolEmpty());
     WindowManager::getSingleton().cleanDeadPool();
+}
+
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(UnknownIconsAreNotDrawn)
+{
+    StandardItemModel iconModel;
+    iconModel.addItem(new StandardItem("Item", "Unknown/Icon"));
+
+    for (const char* type : {"TaharezLook/ListView", "TaharezLook/TreeView"})
+    {
+        TestContext context(Sizef(200.f, 200.f));
+        auto iconView = static_cast<ItemView*>(WindowManager::getSingleton().createWindow(type));
+        iconView->setModel(&iconModel);
+        context.d_context.setRootWindow(iconView);
+        BOOST_CHECK_NO_THROW(context.d_context.draw());
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

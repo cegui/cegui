@@ -104,7 +104,7 @@ void FalagardTreeView::renderTreeItem(TreeView* tree_view, const Rectf& items_ar
         item_rect.top(item_pos.y + (half_diff < 0 ? -half_diff : 0));
         item_rect.setSize(size);
 
-        if (!item->d_icon.empty())
+        if (ImageManager::getSingleton().isDefined(item->d_icon))
         {
             Image& img = ImageManager::getSingleton().get(item->d_icon);
 
