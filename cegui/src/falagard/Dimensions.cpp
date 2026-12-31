@@ -1380,8 +1380,8 @@ UDim ComponentArea::getWidthLowerBoundAsFuncOfWindowWidth(const Window& wnd) con
     switch (d_right_or_width.getDimensionType())
     {
     case DimensionType::RightEdge:
-        return d_right_or_width.getBaseDimension() .getLowerBoundAsUDim(wnd, DimensionType::Width) -
-               d_top.getBaseDimension().getUpperBoundAsUDim(wnd, DimensionType::Width);
+        return d_right_or_width.getBaseDimension().getLowerBoundAsUDim(wnd, DimensionType::Width) -
+               d_left.getBaseDimension().getUpperBoundAsUDim(wnd, DimensionType::Width);
     case DimensionType::Width:
         return d_right_or_width.getBaseDimension().getLowerBoundAsUDim(wnd, DimensionType::Width);
     default:
