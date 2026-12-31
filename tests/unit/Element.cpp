@@ -319,4 +319,24 @@ BOOST_AUTO_TEST_CASE(PixelAlignment)
     delete root;
 }
 
+BOOST_AUTO_TEST_CASE(MoveChildByDelta)
+{
+    CEGUI::Element root;
+    CEGUI::Element children[3];
+    for (CEGUI::Element& child : children)
+        root.addChild(&child);
+
+    root.moveChildByDelta(&children[0], 1);
+    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 1);
+    root.moveChildByDelta(&children[0], 5);
+    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 2);
+    root.moveChildByDelta(&children[0], -1);
+    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 1);
+    root.moveChildByDelta(&children[0], -5);
+    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 0);
+
+    for (CEGUI::Element& child : children)
+        root.removeChild(&child);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

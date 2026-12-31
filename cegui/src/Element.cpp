@@ -828,9 +828,15 @@ void Element::moveChildToIndex(Element* child, size_t index)
 void Element::moveChildByDelta(Element* child, int delta)
 {
     const size_t oldIndex = getChildIndex(child);
-    const size_t newIndex =
-        static_cast<size_t>(std::max(0, static_cast<int>(oldIndex) + delta));
-    moveChildToIndex(oldIndex, newIndex);
+    if (oldIndex >= d_children.size())
+        return;
+
+    const int lastIndex = static_cast<int>(d_children.size()) - 1;
+    const size_t newIndex = static_cast<size_t>(
+        std::max(0, std::min(static_cast<int>(oldIndex) + delta, lastIndex)));
+
+    // moveChildToIndex() inserts the child before the given index
+    moveChildToIndex(oldIndex, newIndex > oldIndex ? newIndex + 1 : newIndex);
 }
 
 //----------------------------------------------------------------------------//
