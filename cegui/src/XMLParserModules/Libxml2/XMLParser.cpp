@@ -100,12 +100,14 @@ void LibxmlParser::parseXML(XMLHandler& handler,
     if (!doc)
     {
         const xmlError* err = xmlGetLastError();
+        String message("xmlParseMemory failed");
 
-        CEGUI_THROW(GenericException(
-            String("xmlParseMemory failed in file: '") +
-            err->file + "' at line number" +
-            PropertyHelper<uint>::toString(err->line) + ".  Error is:" +
-            err->message));
+        if (err)
+            message += " at line number " +
+                PropertyHelper<uint>::toString(err->line) + ".  Error is: " +
+                (err->message ? err->message : "unknown");
+
+        CEGUI_THROW(GenericException(message));
     }
 
     // get root element
