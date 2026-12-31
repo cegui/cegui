@@ -95,6 +95,23 @@ public:
     }
 };
 
+class EmptyNativeClipboardProvider : public CEGUI::NativeClipboardProvider
+{
+public:
+    virtual void sendToClipboard(const CEGUI::String&, void*, size_t) {}
+    virtual void retrieveFromClipboard(CEGUI::String&, void*&, size_t&) {}
+};
+
+BOOST_AUTO_TEST_CASE(EmptyNativeClipboard)
+{
+    EmptyNativeClipboardProvider provider;
+    CEGUI::Clipboard cb;
+    cb.setText("TestingContents");
+    cb.setNativeProvider(&provider);
+
+    BOOST_CHECK(cb.getText().empty());
+}
+
 BOOST_AUTO_TEST_CASE(NativeClipboardProvider)
 {
     CEGUI::NativeClipboardProvider* provider = new TestNativeClipboardProvider();
