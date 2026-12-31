@@ -1,0 +1,66 @@
+/***************************************************************************
+ *   Copyright (C) 2004 - 2026 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+#include "TestContext.h"
+#include "CEGUI/widgets/ScrollablePane.h"
+#include "CEGUI/widgets/Scrollbar.h"
+#include "CEGUI/widgets/ScrolledContainer.h"
+
+#include <boost/test/unit_test.hpp>
+
+using namespace CEGUI;
+
+struct ScrollablePaneFixture : TestContext
+{
+    ScrollablePaneFixture() : TestContext(Sizef(800.f, 600.f))
+    {
+        d_pane->setSize(USize(cegui_absdim(200.f), cegui_absdim(200.f)));
+        d_context.setRootWindow(d_pane);
+        d_child->setArea(cegui_absdim(0.f), cegui_absdim(0.f), cegui_absdim(50.f), cegui_absdim(50.f));
+    }
+
+    ScrollablePane* const d_pane = static_cast<ScrollablePane*>(
+        WindowManager::getSingleton().createWindow("TaharezLook/ScrollablePane"));
+    Window* const d_child = d_pane->createChild("DefaultWindow");
+};
+
+BOOST_FIXTURE_TEST_SUITE(ScrollablePaneTests, ScrollablePaneFixture)
+
+BOOST_AUTO_TEST_CASE(ContentContainsAlignedChildren)
+{
+    const Sizef view = d_pane->getViewableArea().getSize();
+    d_child->setHorizontalAlignment(HorizontalAlignment::Right);
+    d_child->setVerticalAlignment(VerticalAlignment::Bottom);
+
+    // The child reaches over the right and bottom border
+    d_child->setPosition(UVector2(cegui_absdim(20.f), cegui_absdim(30.f)));
+    const Rectf area = d_pane->getContentPane()->getChildExtentsArea();
+    BOOST_TEST(area.right() >= d_pane->getViewableArea().getWidth() + 20.f);
+    BOOST_TEST(area.bottom() >= d_pane->getViewableArea().getHeight() + 30.f);
+    BOOST_TEST(area.right() <= view.d_width + 20.f);
+    BOOST_TEST(area.bottom() <= view.d_height + 30.f);
+    BOOST_TEST(d_pane->getHorzScrollbar()->isVisible());
+    BOOST_TEST(d_pane->getVertScrollbar()->isVisible());
+}
+
+BOOST_AUTO_TEST_SUITE_END()

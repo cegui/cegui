@@ -111,8 +111,12 @@ Rectf ScrolledContainer::getChildExtentsArea() const
 
         if (child->getHorizontalAlignment() == HorizontalAlignment::Centre)
             area.setPosition(area.getPosition() - glm::vec2(area.getWidth() * 0.5f - baseSize.d_width * 0.5f, 0.0f));
+        else if (child->getHorizontalAlignment() == HorizontalAlignment::Right)
+            area.setPosition(area.getPosition() + glm::vec2(baseSize.d_width - area.getWidth(), 0.0f));
         if (child->getVerticalAlignment() == VerticalAlignment::Centre)
             area.setPosition(area.getPosition() - glm::vec2(0.0f, area.getHeight() * 0.5f - baseSize.d_height * 0.5f));
+        else if (child->getVerticalAlignment() == VerticalAlignment::Bottom)
+            area.setPosition(area.getPosition() + glm::vec2(0.0f, baseSize.d_height - area.getHeight()));
 
         if (area.d_min.x < extents.d_min.x)
             extents.d_min.x = area.d_min.x;
