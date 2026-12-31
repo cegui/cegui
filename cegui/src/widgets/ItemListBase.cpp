@@ -190,7 +190,7 @@ ItemEntry* ItemListBase::findItemWithText(const String& text, const ItemEntry* s
 bool ItemListBase::isItemInList(const ItemEntry* item) const
 {
 	//return std::find(d_listItems.begin(), d_listItems.end(), item) != d_listItems.end();
-	return (item->d_ownerList == this);
+	return item && (item->d_ownerList == this);
 }
 
 
@@ -213,24 +213,7 @@ void ItemListBase::addItem(ItemEntry* item)
 {
     // make sure the item is valid and that we dont already have it in our list
 	if (item && item->d_ownerList != this)
-	{
-	    // if sorting is enabled, re-sort the list
-        if (d_sortEnabled)
-        {
-            d_listItems.insert(
-                std::upper_bound(d_listItems.begin(), d_listItems.end(), item, getRealSortCallback()),
-                item);
-        }
-        // just stick it on the end.
-        else
-        {
-            d_listItems.push_back(item);
-        }
-        // make sure it gets added properly
-		item->d_ownerList = this;
-		addChild(item);
-		handleUpdatedItemData();
-	}
+		addChild(item); // addChild_impl() also puts the item into the list
 }
 
 
@@ -246,29 +229,23 @@ void ItemListBase::insertItem(ItemEntry* item, const ItemEntry* position)
     }
 	else if (item && item->d_ownerList != this)
 	{
-		// if position is NULL begin insert at beginning, else insert after item 'position'
-		ItemEntryList::iterator ins_pos;
-
-		if (!position)
+		if (position && !isItemInList(position))
 		{
-			ins_pos = d_listItems.begin();
-		}
-		else
-		{
-			ins_pos = std::find(d_listItems.begin(), d_listItems.end(), position);
-
-			// throw if item 'position' is not in the list
-			if (ins_pos == d_listItems.end())
-			{
-				throw InvalidRequestException(
-                    "the specified ItemEntry for parameter 'position' is not attached to this ItemListBase.");
-			}
-
+			throw InvalidRequestException(
+                "the specified ItemEntry for parameter 'position' is not attached to this ItemListBase.");
 		}
 
-		d_listItems.insert(ins_pos, item);
-		item->d_ownerList = this;
-		addChild(item);
+		addChild(item); // addChild_impl() also puts the item at the end of the list
+
+		const auto item_pos = std::find(d_listItems.begin(), d_listItems.end(), item);
+		if (item_pos == d_listItems.end()) // removed by an event handler
+			return;
+		d_listItems.erase(item_pos);
+
+		// if position is NULL insert at the beginning, else before item 'position'
+		d_listItems.insert(
+			position ? std::find(d_listItems.begin(), d_listItems.end(), position) : d_listItems.begin(),
+			item);
 
 		handleUpdatedItemData();
 	}
@@ -558,7 +535,7 @@ Rectf ItemListBase::getItemRenderArea(void) const
 ************************************************************************/
 bool ItemListBase::handle_PaneChildRemoved(const EventArgs& e)
 {
-    Window* wnd = static_cast<const WindowEventArgs&>(e).window;
+    Element* wnd = static_cast<const ElementEventArgs&>(e).element;
 
     // make sure it is removed from the itemlist if we have an ItemEntry
     ItemEntry* item = dynamic_cast<ItemEntry*>(wnd);

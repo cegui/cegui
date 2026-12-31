@@ -1,0 +1,99 @@
+/***************************************************************************
+ *   Copyright (C) 2004 - 2026 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+#include "TestContext.h"
+#include "CEGUI/widgets/Menubar.h"
+#include "CEGUI/widgets/MenuItem.h"
+
+#include <boost/test/unit_test.hpp>
+
+using namespace CEGUI;
+
+struct ItemListBaseFixture : TestContext
+{
+    ItemListBaseFixture() : TestContext(Sizef(800.f, 600.f))
+    {
+        d_context.setRootWindow(d_root);
+        for (int i = 0; i < 3; ++i)
+            d_first->addItem(createItem());
+        d_second->addItem(createItem());
+        d_second->addItem(createItem());
+    }
+
+    static MenuItem* createItem()
+    {
+        return static_cast<MenuItem*>(WindowManager::getSingleton().createWindow("TaharezLook/MenuItem"));
+    }
+
+    Window* const d_root = WindowManager::getSingleton().createWindow("DefaultWindow");
+    Menubar* const d_first = static_cast<Menubar*>(d_root->createChild("TaharezLook/Menubar"));
+    Menubar* const d_second = static_cast<Menubar*>(d_root->createChild("TaharezLook/Menubar"));
+};
+
+BOOST_FIXTURE_TEST_SUITE(ItemListBaseTests, ItemListBaseFixture)
+
+BOOST_AUTO_TEST_CASE(AddItemOfAnotherList)
+{
+    ItemEntry* const item = d_first->getItemFromIndex(0);
+    d_second->addItem(item);
+    BOOST_TEST(d_first->getItemCount() == 2u);
+    BOOST_TEST(d_second->getItemCount() == 3u);
+    BOOST_TEST(d_second->getItemIndex(item) == 2u);
+    BOOST_TEST(d_second->isItemInList(item));
+
+    d_second->removeItem(item);
+    BOOST_TEST(d_second->getItemCount() == 2u);
+}
+
+BOOST_AUTO_TEST_CASE(InsertItemOfAnotherList)
+{
+    ItemEntry* const item = d_first->getItemFromIndex(0);
+    d_second->insertItem(item, d_second->getItemFromIndex(1));
+    BOOST_TEST(d_first->getItemCount() == 2u);
+    BOOST_TEST(d_second->getItemCount() == 3u);
+    BOOST_TEST(d_second->getItemIndex(item) == 1u);
+    BOOST_TEST(d_second->isItemInList(item));
+}
+
+BOOST_AUTO_TEST_CASE(InsertNewItems)
+{
+    MenuItem* const first = createItem();
+    d_first->insertItem(first, nullptr);
+    BOOST_TEST(d_first->getItemIndex(first) == 0u);
+
+    MenuItem* const third = createItem();
+    d_first->insertItem(third, d_first->getItemFromIndex(2));
+    BOOST_TEST(d_first->getItemIndex(third) == 2u);
+    BOOST_TEST(d_first->getItemCount() == 5u);
+
+    MenuItem* const unused = createItem();
+    BOOST_CHECK_THROW(d_first->insertItem(unused, d_second->getItemFromIndex(0)), InvalidRequestException);
+    WindowManager::getSingleton().destroyWindow(unused);
+}
+
+BOOST_AUTO_TEST_CASE(NullIsNotInTheList)
+{
+    BOOST_TEST(!d_first->isItemInList(nullptr));
+}
+
+BOOST_AUTO_TEST_SUITE_END()
