@@ -26,6 +26,7 @@
  ***************************************************************************/
 
 #include "CEGUI/Exceptions.h"
+#include "CEGUI/GeometryBuffer.h"
 #include "CEGUI/GUIContext.h"
 #include "CEGUI/Renderer.h"
 #include "CEGUI/System.h"
@@ -277,6 +278,25 @@ BOOST_AUTO_TEST_CASE(WrongWindowRendererKeepsTheOldOne)
     BOOST_CHECK_THROW(slider->setWindowRenderer(""), CEGUI::InvalidRequestException);
     BOOST_CHECK_EQUAL(slider->getWindowRendererName(), name);
     d_context.draw();
+}
+
+BOOST_AUTO_TEST_CASE(ChildIsClippedToTheResizedParent)
+{
+    CEGUI::Window* const parent = d_root->createChild("DefaultWindow");
+    CEGUI::Window* const child = parent->createChild("TaharezLook/Button");
+    parent->setArea(cegui_absdim(0.f), cegui_absdim(0.f), cegui_absdim(200.f), cegui_absdim(200.f));
+    child->setArea(cegui_absdim(0.f), cegui_absdim(0.f), cegui_absdim(150.f), cegui_absdim(150.f));
+    d_context.draw();
+    BOOST_REQUIRE(!child->getGeometryBuffers().empty());
+    BOOST_CHECK_EQUAL(child->getGeometryBuffers().front()->getClippingRegion().right(), 150.f);
+
+    parent->setWidth(cegui_absdim(100.f));
+    d_context.draw();
+    BOOST_CHECK_EQUAL(child->getGeometryBuffers().front()->getClippingRegion().right(), 100.f);
+
+    child->setClippedByParent(false);
+    d_context.draw();
+    BOOST_CHECK_EQUAL(child->getGeometryBuffers().front()->getClippingRegion().right(), 150.f);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

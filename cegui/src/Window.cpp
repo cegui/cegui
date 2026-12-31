@@ -2404,6 +2404,9 @@ void Window::notifyClippingChanged()
     d_innerRectClipperValid = false;
     d_hitTestRectValid = false;
 
+    updateRenderingWindow(false);
+    updateGeometryTransformAndClipping();
+
     // inform children that their clipped screen areas must be updated
     for (Element* child : d_children)
         if (static_cast<Window*>(child)->isClippedByParent())
@@ -2447,7 +2450,7 @@ bool Window::handleFontRenderSizeChange(const Font& font)
 }
 
 //----------------------------------------------------------------------------//
-uint8_t Window::handleAreaChanges(bool movedOnScreen, bool movedInParent, bool sized)
+uint8_t Window::handleAreaChanges(bool movedOnScreen, bool /*movedInParent*/, bool sized)
 {
     // NB: we don't call Element::handleAreaChanges because we completely override its behaviour
 
@@ -2557,11 +2560,9 @@ uint8_t Window::handleAreaChanges(bool movedOnScreen, bool movedInParent, bool s
     if (sized)
         invalidate();
 
-    // Apply our screen area changes to rendering surface and geometry settings
-    if (movedOnScreen || sized)
-        updateRenderingWindow(sized);
-    if (movedOnScreen || movedInParent || sized)
-        updateGeometryTransformAndClipping();
+    // Always update the clipping, otherwise the window is drawn outside of a parent that was made smaller
+    updateRenderingWindow(sized);
+    updateGeometryTransformAndClipping();
 
     return flags;
 }
