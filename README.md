@@ -40,24 +40,19 @@ cd $cegui_folder
 # you can call the folder differently but "build" is customary
 mkdir build/
 cd build/
-# run the configure step
-cmake-gui ../
-# fix any issues pointed out by cmake
+# run the configure step, or use "cmake-gui ../" to change the options in a GUI
 # not all dependencies are required so if some are not found, don't panic and carry on!
-# alternative (if you are a command line pro)
-# cmake ../
+cmake -DCMAKE_BUILD_TYPE=Release ../
+cmake --build .
 ```
 
-At this point, Makefiles, project files or something else will be generated. Next step depends on which that is.
+`CMAKE_BUILD_TYPE` can be one of:
 
-For Makefiles, just run
-```bash
-cd $cegui_folder
-cd build/
-make
-```
+- `Release`: optimized, used if nothing is specified
+- `RelWithDebInfo`: optimized with debug information (`-O2 -g` with GCC)
+- `Debug`: not optimized, the names of the libraries end with `_d` on Windows and macOS
 
-For Visual Studio solutions, double click, change Build Mode accordingly (Release, Debug, ...) and press Build.
+Visual Studio ignores `CMAKE_BUILD_TYPE`. Open the generated solution and select the build type there, or use `cmake --build . --config RelWithDebInfo`.
 
 ## Installing CEGUI
 This section only makes sense on *NIX-like systems.
