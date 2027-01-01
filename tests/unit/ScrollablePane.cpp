@@ -140,4 +140,18 @@ BOOST_AUTO_TEST_CASE(ChildIsAddedAtTheIndex)
     BOOST_TEST(d_pane->getContentPane()->getChildAtIndex(1) == d_child);
 }
 
+BOOST_AUTO_TEST_CASE(ChildIsPlacedInTheFixedContentWidth)
+{
+    auto* const content = static_cast<ScrolledContainer*>(d_child->getParent());
+    content->setAdjustWidthToContent(false);
+    content->setWidth(cegui_absdim(500.f));
+    d_child->setSize(USize(cegui_reldim(1.f), cegui_absdim(50.f)));
+    BOOST_TEST(d_child->getPixelSize().d_width == 500.f);
+
+    d_child->setHorizontalAlignment(HorizontalAlignment::Right);
+    d_child->setWidth(cegui_absdim(100.f));
+    const float left = d_child->getUnclippedOuterRect().get().left() - content->getUnclippedOuterRect().get().left();
+    BOOST_TEST(left == 400.f);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -226,16 +226,10 @@ Rectf ScrolledContainer::getHitTestRect_impl() const
 //----------------------------------------------------------------------------//
 Rectf ScrolledContainer::getChildContentArea_impl(bool skipAllPixelAlignment) const
 {
-    if (!d_parent)
-    {
-        return skipAllPixelAlignment ? Window::getChildContentArea(false).getFresh(true) : Window::getChildContentArea(false).get();
-    }
-    else
-    {
-        return skipAllPixelAlignment ?
-            Rectf(getUnclippedOuterRect().getFresh(true).getPosition(), d_parent->getUnclippedInnerRect().getFresh(true).getSize()) :
-            Rectf(getUnclippedOuterRect().get().getPosition(), d_parent->getUnclippedInnerRect().get().getSize());
-    }
+    // The inner rect has the size of the parent in autosized dimensions and the own size in fixed ones
+    return skipAllPixelAlignment ?
+        Rectf(getUnclippedOuterRect().getFresh(true).getPosition(), getUnclippedInnerRect().getFresh(true).getSize()) :
+        Rectf(getUnclippedOuterRect().get().getPosition(), getUnclippedInnerRect().get().getSize());
 }
 
 //----------------------------------------------------------------------------//
