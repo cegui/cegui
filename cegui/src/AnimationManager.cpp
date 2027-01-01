@@ -370,9 +370,9 @@ void AnimationManager::autoStepInstances(float delta)
 {
     // Event handlers may create and destroy instances
     std::vector<std::pair<AnimationInstance*, std::weak_ptr<const void>>> instances;
-    instances.reserve(d_animationInstances.size());
     for (const auto& pair : d_animationInstances)
-        instances.emplace_back(pair.second, pair.second->getLifetimeToken());
+        if (pair.second->isRunning() && pair.second->isAutoSteppingEnabled())
+            instances.emplace_back(pair.second, pair.second->getLifetimeToken());
 
     for (const auto& [instance, lifetime] : instances)
         if (!lifetime.expired() && instance->isAutoSteppingEnabled())
