@@ -509,7 +509,9 @@ macro (cegui_add_test_executable_with_extra_files _NAME _EXTRA_HEADER_FILES _EXT
 
         add_definitions(-DBOOST_ALL_NO_LIB)
         # set boost to use dynamic linking
-        if (NOT CEGUI_BUILD_STATIC_CONFIGURATION)
+        if (CEGUI_BOOST_TEST_HEADER_ONLY)
+            add_definitions( -DCEGUI_BOOST_TEST_HEADER_ONLY )
+        elseif (NOT CEGUI_BUILD_STATIC_CONFIGURATION)
             add_definitions( -DBOOST_TEST_DYN_LINK )
         endif()
 
@@ -527,8 +529,10 @@ macro (cegui_add_test_executable_with_extra_files _NAME _EXTRA_HEADER_FILES _EXT
         cegui_target_link_libraries(${CEGUI_TARGET_NAME}
             ${CEGUI_BASE_LIBNAME}
             ${CEGUI_NULL_RENDERER_LIBNAME}
-            ${Boost_UNIT_TEST_FRAMEWORK_LIBRARY}
             )
+        if (NOT CEGUI_BOOST_TEST_HEADER_ONLY)
+            cegui_target_link_libraries(${CEGUI_TARGET_NAME} ${Boost_UNIT_TEST_FRAMEWORK_LIBRARY})
+        endif()
 
         if (CEGUI_BUILD_PERFORMANCE_TESTS)
             cegui_target_link_libraries(${CEGUI_TARGET_NAME}

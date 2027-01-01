@@ -27,7 +27,11 @@
 
 #define BOOST_TEST_MODULE CEGUITests
 
-#include <boost/test/unit_test.hpp>
+#ifdef CEGUI_BOOST_TEST_HEADER_ONLY
+#   include <boost/test/included/unit_test.hpp>
+#else
+#   include <boost/test/unit_test.hpp>
+#endif
 #include <iostream>
 
 #include "CEGUI/RendererModules/Null/Renderer.h"

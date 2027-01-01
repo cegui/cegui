@@ -518,6 +518,11 @@ if (APPLE)
 endif()
 
 # unit tests
+# Without the compiled Boost.Test library the tests compile its header-only variant.
+if (NOT Boost_UNIT_TEST_FRAMEWORK_FOUND AND Boost_INCLUDE_DIR AND EXISTS "${Boost_INCLUDE_DIR}/boost/test/included/unit_test.hpp")
+    set( Boost_UNIT_TEST_FRAMEWORK_FOUND TRUE )
+    set( CEGUI_BOOST_TEST_HEADER_ONLY TRUE )
+endif()
 cmake_dependent_option( CEGUI_BUILD_TESTS "Specifies whether to build the unit tests." FALSE "Boost_UNIT_TEST_FRAMEWORK_FOUND" FALSE )
 
 cmake_dependent_option( CEGUI_BUILD_PERFORMANCE_TESTS "Specifies whether to build the performance tests." FALSE "Boost_UNIT_TEST_FRAMEWORK_FOUND;Boost_TIMER_FOUND" FALSE )
