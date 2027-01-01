@@ -384,7 +384,8 @@ void GridLayoutContainer::cloneChildWidgetsTo(Window& target) const
 //----------------------------------------------------------------------------//
 void GridLayoutContainer::removeChildFromCell(size_t gridX, size_t gridY)
 {
-    removeChildAtIndex(mapCellToIndex(gridX, gridY));
+    if (getChildAtCell(gridX, gridY))
+        removeChildAtIndex(mapCellToIndex(gridX, gridY));
 }
 
 //----------------------------------------------------------------------------//
@@ -402,7 +403,8 @@ void GridLayoutContainer::moveChildToCell(Window* wnd, size_t gridX, size_t grid
 void GridLayoutContainer::swapCells(size_t gridX1, size_t gridY1,
                                     size_t gridX2, size_t gridY2)
 {
-    swapChildren(mapCellToIndex(gridX1, gridY1), mapCellToIndex(gridX2, gridY2));
+    if (getChildAtCell(gridX1, gridY1) && getChildAtCell(gridX2, gridY2))
+        swapChildren(mapCellToIndex(gridX1, gridY1), mapCellToIndex(gridX2, gridY2));
 }
 
 //----------------------------------------------------------------------------//

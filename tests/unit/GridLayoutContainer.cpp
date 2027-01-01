@@ -151,4 +151,14 @@ BOOST_AUTO_TEST_CASE(FailedAddDoesNotReplaceAWindowLater)
     BOOST_TEST(d_grid->getChildAtCell(1, 0) == sameName);
 }
 
+BOOST_AUTO_TEST_CASE(CellsOutsideOfTheGridAreIgnored)
+{
+    d_grid->setGridDimensions(2, 2);
+    Window* const button = addButton(0, 1);
+    d_grid->removeChildFromCell(2, 0);
+    BOOST_TEST(d_grid->getChildAtCell(0, 1) == button);
+    d_grid->swapCells(2, 0, 1, 1);
+    BOOST_TEST(d_grid->getChildAtCell(0, 1) == button);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
