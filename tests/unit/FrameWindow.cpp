@@ -117,4 +117,12 @@ BOOST_AUTO_TEST_CASE(CaptionColourOfANestedFrameWindowIsSaved)
     windows.destroyWindow(outer);
 }
 
+BOOST_AUTO_TEST_CASE(RemovedByTheCursorMoveEvent)
+{
+    d_window->subscribeEvent(CEGUI::Window::EventCursorMove, [this]() { d_root->removeChild(d_window); });
+    BOOST_CHECK_NO_THROW(d_context.injectMousePosition(250.f, 200.f));
+    BOOST_TEST(!d_window->getParent());
+    CEGUI::WindowManager::getSingleton().destroyWindow(d_window);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

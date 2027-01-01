@@ -405,7 +405,7 @@ void FrameWindow::onCursorMove(CursorMoveEventArgs& e)
 {
     // default processing (this is now essential as it controls event firing).
     Window::onCursorMove(e);
-    if (d_destructionStarted) // by an event handler
+    if (!d_guiContext) // an event handler removed or destroyed the window
         return;
 
     // if we are not the window containing the cursor, do NOT change the indicator
