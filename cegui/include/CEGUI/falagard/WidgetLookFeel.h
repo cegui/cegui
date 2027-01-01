@@ -812,8 +812,8 @@ private:
     std::list<WidgetComponent> d_widgetComponents;
     //! Map of StateImagery objects.
     std::unordered_map<String, StateImagery> d_stateImageryMap;
-    //! Map of PropertyInitialser objects.
-    std::unordered_map<String, PropertyInitialiser> d_propertyInitialiserMap;
+    //! Property values in the order of their definition, a list keeps pointers to them valid
+    std::list<PropertyInitialiser> d_propertyInitialisers;
     //! Map of NamedArea objects.
     std::unordered_map<String, NamedArea> d_namedAreaMap;
     //! Map of PropertyDefinition objects.

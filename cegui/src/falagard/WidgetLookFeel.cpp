@@ -43,6 +43,14 @@ static auto findWidgetComponent(T& components, const String& name)
         [&name](const WidgetComponent& component) { return component.getWidgetName() == name; });
 }
 
+//---------------------------------------------------------------------------//
+template <typename T>
+static auto findInitialiser(T& initialisers, const String& propertyName)
+{
+    return std::find_if(initialisers.begin(), initialisers.end(),
+        [&propertyName](const PropertyInitialiser& initialiser) { return initialiser.getTargetPropertyName() == propertyName; });
+}
+
 
 //---------------------------------------------------------------------------//
 WidgetLookFeel::WidgetLookFeel(const String& name, const String& inheritedLookName)
@@ -103,10 +111,10 @@ const NamedArea& WidgetLookFeel::getNamedArea(const String& name, bool includeIn
 //---------------------------------------------------------------------------//
 const PropertyInitialiser& WidgetLookFeel::getPropertyInitialiser(const String& name, bool includeInheritedLook) const
 {
-    auto propertyInitialiserIter = d_propertyInitialiserMap.find(name);
+    auto propertyInitialiserIter = findInitialiser(d_propertyInitialisers, name);
 
-    if (propertyInitialiserIter != d_propertyInitialiserMap.end())
-        return propertyInitialiserIter->second;
+    if (propertyInitialiserIter != d_propertyInitialisers.end())
+        return *propertyInitialiserIter;
 
     if (!includeInheritedLook || d_inheritedLookName.empty())
         throw UnknownObjectException("PropertyInitialiser with name '" + name + "' was not found in WidgetLookFeel '" + d_lookName + "'.");
@@ -242,16 +250,17 @@ void WidgetLookFeel::addStateImagery(const StateImagery& state)
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::addPropertyInitialiser(const PropertyInitialiser& initialiser)
 {
-    auto foundIter = d_propertyInitialiserMap.find(initialiser.getTargetPropertyName());
+    // Add first and erase the old one later, because the initialiser can be from this list
+    d_propertyInitialisers.push_back(initialiser);
 
-    if (foundIter != d_propertyInitialiserMap.end())
+    const auto last = std::prev(d_propertyInitialisers.end());
+    const auto old = findInitialiser(d_propertyInitialisers, last->getTargetPropertyName());
+    if (old != last)
     {
         Logger::getSingleton().logEvent("WidgetLookFeel::addPropertyInitialiser - Entry for PropertyInitialiser '" +
-            initialiser.getTargetPropertyName() + "' already exists. Replacing previous definition.");
-        d_propertyInitialiserMap.erase(foundIter);
+            old->getTargetPropertyName() + "' already exists. Replacing previous definition.");
+        d_propertyInitialisers.erase(old);
     }
-
-    d_propertyInitialiserMap.emplace(initialiser.getTargetPropertyName(), initialiser);
 }
 
 //---------------------------------------------------------------------------//
@@ -275,7 +284,7 @@ void WidgetLookFeel::clearStateSpecifications()
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::clearPropertyInitialisers()
 {
-    d_propertyInitialiserMap.clear();
+    d_propertyInitialisers.clear();
 }
 
 //---------------------------------------------------------------------------//
@@ -471,9 +480,9 @@ bool WidgetLookFeel::isWidgetComponentPresent(const String& name, bool includeIn
 //---------------------------------------------------------------------------//
 bool WidgetLookFeel::isPropertyInitialiserPresent(const String& name, bool includeInheritedLook) const
 {
-    auto propInitialiserIter = d_propertyInitialiserMap.find(name);
+    auto propInitialiserIter = findInitialiser(d_propertyInitialisers, name);
 
-    if (propInitialiserIter != d_propertyInitialiserMap.end())
+    if (propInitialiserIter != d_propertyInitialisers.end())
         return true;
 
     if (d_inheritedLookName.empty() || !includeInheritedLook)
@@ -744,8 +753,8 @@ WidgetLookFeel::StringSet WidgetLookFeel::getPropertyLinkDefinitionNames(bool in
 WidgetLookFeel::StringSet WidgetLookFeel::getPropertyInitialiserNames(bool includeInheritedLook) const
 {
     StringSet result;
-    for (const auto& pair : d_propertyInitialiserMap)
-        result.insert(pair.first);
+    for (const PropertyInitialiser& initialiser : d_propertyInitialisers)
+        result.insert(initialiser.getTargetPropertyName());
 
     if (!d_inheritedLookName.empty() && includeInheritedLook)
     {
@@ -804,8 +813,8 @@ void WidgetLookFeel::writeXMLToStream(XMLSerializer& xml_stream) const
         pair.second->writeDefinitionXMLToStream(xml_stream);
 
     // output property initialisers.
-    for (const auto& pair : d_propertyInitialiserMap)
-        pair.second.writeXMLToStream(xml_stream);
+    for (const PropertyInitialiser& initialiser : d_propertyInitialisers)
+        initialiser.writeXMLToStream(xml_stream);
 
     // output named areas
     for (const auto& pair : d_namedAreaMap)
@@ -924,8 +933,8 @@ void WidgetLookFeel::appendPropertyInitialisers(
         WidgetLookManager::getSingleton().
             getWidgetLook(d_inheritedLookName).appendPropertyInitialisers(col);
 
-    for (const auto& pair : d_propertyInitialiserMap)
-        col.set(pair.first, &pair.second);
+    for (const PropertyInitialiser& initialiser : d_propertyInitialisers)
+        col.set(initialiser.getTargetPropertyName(), &initialiser);
 }
 
 //---------------------------------------------------------------------------//
@@ -1043,8 +1052,8 @@ WidgetLookFeel::PropertyInitialiserPointerMap WidgetLookFeel::getPropertyInitial
             pointerMap = inherited->getPropertyInitialiserMap(true);
     }
 
-    for (auto& entry : d_propertyInitialiserMap)
-        pointerMap[entry.first] = &entry.second;
+    for (PropertyInitialiser& initialiser : d_propertyInitialisers)
+        pointerMap[initialiser.getTargetPropertyName()] = &initialiser;
 
     return pointerMap;
 }

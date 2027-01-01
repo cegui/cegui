@@ -283,4 +283,21 @@ BOOST_AUTO_TEST_CASE(EventActionsOfOtherWindowsStayConnected)
     looks.eraseWidgetLook("ActionTest");
 }
 
+BOOST_AUTO_TEST_CASE(PropertiesAreSetInDefinitionOrder)
+{
+    // The slider limits its current value to the maximum value that is set at this time
+    WidgetLookManager& looks = WidgetLookManager::getSingleton();
+    looks.parseLookNFeelSpecificationFromString("<Falagard version=\"7\"><WidgetLook name=\"PropertyOrderTest\" inherits=\"TaharezLook/Slider\">"
+        "<Property name=\"MaximumValue\" value=\"100\" /><Property name=\"CurrentValue\" value=\"50\" />"
+        "</WidgetLook></Falagard>");
+    WindowFactoryManager::getSingleton().addFalagardWindowMapping("PropertyOrderTest/Slider", "CEGUI/Slider", "PropertyOrderTest", "Core/Slider");
+    Window* const slider = WindowManager::getSingleton().createWindow("PropertyOrderTest/Slider");
+    BOOST_TEST(slider->getProperty("CurrentValue") == "50");
+
+    WindowManager::getSingleton().destroyWindow(slider);
+    WindowManager::getSingleton().cleanDeadPool();
+    WindowFactoryManager::getSingleton().removeFalagardWindowMapping("PropertyOrderTest/Slider");
+    looks.eraseWidgetLook("PropertyOrderTest");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
