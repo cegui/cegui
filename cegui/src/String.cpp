@@ -328,7 +328,7 @@ bool String::isUtf8StringValid() const
 
 bool String::codepoint_iterator::operator==(const codepoint_iterator& rhs) const
 {
-    if (m_rangeStart != rhs.m_rangeEnd || m_rangeEnd != rhs.m_rangeEnd)
+    if (m_rangeStart != rhs.m_rangeStart || m_rangeEnd != rhs.m_rangeEnd)
     {
         throw UnicodeStringException(
             "The code point iterators to be compared are defined "

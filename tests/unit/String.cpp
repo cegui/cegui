@@ -91,6 +91,18 @@ BOOST_AUTO_TEST_CASE(OrderWithOtherTextTypes)
     check(std::u32string(U"a"), std::u32string(U"b"), std::u32string(U"c"));
 }
 
+#if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
+BOOST_AUTO_TEST_CASE(CodePointIteratorsCanBeCompared)
+{
+    const CEGUI::String text = "ab";
+    CEGUI::String::codepoint_iterator first(text.begin(), text.begin(), text.end());
+    const CEGUI::String::codepoint_iterator second(text.begin() + 1, text.begin(), text.end());
+    BOOST_TEST((first != second));
+    ++first;
+    BOOST_TEST((first == second));
+}
+#endif
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif
