@@ -256,4 +256,17 @@ BOOST_DATA_TEST_CASE(UnknownIconsAreNotDrawn, bdata::make({"TaharezLook/ListView
     BOOST_CHECK_NO_THROW(context.d_context.draw());
 }
 
+BOOST_DATA_TEST_CASE(ChangedScrollbarVisibilityRedrawsTheItems, bdata::make({"TaharezLook/ListView", "TaharezLook/TreeView"}), type)
+{
+    Window* const window = WindowManager::getSingleton().createWindow(type);
+    Window* const scrollbar = window->getChild("__auto_vscrollbar__");
+    scrollbar->setVisible(true);
+
+    bool isInvalidated = false;
+    window->subscribeEvent(Window::EventInvalidated, [&](const EventArgs&) { isInvalidated = true; return true; });
+    scrollbar->setVisible(false);
+    BOOST_TEST(isInvalidated);
+    WindowManager::getSingleton().destroyWindow(window);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

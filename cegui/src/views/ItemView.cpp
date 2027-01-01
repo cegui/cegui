@@ -255,6 +255,11 @@ void ItemView::initialiseComponents()
     getHorzScrollbar()->subscribeEvent(Scrollbar::EventScrollPositionChanged,
         Event::Subscriber(&ItemView::onScrollPositionChanged, this));
 
+    // The scrollbars change the area of the items, also if something else shows or hides them
+    for (Scrollbar* scrollbar : { getVertScrollbar(), getHorzScrollbar() })
+        for (const String& eventName : { Window::EventShown, Window::EventHidden })
+            scrollbar->subscribeEvent(eventName, [this]() { invalidate(false); });
+
     Window::initialiseComponents();
 }
 
