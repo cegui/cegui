@@ -176,4 +176,12 @@ BOOST_AUTO_TEST_CASE(BackgroundStartsAtItsText)
     BOOST_TEST(countVertices("[bg-colour='FF0000FF']aaaa[bg-colour='00000000']b", &firstHalf) > count);
 }
 
+BOOST_AUTO_TEST_CASE(OnlyVisibleBackgroundsAreDrawn)
+{
+    const size_t count = countVertices("Text");
+    BOOST_TEST(countVertices("[bg-colour='FF0000FF']Text") == count + 6u);
+    const Rectf clipper(500.f, 0.f, 600.f, 100.f);
+    BOOST_TEST(countVertices("[bg-colour='FF0000FF']Text", &clipper) == countVertices("Text", &clipper));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

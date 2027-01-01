@@ -165,7 +165,18 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
 
     const auto canCombineFromIdx = out.size();
 
-    auto bgBuffer = &System::getSingleton().getRenderer()->createGeometryBufferColoured();
+    // Created for the first visible rectangle because most texts have no background
+    GeometryBuffer* bgBuffer = nullptr;
+    const auto appendBackground = [&bgBuffer, clipRect](const Rectf& area, const ColourRect& colours)
+    {
+        const Rectf visibleArea = clipRect ? area.getIntersection(*clipRect) : area;
+        if (visibleArea.empty())
+            return;
+
+        if (!bgBuffer)
+            bgBuffer = &System::getSingleton().getRenderer()->createGeometryBufferColoured();
+        bgBuffer->appendSolidRect(visibleArea, colours);
+    };
 
     // Render background
     auto penPos = initialPenPos;
@@ -194,8 +205,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
             if (elements[startElementIdx]->hasBackgroundColour())
             {
                 rect.d_max.x = penPos.x;
-                bgBuffer->appendSolidRect(clipRect ? rect.getIntersection(*clipRect) : rect,
-                    elements[startElementIdx]->getBackgroundColour());
+                appendBackground(rect, elements[startElementIdx]->getBackgroundColour());
             }
         }
 
@@ -241,7 +251,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
                         if (selection->bgBrush)
                             selection->bgBrush->createRenderGeometry(out, settings, canCombineFromIdx);
                         else
-                            bgBuffer->appendSolidRect(clipRect ? settings.d_destArea.getIntersection(*clipRect) : settings.d_destArea, selection->bgColours);
+                            appendBackground(settings.d_destArea, selection->bgColours);
                         settings.d_destArea.d_min.x = settings.d_destArea.d_max.x;
                     }
                     settings.d_destArea.d_min.x += glyphWidth;
@@ -254,7 +264,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
                 if (selection->bgBrush)
                     selection->bgBrush->createRenderGeometry(out, settings, canCombineFromIdx);
                 else
-                    bgBuffer->appendSolidRect(clipRect ? settings.d_destArea.getIntersection(*clipRect) : settings.d_destArea, selection->bgColours);
+                    appendBackground(settings.d_destArea, selection->bgColours);
             }
 
             penPos.y = lineBottom;
@@ -262,10 +272,8 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
     }
 
     // Apply accumulated background geometry
-    if (bgBuffer->getVertexCount())
+    if (bgBuffer)
         out.push_back(bgBuffer);
-    else
-        System::getSingleton().getRenderer()->destroyGeometryBuffer(*bgBuffer);
 
     // Render main geometry
     penPos = initialPenPos;
