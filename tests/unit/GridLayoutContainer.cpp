@@ -138,4 +138,17 @@ BOOST_AUTO_TEST_CASE(AddExistingChildAtIndex)
     BOOST_TEST(d_grid->getActualChildCount() == 3u);
 }
 
+BOOST_AUTO_TEST_CASE(FailedAddDoesNotReplaceAWindowLater)
+{
+    d_grid->setGridDimensions(2, 2);
+    Window* const first = addButton(0, 0);
+    Window* const sameName = WindowManager::getSingleton().createWindow("TaharezLook/Button", first->getName());
+    BOOST_CHECK_THROW(d_grid->addChildToCell(sameName, 0, 0, true), AlreadyExistsException);
+
+    sameName->setName("other");
+    d_grid->addChild(sameName);
+    BOOST_TEST(d_grid->getChildAtCell(0, 0) == first);
+    BOOST_TEST(d_grid->getChildAtCell(1, 0) == sameName);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

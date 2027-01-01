@@ -575,17 +575,21 @@ void GridLayoutContainer::addChild_impl(Element* element)
         return;
     }
 
-    // If requested index is unspecified (invalid), get the first free index
-    if (d_requestedChildIdx >= getChildCount())
-    {
-        d_requestedChildIdx = getFirstFreeIndex(d_freeSearchStart);
+    // Clear the requested index so that it doesn't influence the next call, even if this one fails
+    size_t requestedIdx = d_requestedChildIdx;
+    d_requestedChildIdx = std::numeric_limits<size_t>().max();
 
-        if (d_requestedChildIdx >= getChildCount())
+    // If requested index is unspecified (invalid), get the first free index
+    if (requestedIdx >= getChildCount())
+    {
+        requestedIdx = getFirstFreeIndex(d_freeSearchStart);
+
+        if (requestedIdx >= getChildCount())
         {
             // The grid is full
             if (d_autoGrow)
             {
-                d_requestedChildIdx = getChildCount();
+                requestedIdx = getChildCount();
                 growByOneLine();
             }
             else
@@ -601,7 +605,7 @@ void GridLayoutContainer::addChild_impl(Element* element)
         // We now know an index of the first free cell. Caching it allows us not to scan the
         // whole child list each time we insert a child without specifying a location. This
         // cache is invalidated in some situations. Be careful when changing related logic.
-        d_freeSearchStart = d_requestedChildIdx + 1;
+        d_freeSearchStart = requestedIdx + 1;
     }
 
     // The new child is added to the end of d_children
@@ -610,12 +614,9 @@ void GridLayoutContainer::addChild_impl(Element* element)
     // We swap the element in the target cell with the added child. This essentially
     // places the added child to its right position and puts the replaced element at
     // the end of d_children it will soon get removed from. Note that replaced element
-    // may be a dummy or a regular child. The d_requestedChildIdx pointing to it means
+    // may be a dummy or a regular child. The requested index pointing to it means
     // that the user confirmed replacement earlier.
-    std::swap(d_children[d_requestedChildIdx], d_children[d_children.size() - 1]);
-
-    // Clear the requested index so that it doesn't influence the next call
-    d_requestedChildIdx = std::numeric_limits<size_t>().max();
+    std::swap(d_children[requestedIdx], d_children[d_children.size() - 1]);
 
     // Finally remove the child that was in the target cell before
     Window* toBeRemoved = static_cast<Window*>(d_children[d_children.size() - 1]);
