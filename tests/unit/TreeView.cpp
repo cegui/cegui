@@ -641,4 +641,34 @@ BOOST_AUTO_TEST_CASE(ShorterText_RenderedWidthIsReduced)
     BOOST_TEST(getWidth("a") == shortWidth);
 }
 
+BOOST_AUTO_TEST_CASE(RemovedExpandedSubtreeReducesTheHeight)
+{
+    const ModelIndex root = model.getRootIndex();
+    model.addRandomItemWithChildren(root, 0, 3);
+    model.addRandomItemWithChildren(root, 0, 0);
+    view->prepareForRender();
+    const float height = view->getRenderedTotalHeight();
+
+    view->expandAllSubtrees();
+    model.removeItem(model.makeIndex(1, root));
+    view->prepareForRender();
+    BOOST_TEST(view->getRenderedTotalHeight() == height / 2.f, tt::tolerance(0.01f));
+}
+
+BOOST_AUTO_TEST_CASE(NewModelChangesBeforeItIsDrawn)
+{
+    model.addRandomItemWithChildren(model.getRootIndex(), 0, 0);
+    view->prepareForRender();
+
+    InventoryModel other;
+    for (size_t i = 0; i < 5; ++i)
+        other.addRandomItemWithChildren(other.getRootIndex(), 0, 0);
+    view->setModel(&other);
+    other.removeItem(other.makeIndex(4, other.getRootIndex()));
+    other.addRandomItemWithChildren(other.getRootIndex(), 4, 0);
+    view->prepareForRender();
+    BOOST_TEST(view->getRootItemState().d_renderedChildren.size() == 5u);
+    view->setModel(&model);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

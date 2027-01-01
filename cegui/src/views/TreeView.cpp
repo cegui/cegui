@@ -436,6 +436,10 @@ void TreeView::handleSelectionAction(TreeViewItemRenderingState& item, bool togg
 //----------------------------------------------------------------------------//
 bool TreeView::onChildrenRemoved(const EventArgs& args)
 {
+    // The states can still belong to another model, prepareForRender() creates all of them
+    if (d_needsFullRender)
+        return ItemView::onChildrenRemoved(args);
+
     const ModelEventArgs& margs = static_cast<const ModelEventArgs&>(args);
     TreeViewItemRenderingState* item = getTreeViewItemForIndex(margs.d_parentIndex);
 
@@ -456,7 +460,10 @@ bool TreeView::onChildrenRemoved(const EventArgs& args)
         (*itor).d_childId -= margs.d_count;
 
         if (itor < end)
+        {
+            clearItemRenderedChildren(*itor, d_renderedTotalHeight);
             d_renderedTotalHeight -= (*itor).d_size.d_height;
+        }
     }
 
     item->d_children.erase(begin, end);
@@ -471,6 +478,10 @@ bool TreeView::onChildrenRemoved(const EventArgs& args)
 //----------------------------------------------------------------------------//
 bool TreeView::onChildrenAdded(const EventArgs& args)
 {
+    // The states can still belong to another model, prepareForRender() creates all of them
+    if (d_needsFullRender)
+        return ItemView::onChildrenAdded(args);
+
     const ModelEventArgs& margs = static_cast<const ModelEventArgs&>(args);
     TreeViewItemRenderingState* item = getTreeViewItemForIndex(margs.d_parentIndex);
 
