@@ -590,10 +590,19 @@ void WidgetLookFeel::clearNamedAreas()
 //---------------------------------------------------------------------------//
 bool WidgetLookFeel::layoutChildWidgets(const Window& owner) const
 {
+    bool changed = false;
+
+    // Without an inherited look there is nothing to merge
+    if (d_inheritedLookName.empty())
+    {
+        for (const WidgetComponent& component : d_widgetComponents)
+            changed |= component.layout(owner);
+        return changed;
+    }
+
     WidgetComponentCollator wcc;
     appendChildWidgetComponents(wcc);
 
-    bool changed = false;
     for (WidgetComponentCollator::const_iterator wci = wcc.begin();
          wci != wcc.end();
          ++wci)
