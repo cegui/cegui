@@ -21,6 +21,8 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "TestContext.h"
+#include "CEGUI/XMLSerializer.h"
+#include "CEGUI/falagard/ImageryComponent.h"
 #include "CEGUI/AnimationManager.h"
 #include "CEGUI/falagard/WidgetLookFeel.h"
 #include "CEGUI/WindowFactoryManager.h"
@@ -338,6 +340,17 @@ BOOST_AUTO_TEST_CASE(SectionOutsideOfALayerIsRejected)
         "<Falagard version=\"7\"><WidgetLook name=\"OrderTest/Invalid\"><StateImagery name=\"Enabled\">"
         "<Section section=\"main\" /></StateImagery></WidgetLook></Falagard>"), Exception);
     BOOST_TEST(!WidgetLookManager::getSingleton().isWidgetLookAvailable("OrderTest/Invalid"));
+}
+
+BOOST_AUTO_TEST_CASE(ImageryWithUnknownImageCanBeSaved)
+{
+    ImageryComponent component;
+    component.setImage("OrderTest/Unknown");
+    std::ostringstream stream;
+    XMLSerializer xml(stream);
+    component.writeXMLToStream(xml);
+    BOOST_TEST(stream.str().find("</ImageryComponent>") != std::string::npos);
+    BOOST_TEST(stream.str().find("<Image ") == std::string::npos);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

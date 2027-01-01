@@ -279,7 +279,7 @@ namespace CEGUI
             xml_stream.openTag(Falagard_xmlHandler::ImagePropertyElement)
             .attribute(Falagard_xmlHandler::NameAttribute, d_imagePropertyName)
                 .closeTag();
-        else
+        else if (d_image)
             xml_stream.openTag(Falagard_xmlHandler::ImageElement)
                 .attribute(Falagard_xmlHandler::NameAttribute, d_image->getName())
                 .closeTag();
