@@ -163,4 +163,9 @@ BOOST_DATA_TEST_CASE(TagsAndEscapesKeepThePositions,
     BOOST_TEST(renderedText.getTextIndexAtPoint(glm::vec2(bounds.left() + bounds.getWidth() * 0.5f, 2.f)) == text.length() - 1);
 }
 
+BOOST_AUTO_TEST_CASE(BackslashAtTheEndIsShown)
+{
+    BOOST_TEST(getWidth("a\\", &d_parser) == getWidth("a\\\\", &d_parser));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

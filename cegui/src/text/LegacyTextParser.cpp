@@ -124,6 +124,28 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
 
     uint16_t elementIndex = std::numeric_limits<uint16_t>().max();
     bool escaped = false;
+
+    // Adds an element for the current style if it has changed
+    const auto updateElement = [&]()
+    {
+        if (!d_styleChanged)
+            return;
+
+        //!!!TODO TEXT: try to find the same style first!
+
+        auto style = std::make_unique<RenderedTextStyle>(d_font, d_underline, d_strikeout);
+        style->setTextColour(d_colours);
+        style->setBackgroundColour(d_bgColours);
+        style->setUseModulateColour(d_useModColour);
+        style->setPadding(d_padding);
+        style->setVerticalFormatting(d_vertFormatting);
+        style->setOutlineColour(d_outlineColours);
+        style->setOutlineSize(d_outlineSize);
+        elementIndex = static_cast<uint16_t>(outElements.size());
+        outElements.push_back(std::move(style));
+        d_styleChanged = false;
+    };
+
     size_t startIndex = 0; // of the current character, escape sequence or tag
 #if (CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_UTF_8)
     for (auto itIn = inText.begin(); itIn != inText.end(); /**/)
@@ -151,22 +173,7 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
                 escaped = true;
             else
             {
-                if (d_styleChanged)
-                {
-                    //!!!TODO TEXT: try to find the same style first!
-
-                    auto style = std::make_unique<RenderedTextStyle>(d_font, d_underline, d_strikeout);
-                    style->setTextColour(d_colours);
-                    style->setBackgroundColour(d_bgColours);
-                    style->setUseModulateColour(d_useModColour);
-                    style->setPadding(d_padding);
-                    style->setVerticalFormatting(d_vertFormatting);
-                    style->setOutlineColour(d_outlineColours);
-                    style->setOutlineSize(d_outlineSize);
-                    elementIndex = static_cast<uint16_t>(outElements.size());
-                    outElements.push_back(std::move(style));
-                    d_styleChanged = false;
-                }
+                updateElement();
 
                 if (escaped)
                 {
@@ -206,6 +213,15 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
         }
 
         ++itIn;
+    }
+
+    // A backslash at the end escapes nothing
+    if (escaped)
+    {
+        outText.push_back('\\');
+        updateElement();
+        outElementIndices.push_back(elementIndex);
+        outOriginalIndices.push_back(startIndex);
     }
 
     // NB: don't shrink outElementIndices, it will be thrown away soon
