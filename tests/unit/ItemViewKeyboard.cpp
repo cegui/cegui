@@ -129,4 +129,13 @@ BOOST_AUTO_TEST_CASE(TreeViewScrollsToSubtreeItems)
     BOOST_TEST(scrollbar.getScrollPosition() == scrollbar.getDocumentSize() - scrollbar.getPageSize(), boost::test_tools::tolerance(0.01f));
 }
 
+BOOST_AUTO_TEST_CASE(TreeViewIsRedrawnIfTheExpanderMarginChanges)
+{
+    TreeView& view = static_cast<TreeView&>(createView("TaharezLook/TreeView", ViewSortMode::NoSorting));
+    d_context.draw();
+    BOOST_REQUIRE(!d_context.isDirty());
+    view.setSubtreeExpanderMargin(view.getSubtreeExpanderMargin() + 10.f);
+    BOOST_TEST(d_context.isDirty());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -157,7 +157,11 @@ float TreeView::getSubtreeExpanderMargin() const
 //----------------------------------------------------------------------------//
 void TreeView::setSubtreeExpanderMargin(float value)
 {
+    if (d_subtreeExpanderMargin == value)
+        return;
+
     d_subtreeExpanderMargin = value;
+    invalidateView(false);
 }
 
 //----------------------------------------------------------------------------//
