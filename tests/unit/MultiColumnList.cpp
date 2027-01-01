@@ -20,6 +20,8 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/widgets/ListHeaderSegment.h"
+#include "CEGUI/Exceptions.h"
 #include "CEGUI/widgets/MultiColumnList.h"
 #include "CEGUI/FontManager.h"
 #include "CEGUI/SchemeManager.h"
@@ -383,6 +385,27 @@ BOOST_AUTO_TEST_CASE(ColumnsAreSaved)
     BOOST_TEST((copy->getSortDirection() == ListHeaderSegment::SortDirection::Ascending));
     BOOST_TEST((copy->getColumnHeaderWidth(1) == cegui_absdim(100.f)));
     windows.destroyWindow(copy);
+}
+
+BOOST_AUTO_TEST_CASE(ColumnHeaderFieldsCanHaveAnyOrder)
+{
+    const unsigned int first = d_list->getColumnCount();
+    for (const char* const value : {"text:Name width:{0.5,10} id:7", "text:Name id:7 width:{0.5,10}",
+        "id:7 width:{0.5,10} text:Name", "width:{0.5,10} text:Name id:7"})
+    {
+        BOOST_TEST_CONTEXT(value)
+        {
+            d_list->setProperty("ColumnHeader", value);
+            const unsigned int column = d_list->getColumnCount() - 1;
+            BOOST_TEST(d_list->getHeaderSegmentForColumn(column).getText() == "Name");
+            BOOST_TEST(d_list->getHeaderSegmentForColumn(column).getID() == 7u);
+            BOOST_TEST((d_list->getColumnHeaderWidth(column) == UDim(0.5f, 10.f)));
+            d_list->removeColumn(column);
+        }
+    }
+
+    BOOST_CHECK_THROW(d_list->setProperty("ColumnHeader", "text:Name width:0.5 id:7"), InvalidRequestException);
+    BOOST_TEST(d_list->getColumnCount() == first);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

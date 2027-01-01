@@ -688,15 +688,14 @@ void MultiColumnList::addColumn(const String& value)
     // extract the caption field
     if (capstart != String::npos)
     {
-        capstart = value.find_first_of(":") + 1;
+        // The caption ends at the next field
+        size_t capend = String::npos;
+        for (const size_t start : { idstart, wstart })
+            if (start != String::npos && start > capstart)
+                capend = std::min(capend, start);
 
-        if (wstart == String::npos)
-            if (idstart == String::npos)
-                caption = value.substr(capstart);
-            else
-                caption = value.substr(capstart, idstart - capstart);
-        else
-            caption = value.substr(capstart, wstart - capstart);
+        capstart += 5; // length of "text:"
+        caption = value.substr(capstart, capend == String::npos ? capend : capend - capstart);
 
         // trim trailing whitespace
         TextUtils::trimTrailingChars(caption, TextUtils::DefaultWhitespace);
@@ -705,9 +704,12 @@ void MultiColumnList::addColumn(const String& value)
     // extract the width field
     if (wstart != String::npos)
     {
-        width = value.substr(wstart);
-        width = width.substr(width.find_first_of("{"));
-        width = width.substr(0, width.find_last_of("}") + 1);
+        const size_t open = value.find('{', wstart);
+        const size_t close = value.find('}', wstart);
+        if (open == String::npos || close == String::npos || close < open)
+            throw InvalidRequestException("The width of the column has to be in braces: " + value);
+
+        width = value.substr(open, close - open + 1);
     }
 
     // extract the id field.
