@@ -31,6 +31,7 @@
 
 #include "CEGUI/Singleton.h"
 #include "CEGUI/EventSet.h"
+#include <memory>
 #include <vector>
 
 #if defined(__WIN32__) || defined(_WIN32)
@@ -209,7 +210,7 @@ public:
     \brief
         Retrieves internal CEGUI clipboard, optionally synced with system wide clipboard
     */
-    Clipboard* getClipboard() const         {return d_clipboard;}
+    Clipboard* getClipboard() const         {return d_clipboard.get();}
 
     typedef std::vector<GUIContext*> GUIContextCollection;
     GUIContextCollection& getGUIContexts()         {return d_guiContexts;}
@@ -621,8 +622,8 @@ protected:
     ResourceProvider* d_resourceProvider;      //!< Holds the pointer to the ResourceProvider object given to us by the renderer or the System constructor.
     bool d_ourResourceProvider;
 
-    Clipboard* d_clipboard;         //!< Internal clipboard with optional sync with native clipboard
-    NativeClipboardProvider* d_nativeClipboardProvider; //!< the default native clipboard provider (only on Win32 for now)
+    std::unique_ptr<Clipboard> d_clipboard; //!< Internal clipboard with optional sync with native clipboard
+    std::unique_ptr<NativeClipboardProvider> d_nativeClipboardProvider; //!< the default native clipboard provider (only on Win32 for now)
 
     // scripting
     ScriptModule*    d_scriptModule;            //!< Points to the scripting support module.
@@ -630,7 +631,7 @@ protected:
 
     XMLParser*  d_xmlParser;        //!< XMLParser object we use to process xml files.
     bool        d_ourXmlParser;     //!< true when we created the xml parser.
-    DynamicModule* d_parserModule;  //! pointer to parser module.
+    std::unique_ptr<DynamicModule> d_parserModule; //!< Module of the XML parser, nullptr if the parser was given to us.
 
     static String   d_defaultXMLParserName; //!< Holds name of default XMLParser
 
@@ -638,10 +639,8 @@ protected:
     ImageCodec* d_imageCodec;
     //! true when we created the image codec.
     bool d_ourImageCodec;
-    /** Holds a pointer to the image codec module. If d_imageCodecModule is 0 we
-     *  are not owner of the image codec object
-     */
-    DynamicModule* d_imageCodecModule;
+    //! Module of the image codec, nullptr if the codec was given to us.
+    std::unique_ptr<DynamicModule> d_imageCodecModule;
     //! Holds the name of the default codec to use.
     static String d_defaultImageCodecName;
     //! true when we created the CEGUI::Logger based object.

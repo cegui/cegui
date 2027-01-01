@@ -113,15 +113,12 @@ System::System(Renderer& renderer,
     d_renderer(&renderer),
     d_resourceProvider(resourceProvider),
     d_ourResourceProvider(false),
-    d_clipboard(new Clipboard()),
-    d_nativeClipboardProvider(nullptr),
+    d_clipboard(std::make_unique<Clipboard>()),
     d_scriptModule(scriptModule),
     d_xmlParser(xmlParser),
     d_ourXmlParser(false),
-    d_parserModule(nullptr),
     d_imageCodec(imageCodec),
     d_ourImageCodec(false),
-    d_imageCodecModule(nullptr),
     d_ourLogger(Logger::getSingletonPtr() == nullptr),
     d_fallbackTextParser(std::make_unique<LegacyTextParser>())
 {
@@ -144,9 +141,9 @@ System::System(Renderer& renderer,
 #endif
 
 #if defined(__WIN32__) || defined(_WIN32)
-    d_nativeClipboardProvider = new Win32ClipboardProvider;
+    d_nativeClipboardProvider = std::make_unique<Win32ClipboardProvider>();
     // set the default win 32 clipboard provider
-    d_clipboard->setNativeProvider(d_nativeClipboardProvider);
+    d_clipboard->setNativeProvider(d_nativeClipboardProvider.get());
 #endif
 
     Logger& logger(Logger::getSingleton());
@@ -251,9 +248,6 @@ System::~System(void)
 
     }
 
-    if (d_nativeClipboardProvider != nullptr)
-        delete d_nativeClipboardProvider;
-
     cleanupImageCodec();
 
     // cleanup XML stuff
@@ -305,8 +299,6 @@ System::~System(void)
     if (d_ourLogger)
         delete Logger::getSingletonPtr();
 #endif
-
-    delete d_clipboard;
 }
 
 //---------------------------------------------------------------------------//
@@ -761,8 +753,7 @@ void System::cleanupXMLParser()
         deleteFunc(d_xmlParser);
 
         // delete the dynamic module for the xml parser
-        delete d_parserModule;
-        d_parserModule = nullptr;
+        d_parserModule.reset();
     }
 #ifdef CEGUI_STATIC
     else
@@ -779,7 +770,7 @@ void System::setXMLParser(const String& parserName)
 #ifndef CEGUI_STATIC
     cleanupXMLParser();
     // load dynamic module
-    d_parserModule = new DynamicModule(String("CEGUI") + parserName);
+    d_parserModule = std::make_unique<DynamicModule>(String("CEGUI") + parserName);
     // get pointer to parser creation function
     XMLParser* (*createFunc)(void) =
         reinterpret_cast<XMLParser* (*)(void)>(d_parserModule->getSymbolAddress("createParser"));
@@ -835,7 +826,6 @@ void System::setImageCodec(ImageCodec& codec)
     cleanupImageCodec();
     d_imageCodec = &codec;
     d_ourImageCodec = false;
-    d_imageCodecModule = nullptr;
 }
 
 //----------------------------------------------------------------------------//
@@ -850,9 +840,8 @@ void System::setupImageCodec(const String& codecName)
         CEGUI_UNUSED(codecName);
 #    else
         // load the appropriate image codec module
-        d_imageCodecModule = codecName.empty() ?
-            new DynamicModule(String("CEGUI") + d_defaultImageCodecName) :
-            new DynamicModule(String("CEGUI") + codecName);
+        d_imageCodecModule = std::make_unique<DynamicModule>(
+            String("CEGUI") + (codecName.empty() ? d_defaultImageCodecName : codecName));
 
         // use function from module to create the codec object.
         d_imageCodec = reinterpret_cast<ImageCodec*(*)(void)>(d_imageCodecModule->
@@ -875,8 +864,7 @@ void System::cleanupImageCodec()
         reinterpret_cast<void(*)(ImageCodec*)>(d_imageCodecModule->
             getSymbolAddress("destroyImageCodec"))(d_imageCodec);
 
-        delete d_imageCodecModule;
-        d_imageCodecModule = nullptr;
+        d_imageCodecModule.reset();
     }
 #if defined(CEGUI_STATIC)
     else
