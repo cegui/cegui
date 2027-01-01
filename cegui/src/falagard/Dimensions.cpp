@@ -80,61 +80,49 @@ UDim BaseDim::getUpperBoundAsUDim(const Window& wnd, DimensionType /*type*/) con
 
 //----------------------------------------------------------------------------//
 OperatorDim::OperatorDim() :
-    d_left(nullptr),
-    d_right(nullptr),
     d_op(DimensionOperator::NoOp)
 {
 }
 
 //----------------------------------------------------------------------------//
 OperatorDim::OperatorDim(DimensionOperator op) :
-    d_left(nullptr),
-    d_right(nullptr),
     d_op(op)
 {
 }
 
 //----------------------------------------------------------------------------//
 OperatorDim::OperatorDim(DimensionOperator op, BaseDim* left, BaseDim* right) :
-    d_left(left ? left->clone() : 0),
-    d_right(right ? right->clone() : 0),
+    d_left(left ? left->clone() : nullptr),
+    d_right(right ? right->clone() : nullptr),
     d_op(op)
 {
 }
 
 //----------------------------------------------------------------------------//
-OperatorDim::~OperatorDim()
-{
-    delete d_right;
-    delete d_left;
-}
+OperatorDim::~OperatorDim() = default;
 
 //----------------------------------------------------------------------------//
 void OperatorDim::setLeftOperand(const BaseDim* operand)
 {
-    delete d_left;
-    
-    d_left = operand ? operand->clone() : 0;
+    d_left.reset(operand ? operand->clone() : nullptr);
 }
 
 //----------------------------------------------------------------------------//
 BaseDim* OperatorDim::getLeftOperand() const
 {
-    return d_left;
+    return d_left.get();
 }
 
 //----------------------------------------------------------------------------//
 void OperatorDim::setRightOperand(const BaseDim* operand)
 {
-    delete d_right;
-    
-    d_right = operand ? operand->clone() : 0;
+    d_right.reset(operand ? operand->clone() : nullptr);
 }
 
 //----------------------------------------------------------------------------//
 BaseDim* OperatorDim::getRightOperand() const
 {
-    return d_right;
+    return d_right.get();
 }
 
 //----------------------------------------------------------------------------//
@@ -153,9 +141,9 @@ DimensionOperator OperatorDim::getOperator() const
 void OperatorDim::setNextOperand(const BaseDim* operand)
 {
     if (!d_left)
-        d_left = operand ? operand->clone() : 0;
+        d_left.reset(operand ? operand->clone() : nullptr);
     else if (!d_right)
-        d_right = operand ? operand->clone() : 0;
+        d_right.reset(operand ? operand->clone() : nullptr);
     else
         throw InvalidRequestException(
             "Both operands are already set.");
@@ -223,7 +211,7 @@ float OperatorDim::getValueImpl(const float lval, const float rval) const
 //----------------------------------------------------------------------------//
 BaseDim* OperatorDim::clone() const
 {
-    return new OperatorDim(d_op, d_left, d_right);
+    return new OperatorDim(d_op, d_left.get(), d_right.get());
 }
 
 //----------------------------------------------------------------------------//
@@ -516,7 +504,7 @@ void ImagePropertyDim::setSourceProperty(const String& property_name)
 const Image* ImagePropertyDim::getSourceImage(const Window& wnd) const
 {
     const String& image_name(wnd.getProperty(d_propertyName));
-    return image_name.empty() ? 0 : &ImageManager::getSingleton().get(image_name);
+    return image_name.empty() ? nullptr : &ImageManager::getSingleton().get(image_name);
 }
 
 //----------------------------------------------------------------------------//
@@ -933,40 +921,24 @@ void PropertyDim::writeXMLElementAttributes_impl(XMLSerializer& xml_stream) cons
 ////////////////////////////////////////////////////////////////////////////////
 
 //----------------------------------------------------------------------------//
-Dimension::Dimension()
-    : d_value(nullptr)
-    , d_type(DimensionType::Invalid)
+Dimension::Dimension(const BaseDim& dim, DimensionType type) :
+    d_value(dim.clone()),
+    d_type(type)
 {
 }
 
 //----------------------------------------------------------------------------//
-Dimension::~Dimension()
+Dimension::Dimension(const Dimension& other) :
+    d_value(other.d_value ? other.d_value->clone() : nullptr),
+    d_type(other.d_type)
 {
-    if (d_value)
-        delete d_value;
-}
-
-//----------------------------------------------------------------------------//
-Dimension::Dimension(const BaseDim& dim, DimensionType type)
-{
-    d_value = dim.clone();
-    d_type = type;
-}
-
-//----------------------------------------------------------------------------//
-Dimension::Dimension(const Dimension& other)
-{
-    d_value = other.d_value ? other.d_value->clone() : 0;
-    d_type = other.d_type;
 }
 
 //----------------------------------------------------------------------------//
 Dimension& Dimension::operator=(const Dimension& other)
 {
-    // Copy first because the other dimension can be this one
-    BaseDim* const value = other.d_value ? other.d_value->clone() : nullptr;
-    delete d_value;
-    d_value = value;
+    // reset() deletes the old value after the copy was made, because the other dimension can be this one
+    d_value.reset(other.d_value ? other.d_value->clone() : nullptr);
     d_type = other.d_type;
 
     return *this;
@@ -982,10 +954,8 @@ const BaseDim& Dimension::getBaseDimension() const
 //----------------------------------------------------------------------------//
 void Dimension::setBaseDimension(const BaseDim& dim)
 {
-    // Copy first because the value can be the current one
-    BaseDim* const value = dim.clone();
-    delete d_value;
-    d_value = value;
+    // reset() deletes the old value after the copy was made, because dim can be the old value
+    d_value.reset(dim.clone());
 }
 
 //----------------------------------------------------------------------------//

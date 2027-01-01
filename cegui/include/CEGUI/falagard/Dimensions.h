@@ -30,6 +30,7 @@
 #include "./Enums.h"
 #include "../UDim.h"
 #include "../Rectf.h"
+#include <memory>
 
 namespace CEGUI
 {
@@ -209,8 +210,8 @@ protected:
     void writeXMLElementName_impl(XMLSerializer& xml_stream) const override;
     void writeXMLElementAttributes_impl(XMLSerializer& xml_stream) const override;
 
-    BaseDim* d_left;
-    BaseDim* d_right;
+    std::unique_ptr<BaseDim> d_left;
+    std::unique_ptr<BaseDim> d_right;
     DimensionOperator d_op;
 
 private:
@@ -755,8 +756,7 @@ private:
 class CEGUIEXPORT Dimension
 {
 public:
-    Dimension();
-    ~Dimension();
+    Dimension() = default;
     Dimension(const Dimension& other);
     Dimension& operator=(const Dimension& other);
 
@@ -823,10 +823,10 @@ public:
                                     const Font* font) const;
 
 private:
-    //! Pointer to the value for this Dimension.
-    BaseDim* d_value;
+    //! The value of this Dimension, nullptr until one is set
+    std::unique_ptr<BaseDim> d_value;
     //! What we represent.
-    DimensionType d_type;
+    DimensionType d_type = DimensionType::Invalid;
 };
 
 /*!
