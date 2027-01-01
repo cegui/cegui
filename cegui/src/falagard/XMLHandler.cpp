@@ -552,7 +552,7 @@ namespace CEGUI
 
         if (d_layer == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, SectionElement, d_section->getSectionName(), LayerElement);
+            throwExceptionNotChildOfNode(d_widgetlook, SectionElement, attributes.getValueAsString(SectionNameAttribute), LayerElement);
         }
 
         String owner(attributes.getValueAsString(LookAttribute));

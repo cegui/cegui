@@ -332,4 +332,12 @@ BOOST_AUTO_TEST_CASE(LookWithItselfAsChildIsRejected)
     WidgetLookManager::getSingleton().eraseWidgetLook("SelfTest/Look");
 }
 
+BOOST_AUTO_TEST_CASE(SectionOutsideOfALayerIsRejected)
+{
+    BOOST_CHECK_THROW(WidgetLookManager::getSingleton().parseLookNFeelSpecificationFromString(
+        "<Falagard version=\"7\"><WidgetLook name=\"OrderTest/Invalid\"><StateImagery name=\"Enabled\">"
+        "<Section section=\"main\" /></StateImagery></WidgetLook></Falagard>"), Exception);
+    BOOST_TEST(!WidgetLookManager::getSingleton().isWidgetLookAvailable("OrderTest/Invalid"));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
