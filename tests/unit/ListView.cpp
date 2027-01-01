@@ -297,4 +297,26 @@ BOOST_AUTO_TEST_CASE(SortEnabled_IsEnabled_ListIsSorted)
     BOOST_REQUIRE_EQUAL(ITEM3, *(static_cast<String*>(index.d_modelData)));
 }
 
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(AutoSizeWithoutPixelAlignment)
+{
+    Window* const root = WindowManager::getSingleton().createWindow("DefaultWindow");
+    context.setRootWindow(root);
+    root->addChild(view);
+    for (const String& item : {ITEM1, ITEM2, ITEM3})
+        model.d_items.push_back(item);
+
+    view->setPixelAligned(false);
+    view->setSize(USize(cegui_absdim(70.3f), cegui_absdim(45.5f)));
+    view->prepareForRender();
+    view->setAutoResizeHeightEnabled(true);
+    const float frameHeight = view->getPixelSize().d_height - view->getViewRenderer()->getViewRenderArea().getHeight();
+    BOOST_TEST(view->getPixelSize().d_height >= frameHeight + font_height * 3.f);
+    BOOST_TEST(view->getPixelSize().d_height <= frameHeight + font_height * 3.f + 3.f);
+
+    root->removeChild(view);
+    context.setRootWindow(view);
+    WindowManager::getSingleton().destroyWindow(root);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

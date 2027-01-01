@@ -376,6 +376,7 @@ protected:
     ViewSortMode d_sortMode;
     bool d_isAutoResizeHeightEnabled;
     bool d_isAutoResizeWidthEnabled;
+    bool d_isResizingToContent = false;
 
     //TODO: move this into the renderer instead?
     float d_renderedMaxWidth;

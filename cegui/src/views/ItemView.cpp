@@ -1112,12 +1112,27 @@ bool ItemView::isAutoResizeWidthEnabled() const
 //----------------------------------------------------------------------------//
 void ItemView::resizeToContent()
 {
-    if (d_initialising ||
+    if (d_initialising || d_isResizingToContent ||
         !(d_isAutoResizeWidthEnabled || d_isAutoResizeHeightEnabled))
         return;
 
-    getViewRenderer()->resizeViewToContent(
-        d_isAutoResizeWidthEnabled, d_isAutoResizeHeightEnabled);
+    struct ResizingScope
+    {
+        explicit ResizingScope(bool& flag) : d_flag(flag) { d_flag = true; }
+        ~ResizingScope() { d_flag = false; }
+        bool& d_flag;
+    } scope(d_isResizingToContent);
+
+    // A new size can change the scrollbars and line breaks, so the content may need a different size.
+    // Limit the attempts because rounding can change the size each time.
+    for (int i = 0; i < 4 && !isDestructionStarted(); ++i)
+    {
+        const Sizef oldSize = getPixelSize();
+        getViewRenderer()->resizeViewToContent(
+            d_isAutoResizeWidthEnabled, d_isAutoResizeHeightEnabled);
+        if (getPixelSize() == oldSize)
+            break;
+    }
 }
 
 //----------------------------------------------------------------------------//
