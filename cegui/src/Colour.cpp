@@ -246,6 +246,7 @@ void Colour::invertColour(void)
 	d_red	= 1.0f - d_red;
 	d_green	= 1.0f - d_green;
 	d_blue	= 1.0f - d_blue;
+	d_argbValid = false;
 }
 
 
@@ -255,6 +256,7 @@ void Colour::invertColourWithAlpha(void)
 	d_red	= 1.0f - d_red;
 	d_green	= 1.0f - d_green;
 	d_blue	= 1.0f - d_blue;
+	d_argbValid = false;
 }
 
 /*!
