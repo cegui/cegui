@@ -124,19 +124,19 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
 
     uint16_t elementIndex = std::numeric_limits<uint16_t>().max();
     bool escaped = false;
-#if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32)
+    size_t startIndex = 0; // of the current character, escape sequence or tag
+#if (CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_UTF_8)
     for (auto itIn = inText.begin(); itIn != inText.end(); /**/)
     {
-#elif (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII)
-    for (auto itIn = inText.begin(); itIn != inText.end(); /**/)
-    {
-        outOriginalIndices.push_back(itIn - inText.begin());
+        const size_t codeUnitIndex = itIn - inText.begin();
 #else
     String::codepoint_iterator itIn(inText.begin(), inText.begin(), inText.end());
     while (itIn)
     {
-        outOriginalIndices.push_back(itIn.getCodeUnitIndexFromStart());
+        const size_t codeUnitIndex = itIn.getCodeUnitIndexFromStart();
 #endif
+        if (tagString.empty() && !escaped)
+            startIndex = codeUnitIndex;
 #if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII)
         const char32_t codePoint = static_cast<unsigned char>(*itIn);
 #else
@@ -198,6 +198,13 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
             }
         }
 
+        // One source index for every character of the output, which has no tags and escape characters
+        while (outOriginalIndices.size() < outText.size())
+        {
+            outOriginalIndices.push_back(startIndex);
+            startIndex = codeUnitIndex;
+        }
+
         ++itIn;
     }
 
@@ -205,7 +212,7 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
     outText.shrink_to_fit();
 
     // Skip remapping if mapping is 1 to 1
-    if (!outOriginalIndices.empty() && outOriginalIndices.back() == outOriginalIndices.size() - 1)
+    if (outOriginalIndices.size() == inText.size())
         outOriginalIndices.clear();
 
     if (outElements.size() >= static_cast<size_t>(std::numeric_limits<uint16_t>().max()))

@@ -69,6 +69,22 @@ struct RenderedTextFixture
         return renderedText.getExtents().d_width;
     }
 
+    size_t countVertices(const String& text, const Rectf* clipRect = nullptr)
+    {
+        RenderedText renderedText;
+        renderedText.renderText(text, &d_parser, &d_font);
+        renderedText.updateFormatting(1000.f);
+        std::vector<GeometryBuffer*> buffers;
+        renderedText.createRenderGeometry(buffers, glm::vec2(0.f, 0.f), nullptr, clipRect);
+        size_t count = 0;
+        for (GeometryBuffer* const buffer : buffers)
+        {
+            count += buffer->getVertexCount();
+            System::getSingleton().getRenderer()->destroyGeometryBuffer(*buffer);
+        }
+        return count;
+    }
+
     Font& d_font = FontManager::getSingleton().get("DejaVuSans-12");
     LegacyTextParser d_parser;
 };
@@ -115,22 +131,6 @@ BOOST_AUTO_TEST_CASE(ImagesTakeSpace)
 
 BOOST_AUTO_TEST_CASE(StyledTextIsDrawn)
 {
-    const auto countVertices = [this](const String& text)
-    {
-        RenderedText renderedText;
-        renderedText.renderText(text, &d_parser, &d_font);
-        renderedText.updateFormatting(1000.f);
-        std::vector<GeometryBuffer*> buffers;
-        renderedText.createRenderGeometry(buffers, glm::vec2(0.f, 0.f));
-        size_t count = 0;
-        for (GeometryBuffer* const buffer : buffers)
-        {
-            count += buffer->getVertexCount();
-            System::getSingleton().getRenderer()->destroyGeometryBuffer(*buffer);
-        }
-        return count;
-    };
-
     const size_t count = countVertices("Text");
     BOOST_TEST(count == 4u * 6u);
     BOOST_TEST(countVertices("[colour='FF00FF00'][padding='l:1 t:2 r:3 b:4'][vert-formatting='CentreAligned']Text") == count);
@@ -143,6 +143,24 @@ BOOST_AUTO_TEST_CASE(StyledTextIsDrawn)
         }
     }
     BOOST_TEST(countVertices("[underline='true'][bg-colour='FF0000FF'][reset='full']Text") == count);
+}
+
+// The cursor and the selection use these positions
+BOOST_DATA_TEST_CASE(TagsAndEscapesKeepThePositions,
+    bdata::make({"[colour='FF00FF00']ab", "a[colour='FF00FF00']b", "a[underline='true'][font='']b", "\\[ab", "a\\\\b", "a\\xb",
+        "[image-size='w:20 h:20']a[image='TaharezLook/MenuLeft']b"}), markup)
+{
+    const String text = markup;
+    RenderedText renderedText;
+    BOOST_TEST_REQUIRE(renderedText.renderText(text, &d_parser, &d_font));
+    renderedText.updateDynamicObjectExtents(nullptr);
+    renderedText.updateFormatting(1000.f);
+
+    // The last character is always the "b"
+    Rectf bounds;
+    BOOST_TEST_REQUIRE(renderedText.getTextIndexBounds(text.length() - 1, bounds));
+    BOOST_TEST(std::abs(bounds.right() - renderedText.getExtents().d_width) < 0.01f);
+    BOOST_TEST(renderedText.getTextIndexAtPoint(glm::vec2(bounds.left() + bounds.getWidth() * 0.5f, 2.f)) == text.length() - 1);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
