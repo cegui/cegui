@@ -178,7 +178,7 @@ void WindowManager::destroyWindow(Window* window)
                   d_windowRegistry.end(),
                   window);
 
-    String addressStr = SharedStringstream::GetPointerAddressAsString(&window);
+    String addressStr = SharedStringstream::GetPointerAddressAsString(window);
 
 	if (iter == d_windowRegistry.end())
     {

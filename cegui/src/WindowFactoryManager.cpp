@@ -341,13 +341,14 @@ void WindowFactoryManager::addFalagardWindowMapping(const String& newType,
         Logger::getSingleton().logEvent("Falagard mapping for type '" + newType + "' already exists - current mapping will be replaced.");
     }
 
-    String addressStr = SharedStringstream::GetPointerAddressAsString(&mapping);
+    FalagardWindowMapping& registeredMapping = d_falagardRegistry[newType];
+    registeredMapping = mapping;
+
+    String addressStr = SharedStringstream::GetPointerAddressAsString(&registeredMapping);
     Logger::getSingleton().logEvent("Creating falagard mapping for type '" +
         newType + "' using base type '" + targetType + "', window renderer '" +
         renderer + "' Look'N'Feel '" + lookName + "' and RenderEffect '" +
         effectName + "'. " + addressStr);
-
-    d_falagardRegistry[newType] = mapping;
 }
 
 void WindowFactoryManager::removeFalagardWindowMapping(const String& type)
