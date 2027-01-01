@@ -3316,15 +3316,14 @@ void Window::banPropertiesForAutoWindow()
 //----------------------------------------------------------------------------//
 Window* Window::findChildByNamePath_impl(const String& name_path) const
 {
-    //!!!TODO: optimize through immutable string_view!
     const size_t sep = name_path.find_first_of('/');
-    const String base_child(name_path.substr(0, sep));
+    const size_t name_length = (sep == String::npos) ? name_path.length() : sep;
 
     const size_t child_count = d_children.size();
     for (size_t i = 0; i < child_count; ++i)
     {
         auto child = getChildAtIndex(i);
-        if (child->getName() == base_child)
+        if (child->getName().length() == name_length && name_path.compare(0, name_length, child->getName()) == 0)
         {
             if (sep != String::npos && sep < name_path.length() - 1)
                 return child->findChild(name_path.substr(sep + 1));
