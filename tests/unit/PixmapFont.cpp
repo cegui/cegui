@@ -22,6 +22,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "TestContext.h"
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/FontManager.h"
 #include "CEGUI/ImageManager.h"
@@ -83,6 +84,38 @@ BOOST_AUTO_TEST_CASE(BrokenFontIsRemoved)
         </Font>
     </Fonts>)"), Exception);
     BOOST_TEST(!fonts.isDefined("BrokenFont"));
+}
+
+BOOST_AUTO_TEST_CASE(DestroyedFontsAreNotUsed)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    Font& ownFont = fonts.createFreeTypeFont("Own", 12.f, FontSizeUnit::Points, true, "DejaVuSans.ttf");
+    Font& defaultFont = fonts.createFreeTypeFont("Default", 14.f, FontSizeUnit::Points, true, "DejaVuSans.ttf");
+
+    TestContext context(Sizef(800.f, 600.f));
+    Window* const root = WindowManager::getSingleton().createWindow("DefaultWindow");
+    Window* const label = root->createChild("TaharezLook/Label");
+    Window* const editbox = root->createChild("TaharezLook/Editbox");
+    context.d_context.setRootWindow(root);
+    context.d_context.setDefaultFont(&defaultFont);
+    label->setText("Label");
+    editbox->setText("Text");
+    editbox->setFont(&ownFont);
+    editbox->activate();
+    context.d_context.draw();
+
+    fonts.destroy("Own");
+    BOOST_TEST(!editbox->getFont());
+    BOOST_TEST((editbox->getEffectiveFont() == &defaultFont));
+    context.d_context.draw();
+
+    int changeCount = 0;
+    label->subscribeEvent(Window::EventFontChanged, [&changeCount]() { ++changeCount; });
+    fonts.destroy("Default");
+    BOOST_TEST(changeCount == 1);
+    BOOST_TEST((context.d_context.getDefaultFont() != &defaultFont));
+    context.d_context.injectChar('a');
+    context.d_context.draw();
 }
 
 BOOST_AUTO_TEST_SUITE_END()

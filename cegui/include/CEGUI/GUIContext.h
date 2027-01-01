@@ -310,6 +310,9 @@ public:
     */
     Font* getDefaultFont() const;
 
+    //! Makes the context use another font because the given font gets destroyed.
+    void notifyFontDestroyed(const Font& font);
+
     /*!
     \brief
         Set the default Tooltip to be used by specifying a Window type.

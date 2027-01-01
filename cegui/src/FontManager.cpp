@@ -34,7 +34,10 @@
 #include "CEGUI/XMLSerializer.h"
 #include "CEGUI/Logger.h"
 #include "CEGUI/System.h"
+#include "CEGUI/GUIContext.h"
 #include "CEGUI/ResourceProvider.h"
+#include "CEGUI/Window.h"
+#include "CEGUI/WindowManager.h"
 #include "CEGUI/InputEvent.h"
 #include "CEGUI/SharedStringStream.h"
 
@@ -291,6 +294,29 @@ bool FontManager::isDefined(const String& font_name) const
     return d_registeredFonts.find(font_name) != d_registeredFonts.end();
 }
 
+//! Makes all windows and GUI contexts use another font.
+static void releaseFont(const Font& font)
+{
+    // The WindowManager does not exist any more if the system gets shut down
+    if (WindowManager* const windowManager = WindowManager::getSingletonPtr())
+    {
+        std::vector<Window*> windows;
+        for (auto it = windowManager->getIterator(); !it.isAtEnd(); ++it)
+            if ((*it)->getFont() == &font)
+                windows.push_back(*it);
+
+        // Event handlers can destroy windows
+        for (Window* const window : windows)
+            if (windowManager->isAlive(window))
+                window->setFont(nullptr);
+    }
+
+    // Event handlers can add and destroy contexts
+    const auto& contexts = System::getSingleton().getGUIContexts();
+    for (size_t i = 0; i < contexts.size(); ++i)
+        contexts[i]->notifyFontDestroyed(font);
+}
+
 void FontManager::destroyObject(
     FontRegistry::iterator ob)
 {
@@ -302,8 +328,10 @@ void FontManager::destroyObject(
     // Set up event args for event notification
     ResourceEventArgs args(ResourceTypeName, ob->first);
 
-    delete ob->second;
+    Font* const font = ob->second;
     d_registeredFonts.erase(ob);
+    releaseFont(*font);
+    delete font;
 
     // fire event signaling an object has been destroyed
     fireEvent(EventResourceDestroyed, args, EventNamespace);

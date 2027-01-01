@@ -1744,4 +1744,13 @@ Font* GUIContext::getDefaultFont() const
     return (iter != registeredFonts.end()) ? iter->second : nullptr;
 }
 
+//----------------------------------------------------------------------------//
+void GUIContext::notifyFontDestroyed(const Font& font)
+{
+    if (d_defaultFont == &font)
+        setDefaultFont(nullptr);
+    else if (!d_defaultFont && d_rootWindow)
+        d_rootWindow->notifyDefaultFontChanged(); // The first registered font is used without a default font
+}
+
 }
