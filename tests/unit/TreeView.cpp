@@ -29,6 +29,10 @@
 #include "TestContext.h"
 #include "InventoryModel.h"
 #include "CEGUI/Event.h"
+#include "CEGUI/falagard/ImageryComponent.h"
+#include "CEGUI/falagard/ImagerySection.h"
+#include "CEGUI/falagard/WidgetLookFeel.h"
+#include "CEGUI/falagard/WidgetLookManager.h"
 #include "CEGUI/text/Font.h"
 
 // Yup. We need this in order to easily inject/call event handlers without having
@@ -603,6 +607,22 @@ BOOST_AUTO_TEST_CASE(SubtreeCollapsed_RenderedHeightIsRestored)
     pressMouseButton(expanderPos, view);
     BOOST_TEST_REQUIRE(collapsed_nodes.size() == 1);
     BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() == height, tt::tolerance(0.001f));
+}
+
+//----------------------------------------------------------------------------//
+// The image of a skin may have been destroyed before the widget is created
+BOOST_AUTO_TEST_CASE(ExpanderWithoutImage)
+{
+    const WidgetLookFeel& look = WidgetLookManager::getSingleton().getWidgetLook("TaharezLook/TreeView");
+    auto& component = const_cast<ImageryComponent&>(look.getImagerySection("SubtreeExpander").getImageryComponents().front());
+    const Image* const image = component.getImage();
+    component.setImage(static_cast<const Image*>(nullptr));
+    Window* const tree = WindowManager::getSingleton().createWindow("TaharezLook/TreeView");
+    component.setImage(image);
+
+    view->addChild(tree);
+    BOOST_CHECK_NO_THROW(context.draw());
+    WindowManager::getSingleton().destroyWindow(tree);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

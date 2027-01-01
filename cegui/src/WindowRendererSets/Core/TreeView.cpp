@@ -143,7 +143,9 @@ void FalagardTreeView::renderTreeItem(TreeView* tree_view, const Rectf& items_ar
 static Sizef getImagerySize(const ImagerySection& section)
 {
     //!!!TODO: handle more than 1 imagerycomponent
-    return section.getImageryComponents().front().getImage()->getRenderedSize();
+    const auto& components = section.getImageryComponents();
+    const Image* const image = components.empty() ? nullptr : components.front().getImage();
+    return image ? image->getRenderedSize() : Sizef();
 }
 
 //----------------------------------------------------------------------------//
