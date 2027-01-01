@@ -36,6 +36,7 @@
 #include "CEGUI/SharedStringStream.h"
 #include "CEGUI/AspectMode.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <sstream>
@@ -245,6 +246,35 @@ namespace
             MandatoryString(" y :") >> val.y >> MandatoryString(" z :") >> val.z;
     }
 
+    //! Reads a colour of up to 8 hexadecimal digits, returns false for any other text.
+    bool readHexColour(const String& str, Colour& val)
+    {
+        char buffer[8]; // ARGB
+        if (str.size() > sizeof(buffer))
+            return false;
+
+        // Other characters of a UTF-32 string should not turn into digits
+        std::transform(str.begin(), str.end(), buffer, [](auto c) { return (c > 0 && c < 128) ? static_cast<char>(c) : ' '; });
+        const char* const end = buffer + str.size();
+        argb_t argb = 0;
+        const auto res = std::from_chars(buffer, end, argb, 16);
+        if (res.ec != std::errc() || res.ptr != end)
+            return false;
+
+        val.setARGB(argb);
+        return true;
+    }
+
+    String colourToString(const Colour& val)
+    {
+        char buffer[8];
+        char digits[8];
+        const auto res = std::to_chars(digits, digits + sizeof(digits), val.getARGB(), 16);
+        const auto zeros = sizeof(buffer) - static_cast<std::size_t>(res.ptr - digits);
+        std::copy(digits, res.ptr, std::fill_n(buffer, zeros, '0'));
+        return String(buffer, sizeof(buffer));
+    }
+
     //! Reads a value, returns \a defaultValue if the text is empty and throws if it is invalid
     template <typename T>
     T valueFromString(const String& str, const T& defaultValue)
@@ -278,6 +308,12 @@ namespace
 #endif
 
             T val = defaultValue;
+            if constexpr (std::is_same_v<T, Colour>)
+            {
+                if (readHexColour(str, val))
+                    return val;
+            }
+
             std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
             readValue(sstream, val);
             if (sstream.fail())
@@ -647,13 +683,11 @@ PropertyHelper<ColourRect>::fromString(const String& str)
 PropertyHelper<ColourRect>::string_return_type PropertyHelper<ColourRect>::toString(
     PropertyHelper<ColourRect>::pass_type val)
 {
+    if (val.isMonochromatic())
+        return colourToString(val.d_top_left);
+
     std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-
-    if(val.isMonochromatic())
-        sstream << val.d_top_left;
-    else
-        sstream << val;
-
+    sstream << val;
     return String(sstream.str());
 }
 
@@ -673,10 +707,7 @@ PropertyHelper<Colour>::fromString(const String& str)
 PropertyHelper<Colour>::string_return_type PropertyHelper<Colour>::toString(
     PropertyHelper<Colour>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return colourToString(val);
 }
 
 const String& PropertyHelper<Rectf>::getDataTypeName()

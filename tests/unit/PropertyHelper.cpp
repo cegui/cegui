@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "CEGUI/SharedStringStream.h"
 #include "CEGUI/PropertyHelper.h"
 #include "CEGUI/Colour.h"
 #include "CEGUI/ColourRect.h"
@@ -91,7 +92,9 @@ const ValueSample<double> DoubleSamples[] = {
     {"0", 0.0}, {"123", 123.0}, {"-123", -123.0}, {"123.1", 123.1}, {"-123.1", -123.1}, {"1e-05", 0.00001}};
 
 const ValueSample<Colour> ColourSamples[] = {
-    {"ffaa00c9", Colour(0xFFAA00C9)}, {"00000000", Colour(0x00000000)}, {"ffffffff", Colour(0xFFFFFFFF)}};
+    {"ffaa00c9", Colour(0xFFAA00C9)}, {"00000000", Colour(0x00000000)}, {"ffffffff", Colour(0xFFFFFFFF)}, {"00001234", Colour(0x00001234)},
+    {"FFAA00C9", Colour(0xFFAA00C9), false}, {"ff", Colour(0x000000FF), false}, {" ffaa00c9", Colour(0xFFAA00C9), false},
+    {"0xffaa00c9", Colour(0xFFAA00C9), false}, {"ffaa00c9 text", Colour(0xFFAA00C9), false}, {"", Colour(0xFF000000), false}};
 
 const ValueSample<ColourRect> ColourRectSamples[] = {
     {"tl:ffaa00c9 tr:aac9ff00 bl:00000000 br:12345678",
@@ -216,6 +219,11 @@ BOOST_AUTO_TEST_CASE(NumbersAreWrittenWith8Digits)
     BOOST_TEST(CEGUI::PropertyHelper<double>::toString(1234567890.0) == "1.2345679e+09");
 }
 
+BOOST_DATA_TEST_CASE(InvalidColoursAreRejected, bdata::make({"text", "1ffaa00c9", "#ffaa00"}), text)
+{
+    BOOST_CHECK_THROW(PropertyHelper<CEGUI::Colour>::fromString(text), InvalidRequestException);
+}
+
 BOOST_AUTO_TEST_CASE(InvalidNumbersAreRejected)
 {
     using Int = CEGUI::PropertyHelper<std::int32_t>;
@@ -258,6 +266,14 @@ BOOST_AUTO_TEST_CASE(Rotations)
     const glm::quat rotation = glm::quat(glm::radians(glm::vec3(-10.f, 20.f, -30.f)));
     BOOST_TEST((PropertyHelper<glm::quat>::fromString("x:10 y:-20 z:30") == rotation));
     BOOST_CHECK_THROW(PropertyHelper<glm::quat>::fromString("w:1 x:2"), InvalidRequestException);
+}
+
+BOOST_AUTO_TEST_CASE(ColoursAreWrittenInLowerCase)
+{
+    // A hexadecimal spinner leaves the shared stream in upper case
+    SharedStringstream::GetPreparedStream() << std::uppercase;
+    BOOST_TEST(PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFAA00C9)) == "ffaa00c9");
+    SharedStringstream::GetPreparedStream() << std::nouppercase;
 }
 
 BOOST_AUTO_TEST_SUITE_END()

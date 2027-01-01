@@ -75,14 +75,14 @@ BOOST_AUTO_TEST_CASE(PropertiesAndUserStrings)
     window->setText("Text");
     window->setAlpha(0.5f);
     window->setArea(UVector2(cegui_absdim(1), cegui_absdim(2)), USize(cegui_reldim(0.5f), cegui_absdim(4)));
-    window->setProperty("NormalTextColour", "FF112233");
+    window->setProperty("NormalTextColour", "ff112233");
     window->setUserString("Key", "Value");
     window->setVisible(false);
 
     Window* const copy = clone(*window);
     BOOST_TEST(copy->getText() == "Text");
     BOOST_TEST(copy->getUserString("Key") == "Value");
-    BOOST_TEST(copy->getProperty("NormalTextColour") == "FF112233");
+    BOOST_TEST(copy->getProperty("NormalTextColour") == "ff112233");
 }
 
 BOOST_AUTO_TEST_CASE(RendererAndLookOfAnUnmappedType)
