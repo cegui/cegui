@@ -440,6 +440,9 @@ protected:
     //! Returns the Rectf that contains the specified \a index.
     virtual Rectf getIndexRect(const ModelIndex& index) = 0;
 
+    //! Returns the children of \a parentIndex in the order in which the view shows them.
+    virtual std::vector<ModelIndex> getSortedChildren(const ModelIndex& parentIndex) = 0;
+
     void resizeToContent();
 };
 

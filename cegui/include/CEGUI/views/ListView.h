@@ -127,6 +127,7 @@ protected:
         float& max_width, float& total_height);
 
     Rectf getIndexRect(const ModelIndex& index) override;
+    std::vector<ModelIndex> getSortedChildren(const ModelIndex& parentIndex) override;
 
     std::vector<ListViewItemRenderingState> d_items;
     std::vector<ListViewItemRenderingState*> d_sortedItems;

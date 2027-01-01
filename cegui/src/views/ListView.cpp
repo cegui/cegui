@@ -383,4 +383,15 @@ Rectf ListView::getIndexRect(const ModelIndex& index)
 
     return Rectf(pos, item->d_size);
 }
+
+//----------------------------------------------------------------------------//
+std::vector<ModelIndex> ListView::getSortedChildren(const ModelIndex&)
+{
+    // The list only shows the children of the root index
+    prepareForRender();
+    std::vector<ModelIndex> children;
+    for (const ListViewItemRenderingState* item : d_sortedItems)
+        children.push_back(item->d_index);
+    return children;
+}
 }

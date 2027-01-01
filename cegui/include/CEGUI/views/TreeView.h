@@ -222,6 +222,7 @@ private:
     void resortView() override;
 
     Rectf getIndexRect(const ModelIndex& index) override;
+    std::vector<ModelIndex> getSortedChildren(const ModelIndex& parentIndex) override;
 };
 
 };

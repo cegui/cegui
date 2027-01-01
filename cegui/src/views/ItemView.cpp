@@ -32,6 +32,7 @@
 #include "CEGUI/GUIContext.h"
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/widgets/Scrollbar.h"
+#include <algorithm>
 
 namespace CEGUI
 {
@@ -483,18 +484,30 @@ void ItemView::onKeyDown(KeyEventArgs& e)
         parentIndex = lastSelection.d_parentIndex;
     }
 
-    const size_t childrenCount = d_itemModel->getChildCount(parentIndex);
-    if (childrenCount == 0)
+    const std::vector<ModelIndex> children = getSortedChildren(parentIndex);
+    if (isDestructionStarted() || children.empty())
         return;
 
-    auto nextSelectedChildId = (e.d_key == Key::Scan::ArrowDown) ?
-        std::min(lastSelectedChildId + 1, static_cast<ptrdiff_t>(childrenCount) - 1) :
-        std::max<ptrdiff_t>(0, lastSelectedChildId - 1);
-
-    if (nextSelectedChildId != -1 && nextSelectedChildId != lastSelectedChildId)
+    ptrdiff_t lastPosition = -1;
+    if (lastSelectedChildId >= 0 && static_cast<size_t>(lastSelectedChildId) < children.size())
     {
-        setSelectedIndex(d_itemModel->makeIndex(static_cast<size_t>(nextSelectedChildId), parentIndex));
+        const ModelIndex lastIndex = d_itemModel->makeIndex(static_cast<size_t>(lastSelectedChildId), parentIndex);
+        lastPosition = std::find_if(children.begin(), children.end(),
+            [&](const ModelIndex& index) { return d_itemModel->areIndicesEqual(index, lastIndex); }) - children.begin();
+    }
+
+    const ptrdiff_t nextPosition = (e.d_key == Key::Scan::ArrowDown) ?
+        std::min(lastPosition + 1, static_cast<ptrdiff_t>(children.size()) - 1) :
+        std::max<ptrdiff_t>(0, lastPosition - 1);
+
+    if (nextPosition != lastPosition)
+    {
         ++e.handled;
+        setSelectedIndex(children[static_cast<size_t>(nextPosition)]);
+
+        // An event handler may have changed the selection
+        if (!isDestructionStarted() && !d_indexSelectionStates.empty())
+            ensureIndexIsVisible(ModelIndex(d_indexSelectionStates.back().d_selectedIndex));
     }
 }
 

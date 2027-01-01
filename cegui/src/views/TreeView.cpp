@@ -555,10 +555,53 @@ void TreeView::expandSubtreeRecursive(TreeViewItemRenderingState& item)
 }
 
 //----------------------------------------------------------------------------//
-Rectf TreeView::getIndexRect(const ModelIndex&)
+//! Adds the height of all items above \a target and returns if it was found
+static bool addHeightAbove(const TreeViewItemRenderingState& parent, const TreeViewItemRenderingState& target, float& height)
 {
-    //TODO: implement for tree view. What do we do for indices in closed subtrees?
-    throw InvalidRequestException("Not implemented for tree view yet.");
+    for (const TreeViewItemRenderingState* child : parent.d_renderedChildren)
+    {
+        if (child == &target)
+            return true;
+
+        height += child->d_size.d_height;
+        if (addHeightAbove(*child, target, height))
+            return true;
+    }
+
+    return false;
+}
+
+//----------------------------------------------------------------------------//
+Rectf TreeView::getIndexRect(const ModelIndex& index)
+{
+    prepareForRender();
+
+    // Use the closest visible parent if the index is in a closed subtree
+    ModelIndex visibleIndex = index;
+    const TreeViewItemRenderingState* item = getTreeViewItemForIndex(visibleIndex);
+    while (!item)
+    {
+        visibleIndex = d_itemModel->getParentIndex(visibleIndex);
+        item = getTreeViewItemForIndex(visibleIndex);
+    }
+
+    if (item == &d_rootItemState)
+        return Rectf(0, 0, 0, 0);
+
+    glm::vec2 pos(getViewRenderer()->getSubtreeExpanderXIndent(item->d_nestedLevel), 0);
+    addHeightAbove(d_rootItemState, *item, pos.y);
+    return Rectf(pos, Sizef(getViewRenderer()->getSubtreeExpanderSize().d_width + item->d_size.d_width, item->d_size.d_height));
+}
+
+//----------------------------------------------------------------------------//
+std::vector<ModelIndex> TreeView::getSortedChildren(const ModelIndex& parentIndex)
+{
+    prepareForRender();
+    std::vector<ModelIndex> children;
+    if (const TreeViewItemRenderingState* const parent = getTreeViewItemForIndex(parentIndex))
+        for (const TreeViewItemRenderingState* child : parent->d_renderedChildren)
+            children.push_back(d_itemModel->makeIndex(child->d_childId, child->d_parentIndex));
+    return children;
 }
 
 }
