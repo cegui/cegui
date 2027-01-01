@@ -316,6 +316,10 @@ void ImageManager::destroyImageCollection(const String& prefix,
 void ImageManager::addBitmapImageFromFile(const String& name, const String& filename,
                                     const String& resource_group)
 {
+    // A texture without an image would stay in the renderer
+    if (isDefined(name))
+        throw AlreadyExistsException("Image already exists: " + name);
+
     // create texture from image
     Texture* tex = &System::getSingleton().getRenderer()->
         createTexture(name, filename,

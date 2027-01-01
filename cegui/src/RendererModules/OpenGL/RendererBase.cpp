@@ -40,6 +40,7 @@
 #include <sstream>
 #include <iostream>
 #include <algorithm>
+#include <memory>
 
 namespace CEGUI
 {
@@ -238,8 +239,10 @@ Texture& OpenGLRendererBase::createTexture(const String& name,
         throw AlreadyExistsException(
             "A texture named '" + name + "' already exists.");
 
-    OpenGLTexture* tex = createTexture_impl(name);
-    tex->initialise(filename, resourceGroup);
+    // Destroys the texture if the file can not be loaded
+    std::unique_ptr<OpenGLTexture> newTexture(createTexture_impl(name));
+    newTexture->initialise(filename, resourceGroup);
+    OpenGLTexture* const tex = newTexture.release();
     d_textures[name] = tex;
 
     logTextureCreation(name);
