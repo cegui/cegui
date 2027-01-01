@@ -21,6 +21,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/Exceptions.h"
+#include "CEGUI/Scheme.h"
 #include "CEGUI/SchemeManager.h"
 #include "CEGUI/WindowFactoryManager.h"
 
@@ -66,6 +67,26 @@ BOOST_AUTO_TEST_CASE(DestroyingRemovesWindowTypes)
 {
     SchemeManager::getSingleton().destroy("SchemeTest");
     BOOST_TEST(!isTypeMapped());
+}
+
+BOOST_AUTO_TEST_CASE(ProgressCallback)
+{
+    SchemeManager& manager = SchemeManager::getSingleton();
+    manager.destroy("SchemeTest");
+    manager.setAutoLoadResources(false);
+    Scheme& scheme = manager.createFromString(SchemeSource);
+    manager.setAutoLoadResources(true);
+    BOOST_TEST_REQUIRE(!isTypeMapped());
+
+    std::vector<String> stages;
+    scheme.loadResources([&stages](const String& stage)
+    {
+        BOOST_TEST(!isTypeMapped());
+        stages.push_back(stage);
+    });
+    BOOST_TEST(stages == std::vector<String>({"XML imagesets", "Image file imagesets", "Fonts", "LookNFeels",
+        "Window renderer factories", "Window factories", "Window type aliases", "Falagard mappings"}), boost::test_tools::per_element());
+    BOOST_TEST(isTypeMapped());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

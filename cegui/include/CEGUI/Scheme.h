@@ -31,6 +31,7 @@
 
 #include "CEGUI/String.h"
 #include "CEGUI/IteratorBase.h"
+#include <functional>
 #include <vector>
 
 #if defined(_MSC_VER)
@@ -76,14 +77,17 @@ public:
     */
     ~Scheme(void);
     
-	/*!
-	\brief
-		Loads all resources for this scheme.
+    //! Gets the name of the step that starts next, for example "Fonts"
+    using ResourceLoadProgressCallback = std::function<void(const String& stageName)>;
 
-	\return
-		Nothing.
-	*/
-	void	loadResources(void);
+    /*!
+    \brief
+        Loads all resources for this scheme.
+
+    \param progressCallback
+        Called before every step, also if the scheme has no such resources. Can be empty.
+    */
+    void loadResources(const ResourceLoadProgressCallback& progressCallback = {});
 
 
 	/*!

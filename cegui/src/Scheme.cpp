@@ -86,19 +86,28 @@ Scheme::~Scheme(void)
 /*************************************************************************
     Load all resources for this scheme
 *************************************************************************/
-void Scheme::loadResources(void)
+void Scheme::loadResources(const ResourceLoadProgressCallback& progressCallback)
 {
     Logger::getSingleton().logEvent("---- Beginning resource loading for GUI scheme '" + d_name + "' ----", LoggingLevel::Informative);
 
-    // load all resources specified for this scheme.
-    loadXMLImagesets();
-    loadImageFileImagesets();
-    loadFonts();
-    loadLookNFeels();
-    loadWindowRendererFactories();
-    loadWindowFactories();
-    loadFactoryAliases();
-    loadFalagardMappings();
+    static constexpr std::pair<const char*, void (Scheme::*)()> Steps[] =
+    {
+        { "XML imagesets", &Scheme::loadXMLImagesets },
+        { "Image file imagesets", &Scheme::loadImageFileImagesets },
+        { "Fonts", &Scheme::loadFonts },
+        { "LookNFeels", &Scheme::loadLookNFeels },
+        { "Window renderer factories", &Scheme::loadWindowRendererFactories },
+        { "Window factories", &Scheme::loadWindowFactories },
+        { "Window type aliases", &Scheme::loadFactoryAliases },
+        { "Falagard mappings", &Scheme::loadFalagardMappings },
+    };
+
+    for (const auto& step : Steps)
+    {
+        if (progressCallback)
+            progressCallback(step.first);
+        (this->*step.second)();
+    }
 
     Logger::getSingleton().logEvent("---- Resource loading for GUI scheme '" + d_name + "' completed ----", LoggingLevel::Informative);
 }
