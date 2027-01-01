@@ -136,6 +136,13 @@ void ListHeaderSegment::setDragMovingEnabled(bool setting)
 	{
 		d_movingEnabled = setting;
 
+		// if moving is now disabled, ensure the move operation is cancelled
+		if (!d_movingEnabled && d_dragMoving)
+		{
+			getGUIContext().setCursorImage(getEffectiveCursor());
+			releaseInput();
+		}
+
 		WindowEventArgs args(this);
 		onMovableSettingChanged(args);
 	}

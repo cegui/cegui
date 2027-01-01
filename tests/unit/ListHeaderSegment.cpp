@@ -57,4 +57,27 @@ BOOST_AUTO_TEST_CASE(RedrawnIfTheStateChanges)
     BOOST_TEST(redraws > 0);
 }
 
+BOOST_AUTO_TEST_CASE(DisablingTheMovementStopsIt)
+{
+    TestContext test(Sizef(800.f, 600.f));
+    GUIContext& context = test.d_context;
+    context.setRootWindow(WindowManager::getSingleton().createWindow("DefaultWindow"));
+    auto segment = static_cast<ListHeaderSegment*>(context.getRootWindow()->createChild("TaharezLook/ListHeaderSegment"));
+    segment->setSize(USize(cegui_absdim(100.f), cegui_absdim(20.f)));
+    segment->activate();
+    int stopCount = 0;
+    const Event::ScopedConnection connection = segment->subscribeEvent(ListHeaderSegment::EventSegmentDragStop, [&stopCount]() { ++stopCount; });
+
+    context.injectMousePosition(30.f, 10.f);
+    context.injectMouseButtonDown(MouseButton::Left);
+    context.injectMousePosition(60.f, 10.f);
+    BOOST_REQUIRE(segment->isBeingDragMoved());
+
+    segment->setDragMovingEnabled(false);
+    BOOST_TEST(!segment->isBeingDragMoved());
+    BOOST_TEST(!context.getInputCaptureWindow());
+    context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST(stopCount == 0); // the list header moves the column when the drag stops
+}
+
 BOOST_AUTO_TEST_SUITE_END()
