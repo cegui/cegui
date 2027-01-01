@@ -44,7 +44,7 @@ BOOST_FIXTURE_TEST_SUITE(SchemeLoading, SchemeFixture)
 
 BOOST_AUTO_TEST_CASE(LoadingAgainKeepsWindowTypes)
 {
-    BOOST_REQUIRE(isTypeMapped());
+    BOOST_TEST_REQUIRE(isTypeMapped());
 
     SchemeManager::getSingleton().createFromString(SchemeSource, XmlResourceExistsAction::Return);
     BOOST_TEST(isTypeMapped());

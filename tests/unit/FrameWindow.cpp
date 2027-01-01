@@ -98,7 +98,7 @@ BOOST_AUTO_TEST_CASE(ContentsFollowFrameAndTitleBar)
 BOOST_AUTO_TEST_CASE(SizingAtTitleBarOfWindowInBackground)
 {
     createFrameWindow(150.f)->activate();
-    BOOST_REQUIRE(!d_window->isInFront());
+    BOOST_TEST_REQUIRE(!d_window->isInFront());
 
     const glm::vec2 position = d_window->getTitlebar()->getUnclippedOuterRect().get().getPosition();
     click(position + glm::vec2(30.f, 1.f));
@@ -110,7 +110,7 @@ BOOST_AUTO_TEST_CASE(SizingAtTitleBarOfWindowInBackground)
 BOOST_AUTO_TEST_CASE(NoSizingEventWithoutSizing)
 {
     d_window->activate();
-    BOOST_REQUIRE(d_window->captureInput());
+    BOOST_TEST_REQUIRE(d_window->captureInput());
     d_window->releaseInput();
     BOOST_TEST(d_sizingStartedCount == 0);
     BOOST_TEST(d_sizingEndedCount == 0);

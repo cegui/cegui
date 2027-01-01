@@ -404,7 +404,7 @@ BOOST_AUTO_TEST_CASE(MultiLineEditboxDestroyedByScrollbar)
     auto editbox = static_cast<MultiLineEditbox*>(create("TaharezLook/MultiLineEditbox"));
     editbox->setText(text);
     d_context.draw();
-    BOOST_REQUIRE(editbox->getVertScrollbar()->isVisible());
+    BOOST_TEST_REQUIRE(editbox->getVertScrollbar()->isVisible());
     destroyOn(*editbox->getVertScrollbar(), Window::EventHidden);
     editbox->setText("");
     d_context.draw();

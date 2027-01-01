@@ -160,7 +160,7 @@ BOOST_AUTO_TEST_CASE(DragEndsWhenCaptureIsLost)
     BOOST_TEST(draggedCount == 1);
 
     CEGUI::Window* const captureWindow = d_context.getInputCaptureWindow();
-    BOOST_REQUIRE(captureWindow);
+    BOOST_TEST_REQUIRE(captureWindow);
     captureWindow->releaseInput();
 
     d_context.injectMousePosition(190.f, 15.f);

@@ -59,7 +59,7 @@ struct ItemViewKeyboardFixture : TestContext
         {
             d_context.injectKeyDown(key);
             d_context.injectKeyUp(key);
-            BOOST_REQUIRE(view.getIndexSelectionStates().size() == 1u);
+            BOOST_TEST_REQUIRE(view.getIndexSelectionStates().size() == 1u);
             texts += d_model.getData(view.getIndexSelectionStates().back().d_selectedIndex);
         }
         return texts;
@@ -99,7 +99,7 @@ BOOST_AUTO_TEST_CASE(ArrowKeysScrollToTheItem)
             d_context.draw();
             const Scrollbar& scrollbar = *view.getVertScrollbar();
             const float maxPosition = scrollbar.getDocumentSize() - scrollbar.getPageSize();
-            BOOST_REQUIRE(maxPosition > 0.f);
+            BOOST_TEST_REQUIRE(maxPosition > 0.f);
 
             pressKey(view, Key::Scan::ArrowDown);
             BOOST_TEST(scrollbar.getScrollPosition() == maxPosition, tt::tolerance(0.01f));
@@ -135,7 +135,7 @@ BOOST_AUTO_TEST_CASE(TreeViewIsRedrawnIfTheExpanderMarginChanges)
 {
     TreeView& view = static_cast<TreeView&>(createView("TaharezLook/TreeView", ViewSortMode::NoSorting));
     d_context.draw();
-    BOOST_REQUIRE(!d_context.isDirty());
+    BOOST_TEST_REQUIRE(!d_context.isDirty());
     view.setSubtreeExpanderMargin(view.getSubtreeExpanderMargin() + 10.f);
     BOOST_TEST(d_context.isDirty());
 }

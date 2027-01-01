@@ -41,8 +41,8 @@ struct DragContainerFixture : TestContext
         d_context.injectMousePosition(5.f, 5.f);
         d_context.injectMouseButtonDown(MouseButton::Left);
         d_context.injectMousePosition(30.f, 5.f);
-        BOOST_REQUIRE(d_item->isBeingDragged());
-        BOOST_REQUIRE(d_item->getCurrentDropTarget() == d_left);
+        BOOST_TEST_REQUIRE(d_item->isBeingDragged());
+        BOOST_TEST_REQUIRE(d_item->getCurrentDropTarget() == d_left);
 
         d_item->subscribeEvent(DragContainer::EventDragDropTargetChanged, [this]() { ++d_targetChangedCount; });
     }
@@ -122,7 +122,7 @@ BOOST_AUTO_TEST_CASE(TargetDestroyed)
 BOOST_AUTO_TEST_CASE(RootDestroyedAsTarget)
 {
     d_context.injectMousePosition(70.f, 80.f);
-    BOOST_REQUIRE(d_item->getCurrentDropTarget() == d_root);
+    BOOST_TEST_REQUIRE(d_item->getCurrentDropTarget() == d_root);
     WindowManager::getSingleton().destroyWindow(d_root);
     BOOST_TEST(!isAlive(d_item));
     BOOST_TEST(d_targetChangedCount <= 2);

@@ -276,7 +276,7 @@ BOOST_AUTO_TEST_CASE(SelectionModes)
 BOOST_AUTO_TEST_CASE(FindItems)
 {
     const ListboxItem* const item = d_list->findListItemWithText("c2", nullptr);
-    BOOST_REQUIRE(item);
+    BOOST_TEST_REQUIRE(item);
     BOOST_TEST((d_list->getItemGridReference(item) == MCLGridRef(1, 1)));
     BOOST_TEST(d_list->isListboxItemInColumn(item, 1));
     BOOST_TEST(!d_list->isListboxItemInRow(item, 0));

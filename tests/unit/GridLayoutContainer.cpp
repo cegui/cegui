@@ -46,7 +46,7 @@ BOOST_FIXTURE_TEST_SUITE(GridLayoutContainerTests, GridLayoutContainerFixture)
 BOOST_AUTO_TEST_CASE(EmptyCellsHaveAParent)
 {
     d_grid->setGridDimensions(3, 2);
-    BOOST_REQUIRE(d_grid->getChildCount() == 6u);
+    BOOST_TEST_REQUIRE(d_grid->getChildCount() == 6u);
     for (size_t i = 0; i < d_grid->getChildCount(); ++i)
         BOOST_TEST(d_grid->getChildAtIndex(i)->getParent() == d_grid);
 }

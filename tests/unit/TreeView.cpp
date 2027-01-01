@@ -41,7 +41,7 @@
 
 using namespace CEGUI;
 namespace tt = boost::test_tools;
-#define BOOST_REQUIRE_INDICES_EQUAL(i1, i2) BOOST_REQUIRE_EQUAL(i1.d_modelData, i2.d_modelData)
+#define REQUIRE_SAME_INDEX(i1, i2) BOOST_TEST_REQUIRE(i1.d_modelData == i2.d_modelData)
 
 //----------------------------------------------------------------------------//
 struct TreeViewFixture
@@ -114,7 +114,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_NoItems_ReturnsInvalidIndex)
 {
     ModelIndex index = view->indexAt(items_pos + glm::vec2(1, 0));
 
-    BOOST_REQUIRE(index.d_modelData == nullptr);
+    BOOST_TEST_REQUIRE(index.d_modelData == nullptr);
 }
 
 //----------------------------------------------------------------------------//
@@ -127,10 +127,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideObject_ReturnsCorrectIndex)
 
     ModelIndex index = view->indexAt(items_pos + glm::vec2(expander_width * 2, font_height / 2.0f));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(
-        model.getRoot().getChildren().at(0),
-        static_cast<InventoryItem*>(index.d_modelData));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(model.getRoot().getChildren().at(0) == static_cast<InventoryItem*>(index.d_modelData));
 }
 
 //----------------------------------------------------------------------------//
@@ -145,10 +143,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideObjectTreeWithOffset_ReturnsCorrectIn
         x_offset + expander_width * 2,
         y_offset + font_height / 2.0f));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(
-        model.getRoot().getChildren().at(0),
-        static_cast<InventoryItem*>(index.d_modelData));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(model.getRoot().getChildren().at(0) == static_cast<InventoryItem*>(index.d_modelData));
 }
 
 // Test fails so it's disabled. This should be fixed!
@@ -168,10 +164,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObjectTreeWithScrollbar_Returns
         expander_width * 2,
         9 * font_height + font_height / 2.0f));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(
-        model.getRoot().getChildren().at(49),
-        static_cast<InventoryItem*>(index.d_modelData));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(model.getRoot().getChildren().at(49) == static_cast<InventoryItem*>(index.d_modelData));
 }
 
 #endif
@@ -183,7 +177,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionOutsideObject_ReturnsInvalidIndex)
 
     ModelIndex index = view->indexAt(items_pos + glm::vec2(expander_width * 2, font_height * 3));
 
-    BOOST_REQUIRE(index.d_modelData == nullptr);
+    BOOST_TEST_REQUIRE(index.d_modelData == nullptr);
 }
 
 //----------------------------------------------------------------------------//
@@ -196,10 +190,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSecondObject_ReturnsCorrectIndex)
         expander_width * 2,
         font_height + font_height / 2));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(
-        model.getRoot().getChildren().at(1),
-        static_cast<InventoryItem*>(index.d_modelData));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(model.getRoot().getChildren().at(1) == static_cast<InventoryItem*>(index.d_modelData));
 }
 
 //----------------------------------------------------------------------------//
@@ -210,8 +202,8 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_InitialSelection_SelectsFirstObject)
     bool selected = view->setSelectedIndex(model.makeIndex(0, model.getRootIndex()));
     view->prepareForRender();
 
-    BOOST_REQUIRE(selected);
-    BOOST_REQUIRE(view->getRootItemState().d_renderedChildren.at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(selected);
+    BOOST_TEST_REQUIRE(view->getRootItemState().d_renderedChildren.at(0)->d_isSelected);
 }
 
 //----------------------------------------------------------------------------//
@@ -224,12 +216,12 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_SecondSelection_SelectsSecondObject)
     bool selected = view->setSelectedIndex(model.makeIndex(1, model.getRootIndex()));
     view->prepareForRender();
 
-    BOOST_REQUIRE(selected);
+    BOOST_TEST_REQUIRE(selected);
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(!children.at(0)->d_isSelected);
-    BOOST_REQUIRE(children.at(1)->d_isSelected);
+    BOOST_TEST_REQUIRE(!children.at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(children.at(1)->d_isSelected);
 }
 
 //----------------------------------------------------------------------------//
@@ -245,9 +237,9 @@ BOOST_AUTO_TEST_CASE(ItemAdded_ProperSelectionIsPersisted)
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(!children.at(0)->d_isSelected);
-    BOOST_REQUIRE(!children.at(1)->d_isSelected);
-    BOOST_REQUIRE(children.at(2)->d_isSelected);
+    BOOST_TEST_REQUIRE(!children.at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(!children.at(1)->d_isSelected);
+    BOOST_TEST_REQUIRE(children.at(2)->d_isSelected);
 }
 
 //----------------------------------------------------------------------------//
@@ -264,10 +256,10 @@ BOOST_AUTO_TEST_CASE(ItemAdded_ProperChildSelectionIsPersisted)
     view->prepareForRender();
 
     const std::vector<TreeViewItemRenderingState*>& children = view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(!children.at(0)->d_isSelected);
-    BOOST_REQUIRE(!children.at(1)->d_isSelected);
-    BOOST_REQUIRE(!children.at(2)->d_isSelected);
-    BOOST_REQUIRE(children.at(2)->d_renderedChildren.at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(!children.at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(!children.at(1)->d_isSelected);
+    BOOST_TEST_REQUIRE(!children.at(2)->d_isSelected);
+    BOOST_TEST_REQUIRE(children.at(2)->d_renderedChildren.at(0)->d_isSelected);
 }
 
 //----------------------------------------------------------------------------//
@@ -285,12 +277,12 @@ BOOST_AUTO_TEST_CASE(ItemAdded_InExpandedSubtree_IsRendered)
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE_EQUAL(1, children.at(0)->d_renderedChildren.size());
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.size() == 1);
 
     model.addRandomItemWithChildren(child_index, 0);
     view->prepareForRender();
-    BOOST_REQUIRE_EQUAL(2, children.at(0)->d_renderedChildren.size());
-    BOOST_REQUIRE_EQUAL(2, children.at(0)->d_totalChildCount);
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.size() == 2);
+    BOOST_TEST_REQUIRE(children.at(0)->d_totalChildCount == 2);
 }
 
 //----------------------------------------------------------------------------//
@@ -309,10 +301,10 @@ BOOST_AUTO_TEST_CASE(ItemRemoved_NothingIsSelectedAndRenderingHeightIsUpdated)
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE_EQUAL(1, view->getRootItemState().d_renderedChildren.size());
-    BOOST_REQUIRE_EQUAL(1, view->getRootItemState().d_totalChildCount);
-    BOOST_REQUIRE(!children.at(0)->d_isSelected);
-    BOOST_REQUIRE(view->getRenderedTotalHeight() <= (itemSize + 0.01f));
+    BOOST_TEST_REQUIRE(view->getRootItemState().d_renderedChildren.size() == 1);
+    BOOST_TEST_REQUIRE(view->getRootItemState().d_totalChildCount == 1);
+    BOOST_TEST_REQUIRE(!children.at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() <= (itemSize + 0.01f));
 }
 
 //----------------------------------------------------------------------------//
@@ -324,10 +316,10 @@ BOOST_AUTO_TEST_CASE(InitialState_NoSubtreesOpenedAndCountIsComputedRight)
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(!children.at(0)->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(1, children.at(0)->d_totalChildCount);
-    BOOST_REQUIRE(!children.at(1)->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(1, children.at(1)->d_totalChildCount);
+    BOOST_TEST_REQUIRE(!children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_totalChildCount == 1);
+    BOOST_TEST_REQUIRE(!children.at(1)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(1)->d_totalChildCount == 1);
 }
 
 //----------------------------------------------------------------------------//
@@ -342,7 +334,7 @@ BOOST_AUTO_TEST_CASE(CursorMoved_OverSubtreeExpander_DoesNotTriggerExpanding)
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(!children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(!children.at(0)->d_subtreeIsExpanded);
 }
 
 //----------------------------------------------------------------------------//
@@ -352,25 +344,25 @@ BOOST_AUTO_TEST_CASE(CursorPressed_ExpandAndCollapseEventsFired)
     model.addRandomItemWithChildren(model.getRootIndex(), 0, 3);
     view->prepareForRender();
 
-    BOOST_REQUIRE_EQUAL(3, view->getRootItemState().d_renderedChildren.at(0)->d_totalChildCount);
+    BOOST_TEST_REQUIRE(view->getRootItemState().d_renderedChildren.at(0)->d_totalChildCount == 3);
 
     ModelIndex target_node = model.makeIndex(0, model.getRootIndex());
     pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
-    BOOST_REQUIRE_INDICES_EQUAL(target_node, expanded_nodes.at(0));
-    BOOST_REQUIRE(collapsed_nodes.empty());
+    REQUIRE_SAME_INDEX(target_node, expanded_nodes.at(0));
+    BOOST_TEST_REQUIRE(collapsed_nodes.empty());
     view->prepareForRender();
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(3, children.at(0)->d_renderedChildren.size());
+    BOOST_TEST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.size() == 3);
 
     // collapse
     pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
-    BOOST_REQUIRE_INDICES_EQUAL(target_node, expanded_nodes.at(0));
-    BOOST_REQUIRE_INDICES_EQUAL(target_node, collapsed_nodes.at(0));
-    BOOST_REQUIRE(!children.at(0)->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(0, children.at(0)->d_renderedChildren.size());
+    REQUIRE_SAME_INDEX(target_node, expanded_nodes.at(0));
+    REQUIRE_SAME_INDEX(target_node, collapsed_nodes.at(0));
+    BOOST_TEST_REQUIRE(!children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.size() == 0);
 }
 
 //----------------------------------------------------------------------------//
@@ -386,17 +378,17 @@ BOOST_AUTO_TEST_CASE(CursorPressed_ExpandChild)
         view->getViewRenderer()->getSubtreeExpanderXIndent(1) + expander_width / 2,
         font_height + font_height / 2), view);
     ModelIndex first_node = model.makeIndex(0, model.getRootIndex());
-    BOOST_REQUIRE_INDICES_EQUAL(first_node, expanded_nodes.at(0));
-    BOOST_REQUIRE_INDICES_EQUAL(model.makeIndex(0, first_node), expanded_nodes.at(1));
-    BOOST_REQUIRE(collapsed_nodes.empty());
+    REQUIRE_SAME_INDEX(first_node, expanded_nodes.at(0));
+    REQUIRE_SAME_INDEX(model.makeIndex(0, first_node), expanded_nodes.at(1));
+    BOOST_TEST_REQUIRE(collapsed_nodes.empty());
 
     view->prepareForRender();
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(4, children.at(0)->d_renderedChildren.size());
-    BOOST_REQUIRE(children.at(0)->d_renderedChildren.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.size() == 4);
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.at(0)->d_subtreeIsExpanded);
 }
 
 BOOST_AUTO_TEST_CASE(CursorPressed_OnRightEdgeOfExpander_Expands)
@@ -406,10 +398,10 @@ BOOST_AUTO_TEST_CASE(CursorPressed_OnRightEdgeOfExpander_Expands)
 
     const float expander_right = view->getSubtreeExpanderMargin() + expander_width;
     pressMouseButton(items_pos + glm::vec2(expander_right + 0.5f, font_height / 2), view);
-    BOOST_REQUIRE(expanded_nodes.empty());
+    BOOST_TEST_REQUIRE(expanded_nodes.empty());
 
     pressMouseButton(items_pos + glm::vec2(expander_right - 0.5f, font_height / 2), view);
-    BOOST_REQUIRE_EQUAL(1, expanded_nodes.size());
+    BOOST_TEST_REQUIRE(expanded_nodes.size() == 1);
 }
 
 //----------------------------------------------------------------------------//
@@ -420,7 +412,7 @@ BOOST_AUTO_TEST_CASE(Draw_WithoutFont_DoesNotCrash)
     static_cast<TreeView*>(detached_view)->setModel(&model);
     model.addRandomItemWithChildren(model.getRootIndex(), 0);
 
-    BOOST_REQUIRE(!detached_view->getEffectiveFont());
+    BOOST_TEST_REQUIRE(!detached_view->getEffectiveFont());
     detached_view->draw();
 
     WindowManager::getSingleton().destroyWindow(detached_view);
@@ -437,13 +429,13 @@ BOOST_AUTO_TEST_CASE(SubtreeExpanded_SelectionChanges_DoesNotChangeExpandedState
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
 
     view->setSelectedIndex(model.makeIndex(1, model.getRootIndex()));
     view->prepareForRender();
 
-    BOOST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
-    BOOST_REQUIRE(children.at(1)->d_isSelected);
+    BOOST_TEST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(1)->d_isSelected);
 }
 
 BOOST_AUTO_TEST_CASE(SetSelectedItem_ChildInExpandedSubtree_SelectsChild)
@@ -456,13 +448,13 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_ChildInExpandedSubtree_SelectsChild)
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
 
     view->setSelectedIndex(model.makeIndex(0, model.makeIndex(0, model.getRootIndex())));
     view->prepareForRender();
 
-    BOOST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
-    BOOST_REQUIRE(children.at(0)->d_renderedChildren.at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(children.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.at(0)->d_isSelected);
 }
 
 BOOST_AUTO_TEST_CASE(ExpandAll)
@@ -480,17 +472,17 @@ BOOST_AUTO_TEST_CASE(ExpandAll)
         view->getRootItemState().d_renderedChildren;
 
     const TreeViewItemRenderingState* first_child = children.at(0);
-    BOOST_REQUIRE(first_child->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(3, first_child->d_renderedChildren.size());
-    BOOST_REQUIRE(children.at(1)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(first_child->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(first_child->d_renderedChildren.size() == 3);
+    BOOST_TEST_REQUIRE(children.at(1)->d_subtreeIsExpanded);
 
-    BOOST_REQUIRE(first_child->d_renderedChildren.at(0)->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(1, first_child->d_renderedChildren.at(0)->d_renderedChildren.size());
+    BOOST_TEST_REQUIRE(first_child->d_renderedChildren.at(0)->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(first_child->d_renderedChildren.at(0)->d_renderedChildren.size() == 1);
 
     const TreeViewItemRenderingState* child2 =
         first_child->d_renderedChildren.at(0)->d_renderedChildren.at(0);
-    BOOST_REQUIRE(child2->d_subtreeIsExpanded);
-    BOOST_REQUIRE_EQUAL(2, child2->d_renderedChildren.size());
+    BOOST_TEST_REQUIRE(child2->d_subtreeIsExpanded);
+    BOOST_TEST_REQUIRE(child2->d_renderedChildren.size() == 2);
 }
 
 BOOST_AUTO_TEST_CASE(GetTreeViewItemForIndex)
@@ -521,19 +513,16 @@ BOOST_AUTO_TEST_CASE(GetTreeViewItemForIndex)
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
 
-    BOOST_REQUIRE_EQUAL(&view->getRootItemState(), view->getTreeViewItemForIndex(root_index));
-    BOOST_REQUIRE_EQUAL(children.at(0), view->getTreeViewItemForIndex(index0));
-    BOOST_REQUIRE_EQUAL(children.at(1), view->getTreeViewItemForIndex(model.makeIndex(1, root_index)));
+    BOOST_TEST_REQUIRE(&view->getRootItemState() == view->getTreeViewItemForIndex(root_index));
+    BOOST_TEST_REQUIRE(children.at(0) == view->getTreeViewItemForIndex(index0));
+    BOOST_TEST_REQUIRE(children.at(1) == view->getTreeViewItemForIndex(model.makeIndex(1, root_index)));
 
     // subtree not opened now.
-    BOOST_REQUIRE_EQUAL(
-        static_cast<TreeViewItemRenderingState*>(nullptr),
-        view->getTreeViewItemForIndex(index0_child));
+    BOOST_TEST_REQUIRE(static_cast<TreeViewItemRenderingState*>(nullptr) == view->getTreeViewItemForIndex(index0_child));
     pressMouseButton(items_pos + glm::vec2(expander_width / 2, font_height / 2), view);
     view->prepareForRender();
 
-    BOOST_REQUIRE_EQUAL(children.at(0)->d_renderedChildren.at(0),
-        view->getTreeViewItemForIndex(index0_child));
+    BOOST_TEST_REQUIRE(children.at(0)->d_renderedChildren.at(0) == view->getTreeViewItemForIndex(index0_child));
 }
 
 BOOST_AUTO_TEST_CASE(SortEnabled_IsEnabled_TreeIsSorted)
@@ -565,14 +554,13 @@ BOOST_AUTO_TEST_CASE(SortEnabled_IsEnabled_TreeIsSorted)
 
     const std::vector<TreeViewItemRenderingState*>& children =
         view->getRootItemState().d_renderedChildren;
-    BOOST_REQUIRE_EQUAL(2, children.at(0)->d_childId);
-    BOOST_REQUIRE_EQUAL(1, children.at(1)->d_childId);
-    BOOST_REQUIRE_EQUAL(0, children.at(2)->d_childId);
+    BOOST_TEST_REQUIRE(children.at(0)->d_childId == 2);
+    BOOST_TEST_REQUIRE(children.at(1)->d_childId == 1);
+    BOOST_TEST_REQUIRE(children.at(2)->d_childId == 0);
 
-    BOOST_REQUIRE_EQUAL(1, children.at(2)->d_renderedChildren.at(0)->d_childId);
+    BOOST_TEST_REQUIRE(children.at(2)->d_renderedChildren.at(0)->d_childId == 1);
 
-    BOOST_REQUIRE_EQUAL(0,
-        children.at(2)->d_renderedChildren.at(1)->d_renderedChildren.at(2)->d_childId);
+    BOOST_TEST_REQUIRE(children.at(2)->d_renderedChildren.at(1)->d_renderedChildren.at(2)->d_childId == 0);
 }
 
 BOOST_AUTO_TEST_CASE(MultipleLevelsHierarchy_RenderedMaxWidthGreaterThanViewSize)
@@ -590,7 +578,7 @@ BOOST_AUTO_TEST_CASE(MultipleLevelsHierarchy_RenderedMaxWidthGreaterThanViewSize
 
     view->expandAllSubtrees();
 
-    BOOST_REQUIRE(view->getRenderedMaxWidth() > 100);
+    BOOST_TEST_REQUIRE(view->getRenderedMaxWidth() > 100.f);
 }
 
 //----------------------------------------------------------------------------//
@@ -604,9 +592,9 @@ BOOST_AUTO_TEST_CASE(EventHandlersSeeTheChangedItems)
         return true;
     });
     model.addRandomItemWithChildren(model.getRootIndex(), 0, 0);
-    BOOST_REQUIRE_EQUAL(1, count);
+    BOOST_TEST_REQUIRE(count == 1);
     model.removeItem(model.makeIndex(0, model.getRootIndex()));
-    BOOST_REQUIRE_EQUAL(0, count);
+    BOOST_TEST_REQUIRE(count == 0);
 }
 
 //----------------------------------------------------------------------------//
@@ -619,11 +607,11 @@ BOOST_AUTO_TEST_CASE(SubtreeCollapsed_RenderedHeightIsRestored)
 
     const glm::vec2 expanderPos = items_pos + glm::vec2(expander_width / 2, font_height / 2);
     pressMouseButton(expanderPos, view);
-    BOOST_REQUIRE_EQUAL(1, expanded_nodes.size());
+    BOOST_TEST_REQUIRE(expanded_nodes.size() == 1);
     BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() == height * 4.f, tt::tolerance(0.01f));
 
     pressMouseButton(expanderPos, view);
-    BOOST_REQUIRE_EQUAL(1, collapsed_nodes.size());
+    BOOST_TEST_REQUIRE(collapsed_nodes.size() == 1);
     BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() == height, tt::tolerance(0.001f));
 }
 

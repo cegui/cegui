@@ -73,7 +73,7 @@ struct TabControlFixture
         for (size_t i = 0; i < d_tabControl->getTabCount(); ++i)
         {
             CEGUI::Window* contents = d_tabControl->getTabContentsAtIndex(i);
-            BOOST_REQUIRE(contents);
+            BOOST_TEST_REQUIRE(contents);
             BOOST_TEST(contents->isVisible() == (contents == selected));
             BOOST_TEST(d_tabControl->isTabContentsSelected(contents) == (contents == selected));
         }

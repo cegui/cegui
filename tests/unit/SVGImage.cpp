@@ -62,8 +62,8 @@ DrawnShape draw(const SVGData& svg, float scale, bool antiAliased)
         for (size_t i = 0; i + stride <= data.size(); i += stride)
         {
             const glm::vec4 pos = buffer->getModelMatrix() * glm::vec4(data[i], data[i + 1], data[i + 2], 1.f);
-            BOOST_REQUIRE(std::isfinite(pos.x));
-            BOOST_REQUIRE(std::isfinite(pos.y));
+            BOOST_TEST_REQUIRE(std::isfinite(pos.x));
+            BOOST_TEST_REQUIRE(std::isfinite(pos.y));
             const glm::vec2 point(pos.x, pos.y);
             if (!result.vertexCount++)
             {
@@ -90,7 +90,7 @@ DrawnShape drawXML(const String& shape, float scale = 1.f, bool antiAliased = fa
     SVGData svg("SVGTest");
     System::getSingleton().getXMLParser()->parseXMLString(svg,
         "<svg version=\"1.1\" width=\"100px\" height=\"100px\">" + shape + "</svg>", "");
-    BOOST_REQUIRE_EQUAL(svg.getShapes().size(), 1u);
+    BOOST_TEST_REQUIRE(svg.getShapes().size() == 1u);
     return draw(svg, scale, antiAliased);
 }
 

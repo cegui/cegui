@@ -74,7 +74,7 @@ BOOST_AUTO_TEST_CASE(SavedLooksAreTheSame)
             const String copyName = "SkinsTest/" + name;
             String xml = looks.getWidgetLookAsString(name);
             const size_t pos = xml.find("\"" + name + "\"");
-            BOOST_REQUIRE((pos != String::npos));
+            BOOST_TEST_REQUIRE((pos != String::npos));
             xml.replace(pos + 1, name.size(), copyName);
 
             looks.parseLookNFeelSpecificationFromString(xml);
@@ -148,7 +148,7 @@ BOOST_AUTO_TEST_CASE(DirectionChangesAreDrawn)
             BOOST_TEST(d_context.isDirty());
             if (String(type) == "TaharezLook/Slider")
             {
-                BOOST_REQUIRE(thumb);
+                BOOST_TEST_REQUIRE(thumb);
                 BOOST_TEST((thumb->getPixelPosition() != oldPosition));
             }
         }

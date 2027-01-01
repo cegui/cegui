@@ -175,7 +175,7 @@ BOOST_AUTO_TEST_CASE(SiblingsDestroyedByDeactivationWhenRemoved)
     CEGUI::Window* sibling2 = createButton(*parent);
     CEGUI::Window* const last = createButton(*parent);
     active->activate();
-    BOOST_REQUIRE(active->isActive());
+    BOOST_TEST_REQUIRE(active->isActive());
     active->subscribeEvent(CEGUI::Window::EventDeactivated, [&]
     {
         destroy(sibling1);
@@ -227,7 +227,7 @@ BOOST_AUTO_TEST_CASE(SiblingsDestroyedWhenDrawn)
 BOOST_AUTO_TEST_CASE(SurfaceOwnerDestroyedWhenDrawn)
 {
     d_first->setUsingAutoRenderingSurface(true);
-    BOOST_REQUIRE(d_first->getRenderingSurface());
+    BOOST_TEST_REQUIRE(d_first->getRenderingSurface());
     createButton(*d_first)->subscribeEvent(CEGUI::Window::EventRenderingEnded, [&] { destroy(d_first); });
 
     d_context.draw();
@@ -245,8 +245,8 @@ BOOST_AUTO_TEST_CASE(HiddenMenusFireEventsAndLoseTheFocus)
         menu->subscribeEvent(CEGUI::Window::EventHidden, [&] { ++hiddenCount; });
         menu->activate();
         menu->captureInput();
-        BOOST_REQUIRE(menu->isFocused());
-        BOOST_REQUIRE_EQUAL(d_context.getInputCaptureWindow(), menu);
+        BOOST_TEST_REQUIRE(menu->isFocused());
+        BOOST_TEST_REQUIRE(d_context.getInputCaptureWindow() == menu);
 
         menu->hide();
         BOOST_TEST(hiddenCount == 1);

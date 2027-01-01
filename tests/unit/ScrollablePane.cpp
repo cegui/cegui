@@ -95,7 +95,7 @@ BOOST_AUTO_TEST_CASE(ChildIsAddedAtTheIndex)
 {
     Window* const first = WindowManager::getSingleton().createWindow("DefaultWindow", "first");
     d_pane->addChildAtIndex(first, 0);
-    BOOST_REQUIRE(d_pane->getContentPane()->getChildCount() == 2u);
+    BOOST_TEST_REQUIRE(d_pane->getContentPane()->getChildCount() == 2u);
     BOOST_TEST(d_pane->getContentPane()->getChildAtIndex(0) == first);
     BOOST_TEST(d_pane->getContentPane()->getChildAtIndex(1) == d_child);
 }

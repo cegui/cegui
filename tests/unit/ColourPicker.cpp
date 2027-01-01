@@ -77,7 +77,7 @@ BOOST_FIXTURE_TEST_SUITE(ColourPicker, ColourPickerFixture)
 BOOST_AUTO_TEST_CASE(HidingClosesTheDialog)
 {
     click();
-    BOOST_REQUIRE(isDialogOpen());
+    BOOST_TEST_REQUIRE(isDialogOpen());
 
     d_picker->hide();
     BOOST_TEST(!isDialogOpen());
@@ -93,7 +93,7 @@ BOOST_AUTO_TEST_CASE(DestroyingClosesTheSharedDialog)
 {
     d_root->createChild("Vanilla/ColourPicker"); // keeps the dialog alive
     click();
-    BOOST_REQUIRE(d_root->getChildCount() == 3);
+    BOOST_TEST_REQUIRE(d_root->getChildCount() == 3);
 
     d_root->destroyChild(d_picker);
     BOOST_TEST(d_root->getChildCount() == 1);

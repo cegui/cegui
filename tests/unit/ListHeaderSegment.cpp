@@ -38,7 +38,7 @@ BOOST_AUTO_TEST_CASE(RedrawnIfTheStateChanges)
     segment->setSize(USize(cegui_absdim(100.f), cegui_absdim(20.f)));
     segment->activate();
     context.injectMousePosition(50.f, 10.f);
-    BOOST_REQUIRE(segment->isSegmentHovering());
+    BOOST_TEST_REQUIRE(segment->isSegmentHovering());
 
     int redraws = 0;
     const Event::ScopedConnection connection = segment->subscribeEvent(Window::EventInvalidated, [&redraws]() { ++redraws; });
@@ -71,7 +71,7 @@ BOOST_AUTO_TEST_CASE(DisablingTheMovementStopsIt)
     context.injectMousePosition(30.f, 10.f);
     context.injectMouseButtonDown(MouseButton::Left);
     context.injectMousePosition(60.f, 10.f);
-    BOOST_REQUIRE(segment->isBeingDragMoved());
+    BOOST_TEST_REQUIRE(segment->isBeingDragMoved());
 
     segment->setDragMovingEnabled(false);
     BOOST_TEST(!segment->isBeingDragMoved());

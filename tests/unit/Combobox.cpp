@@ -132,7 +132,7 @@ BOOST_AUTO_TEST_CASE(ClosingWithoutAChoiceKeepsTheSelection)
         const glm::vec2 pos = d_combobox->getDropList()->getUnclippedInnerRect().get().d_min + glm::vec2(12.f, 14.f);
         d_context.injectMousePosition(pos.x - 1.f, pos.y);
         d_context.injectMousePosition(pos.x, pos.y);
-        BOOST_REQUIRE(d_combobox->getSelectedItem());
+        BOOST_TEST_REQUIRE(d_combobox->getSelectedItem());
         BOOST_TEST(d_combobox->getSelectedItem()->getText() == "First"); // follows the cursor
         if (clickOutside)
         {
@@ -154,7 +154,7 @@ BOOST_AUTO_TEST_CASE(ClosingWithoutAChoiceKeepsTheSelection)
             d_combobox->setText("Second");
             openAndLeave(clickOutside);
             BOOST_TEST(d_combobox->getText() == "Second");
-            BOOST_REQUIRE(d_combobox->getSelectedItem());
+            BOOST_TEST_REQUIRE(d_combobox->getSelectedItem());
             BOOST_TEST(d_combobox->getSelectedItem()->getText() == "Second");
 
             // The text is not in the list
@@ -167,7 +167,7 @@ BOOST_AUTO_TEST_CASE(ClosingWithoutAChoiceKeepsTheSelection)
 
     selectFirstItem();
     BOOST_TEST(d_combobox->getText() == "First");
-    BOOST_REQUIRE(d_combobox->getSelectedItem());
+    BOOST_TEST_REQUIRE(d_combobox->getSelectedItem());
     BOOST_TEST(d_combobox->getSelectedItem()->getText() == "First");
 }
 

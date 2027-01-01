@@ -67,7 +67,7 @@ struct LookChildOrderFixture
     {
         WindowFactoryManager::getSingleton().addFalagardWindowMapping("OrderTest/Window", "DefaultWindow", look, "Core/Default");
         Window* const window = WindowManager::getSingleton().createWindow("OrderTest/Window");
-        BOOST_REQUIRE_EQUAL(window->getChildCount(), expectedNames.size());
+        BOOST_TEST_REQUIRE(window->getChildCount() == expectedNames.size());
         for (size_t i = 0; i < expectedNames.size(); ++i)
             BOOST_TEST(window->getChildAtIndex(i)->getName() == expectedNames[i]);
         WindowManager::getSingleton().destroyWindow(window);
@@ -131,7 +131,7 @@ BOOST_AUTO_TEST_CASE(LastChildIsOnTop)
 
     // All children have the same area
     const Window* const topChild = window->getChildAtPosition(glm::vec2(5.f, 5.f));
-    BOOST_REQUIRE(topChild);
+    BOOST_TEST_REQUIRE(topChild);
     BOOST_TEST(topChild->getName() == "five");
 }
 
@@ -142,7 +142,7 @@ BOOST_AUTO_TEST_CASE(SavedLookKeepsOrder)
     for (const String& name : d_baseNames)
     {
         pos = xml.find("\"" + name + "\"", pos);
-        BOOST_REQUIRE(pos != String::npos);
+        BOOST_TEST_REQUIRE((pos != String::npos));
     }
 }
 
@@ -202,7 +202,7 @@ BOOST_AUTO_TEST_CASE(AnimationOfLookDestroyedBeforeWindow)
     WindowFactoryManager::getSingleton().addFalagardWindowMapping("OrderTest/Window", "DefaultWindow", "OrderTest/Animated", "Core/Default");
     Window* const window = WindowManager::getSingleton().createWindow("OrderTest/Window");
     AnimationManager& animations = AnimationManager::getSingleton();
-    BOOST_REQUIRE(animations.isAnimationPresent("OrderTest/Animated/Fade"));
+    BOOST_TEST_REQUIRE(animations.isAnimationPresent("OrderTest/Animated/Fade"));
     animations.destroyAllInstancesOfAnimation(animations.getAnimation("OrderTest/Animated/Fade"));
     WindowManager::getSingleton().destroyWindow(window);
     WindowManager::getSingleton().cleanDeadPool();
@@ -232,7 +232,7 @@ BOOST_AUTO_TEST_CASE(SavedLookKeepsEventLinksAndAnimations)
     {
         const String oldName("SaveTest/First");
         const size_t pos = xml.find(oldName);
-        BOOST_REQUIRE((pos != String::npos));
+        BOOST_TEST_REQUIRE((pos != String::npos));
         return xml.replace(pos, oldName.size(), "SaveTest/Second");
     };
     const String saved = looks.getWidgetLookAsString("SaveTest/First");

@@ -52,7 +52,7 @@ BOOST_AUTO_TEST_CASE(DimensionCanBeAssignedToItself)
     dimension.setBaseDimension(dimension.getBaseDimension());
 
     const auto* const value = dynamic_cast<const AbsoluteDim*>(&dimension.getBaseDimension());
-    BOOST_REQUIRE(value);
+    BOOST_TEST_REQUIRE(value);
     BOOST_TEST(value->getBaseValue() == 5.f);
     BOOST_TEST((dimension.getDimensionType() == DimensionType::Width));
 }

@@ -48,7 +48,7 @@ BOOST_FIXTURE_TEST_SUITE(ListWidgetTestSuite, ListWidgetFixture)
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(GetFirstSelectedItem_NoSelection_ReturnsNull)
 {
-    BOOST_REQUIRE_EQUAL(static_cast<StandardItem*>(nullptr), view->getFirstSelectedItem());
+    BOOST_TEST_REQUIRE(static_cast<StandardItem*>(nullptr) == view->getFirstSelectedItem());
 }
 
 //----------------------------------------------------------------------------//
@@ -58,7 +58,7 @@ BOOST_AUTO_TEST_CASE(GetFirstSelectedItem_OneItem_ReturnsSelection)
 
     view->setIndexSelectionState(static_cast<size_t>(0), true);
 
-    BOOST_REQUIRE_EQUAL(view->getItemAtIndex(0), view->getFirstSelectedItem());
+    BOOST_TEST_REQUIRE(view->getItemAtIndex(0) == view->getFirstSelectedItem());
 }
 
 //----------------------------------------------------------------------------//
@@ -96,8 +96,8 @@ BOOST_AUTO_TEST_CASE(GetFirstSelectedItem_MultipleSelectedItemsUnordered_Returns
     view->setIndexSelectionState(2, true);
     view->setIndexSelectionState(1, true);
 
-    BOOST_REQUIRE_EQUAL(2, view->getSelectedItemsCount());
-    BOOST_REQUIRE_EQUAL(view->getItemAtIndex(1), view->getFirstSelectedItem());
+    BOOST_TEST_REQUIRE(view->getSelectedItemsCount() == 2);
+    BOOST_TEST_REQUIRE(view->getItemAtIndex(1) == view->getFirstSelectedItem());
 }
 
 //----------------------------------------------------------------------------//
@@ -107,7 +107,7 @@ BOOST_AUTO_TEST_CASE(GetNextSelectedItem_OneItem_NullStartItem_ReturnsFirstSelec
 
     view->setIndexSelectionState(static_cast<size_t>(0), true);
 
-    BOOST_REQUIRE_EQUAL(view->getItemAtIndex(0), view->getNextSelectedItem(nullptr));
+    BOOST_TEST_REQUIRE(view->getItemAtIndex(0) == view->getNextSelectedItem(nullptr));
 }
 
 //----------------------------------------------------------------------------//
@@ -121,11 +121,9 @@ BOOST_AUTO_TEST_CASE(GetNextSelectedItem_HappyFlow_ReturnsExpectedItem)
     view->setIndexSelectionState(2, true);
     view->setIndexSelectionState(1, true);
 
-    BOOST_REQUIRE_EQUAL(2, view->getSelectedItemsCount());
-    BOOST_REQUIRE_EQUAL(view->getItemAtIndex(1),
-        view->getNextSelectedItem(view->getItemAtIndex(0)));
-    BOOST_REQUIRE_EQUAL(view->getItemAtIndex(2),
-        view->getNextSelectedItem(view->getItemAtIndex(1)));
+    BOOST_TEST_REQUIRE(view->getSelectedItemsCount() == 2);
+    BOOST_TEST_REQUIRE(view->getItemAtIndex(1) == view->getNextSelectedItem(view->getItemAtIndex(0)));
+    BOOST_TEST_REQUIRE(view->getItemAtIndex(2) == view->getNextSelectedItem(view->getItemAtIndex(1)));
 }
 
 //----------------------------------------------------------------------------//
@@ -136,13 +134,13 @@ BOOST_AUTO_TEST_CASE(RemoveItem_IsRemoved)
 
     view->prepareForRender();
 
-    BOOST_REQUIRE_EQUAL(2, view->getItems().size());
+    BOOST_TEST_REQUIRE(view->getItems().size() == 2);
 
     view->removeItem(view->getItemAtIndex(0));
     view->prepareForRender();
 
-    BOOST_REQUIRE_EQUAL(1, view->getItems().size());
-    BOOST_REQUIRE_EQUAL("item2", view->getItems().at(0)->d_text);
+    BOOST_TEST_REQUIRE(view->getItems().size() == 1);
+    BOOST_TEST_REQUIRE(view->getItems().at(0)->d_text == "item2");
 }
 
 
@@ -178,7 +176,7 @@ BOOST_FIXTURE_TEST_CASE(
 
     view->clearList();
 
-    BOOST_REQUIRE_EQUAL(static_cast<StandardItem*>(nullptr), d_firstSelectedItem);
+    BOOST_TEST_REQUIRE(static_cast<StandardItem*>(nullptr) == d_firstSelectedItem);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

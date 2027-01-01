@@ -63,8 +63,8 @@ BOOST_AUTO_TEST_CASE(LoadedPixmapFontIsRegistered)
 {
     FontManager& fonts = FontManager::getSingleton();
     const auto loaded = fonts.createFromFile("FairChar-30.font");
-    BOOST_REQUIRE(loaded.size() == 1u);
-    BOOST_REQUIRE(fonts.isDefined("FairChar"));
+    BOOST_TEST_REQUIRE(loaded.size() == 1u);
+    BOOST_TEST_REQUIRE(fonts.isDefined("FairChar"));
     BOOST_TEST(&fonts.get("FairChar") == loaded.front());
     fonts.destroy("FairChar");
 }

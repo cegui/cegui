@@ -65,7 +65,7 @@ BOOST_AUTO_TEST_CASE(Definition)
 {
     TestPropertySet set;
 
-    BOOST_REQUIRE(set.isPropertyPresent("MemberValue"));
+    BOOST_TEST_REQUIRE(set.isPropertyPresent("MemberValue"));
 
     // non-existing retrieval must throw
     BOOST_CHECK_THROW(set.getProperty("NonExistant"), CEGUI::UnknownObjectException);
@@ -81,7 +81,7 @@ BOOST_AUTO_TEST_CASE(SettingGetting)
 
     BOOST_TEST(!set.isPropertyPresent("BogusValue"));
 
-    BOOST_REQUIRE(set.isPropertyPresent("MemberValue"));
+    BOOST_TEST_REQUIRE(set.isPropertyPresent("MemberValue"));
 
     // Value retrieval
     BOOST_TEST(set.getProperty<int>("MemberValue") == 0);

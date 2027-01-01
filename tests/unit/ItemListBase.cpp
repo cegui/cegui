@@ -107,7 +107,7 @@ BOOST_AUTO_TEST_CASE(PopupMenuMovedToAnotherParent)
     BOOST_TEST(item->isOpened());
 
     d_root->addChild(popup);
-    BOOST_REQUIRE(!item->getPopupMenu());
+    BOOST_TEST_REQUIRE(!item->getPopupMenu());
     BOOST_TEST(!item->isOpened());
 
     WindowManager::getSingleton().destroyWindow(popup);

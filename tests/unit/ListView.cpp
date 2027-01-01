@@ -85,7 +85,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_NoItems_ReturnsInvalidIndex)
 {
     ModelIndex index = view->indexAt(items_pos + glm::vec2(1, 0));
 
-    BOOST_REQUIRE(index.d_modelData == nullptr);
+    BOOST_TEST_REQUIRE(index.d_modelData == nullptr);
 }
 
 //----------------------------------------------------------------------------//
@@ -95,8 +95,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObject_ReturnsCorrectIndex)
 
     ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height / 2.0f));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(ITEM1, *(static_cast<String*>(index.d_modelData)));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(index.d_modelData)) == ITEM1);
 }
 
 //----------------------------------------------------------------------------//
@@ -111,8 +111,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObjectListWithOffset_ReturnsCor
         x_offset + 1,
         y_offset + font_height / 2.0f));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(ITEM1, *(static_cast<String*>(index.d_modelData)));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(index.d_modelData)) == ITEM1);
 }
 
 // Test fails so it's disabled. This should be fixed!
@@ -130,8 +130,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSingleObjectListWithScrollbar_Returns
 
     ModelIndex index = view->indexAt(items_pos + glm::vec2(1, 9 * font_height + font_height / 2.0f));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(ITEM1, *(static_cast<String*>(index.d_modelData)));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(index.d_modelData)) == ITEM1);
 }
 
 #endif
@@ -143,7 +143,7 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionOutsideSingleObject_ReturnsInvalidIndex)
 
     ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height * 2));
 
-    BOOST_REQUIRE(index.d_modelData == nullptr);
+    BOOST_TEST_REQUIRE(index.d_modelData == nullptr);
 }
 
 //----------------------------------------------------------------------------//
@@ -154,8 +154,8 @@ BOOST_AUTO_TEST_CASE(IndexAt_PositionInsideSecondObject_ReturnsCorrectIndex)
 
     ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height * 2));
 
-    BOOST_REQUIRE(index.d_modelData != nullptr);
-    BOOST_REQUIRE_EQUAL(ITEM2, *(static_cast<String*>(index.d_modelData)));
+    BOOST_TEST_REQUIRE(index.d_modelData != nullptr);
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(index.d_modelData)) == ITEM2);
 }
 
 //----------------------------------------------------------------------------//
@@ -167,8 +167,8 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_InitialSelection_SelectsFirstObject)
     bool selected = view->setSelectedIndex(ModelIndex(&model.d_items.at(0)));
     view->prepareForRender();
 
-    BOOST_REQUIRE(selected);
-    BOOST_REQUIRE(view->getItems().at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(selected);
+    BOOST_TEST_REQUIRE(view->getItems().at(0)->d_isSelected);
 }
 
 //----------------------------------------------------------------------------//
@@ -182,9 +182,9 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_SecondSelection_SelectsSecondObject)
     bool selected = view->setSelectedIndex(ModelIndex(&model.d_items.at(1)));
     view->prepareForRender();
 
-    BOOST_REQUIRE(selected);
-    BOOST_REQUIRE(!view->getItems().at(0)->d_isSelected);
-    BOOST_REQUIRE(view->getItems().at(1)->d_isSelected);
+    BOOST_TEST_REQUIRE(selected);
+    BOOST_TEST_REQUIRE(!view->getItems().at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(view->getItems().at(1)->d_isSelected);
 }
 
 //----------------------------------------------------------------------------//
@@ -200,9 +200,9 @@ BOOST_AUTO_TEST_CASE(ItemAdded_ProperSelectionIsPersisted)
 
     view->prepareForRender();
 
-    BOOST_REQUIRE(!view->getItems().at(0)->d_isSelected);
-    BOOST_REQUIRE(!view->getItems().at(1)->d_isSelected);
-    BOOST_REQUIRE(view->getItems().at(2)->d_isSelected);
+    BOOST_TEST_REQUIRE(!view->getItems().at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(!view->getItems().at(1)->d_isSelected);
+    BOOST_TEST_REQUIRE(view->getItems().at(2)->d_isSelected);
 }
 
 //----------------------------------------------------------------------------//
@@ -219,7 +219,7 @@ BOOST_AUTO_TEST_CASE(ItemRemoved_RenderingHeightIsUpdated)
 
     view->prepareForRender();
 
-    BOOST_REQUIRE(view->getRenderedTotalHeight() <= 0.01f);
+    BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() <= 0.01f);
 }
 
 //----------------------------------------------------------------------------//
@@ -239,10 +239,10 @@ BOOST_AUTO_TEST_CASE(ItemRemoved_NothingIsSelectedAndRenderingHeightIsUpdated)
 
     view->prepareForRender();
 
-    BOOST_REQUIRE(view->getItems().size() == 2);
-    BOOST_REQUIRE(!view->getItems().at(0)->d_isSelected);
-    BOOST_REQUIRE(!view->getItems().at(1)->d_isSelected);
-    BOOST_REQUIRE(view->getRenderedTotalHeight() <= (itemSize * 2 + 0.01f));
+    BOOST_TEST_REQUIRE(view->getItems().size() == 2);
+    BOOST_TEST_REQUIRE(!view->getItems().at(0)->d_isSelected);
+    BOOST_TEST_REQUIRE(!view->getItems().at(1)->d_isSelected);
+    BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() <= (itemSize * 2 + 0.01f));
 }
 
 //----------------------------------------------------------------------------//
@@ -257,7 +257,7 @@ BOOST_AUTO_TEST_CASE(ItemNameChanged_UpdatesRenderedString)
     model.notifyChildrenDataChanged(model.getRootIndex(), 0, 1);
 
     view->prepareForRender();
-    BOOST_REQUIRE_EQUAL(6, view->getItems().at(0)->d_renderedText.getLineCount());
+    BOOST_TEST_REQUIRE(view->getItems().at(0)->d_renderedText.getLineCount() == 6);
 }
 
 //----------------------------------------------------------------------------//
@@ -279,7 +279,7 @@ BOOST_AUTO_TEST_CASE(SelectRange)
 
     triggerSelectRangeEvent(items_pos + glm::vec2(1, font_height * 2.0f + font_height / 2.0f), view);
 
-    BOOST_REQUIRE_EQUAL(3, view->getIndexSelectionStates().size());
+    BOOST_TEST_REQUIRE(view->getIndexSelectionStates().size() == 3);
 }
 
 //----------------------------------------------------------------------------//
@@ -294,7 +294,7 @@ BOOST_AUTO_TEST_CASE(SortEnabled_IsEnabled_ListIsSorted)
     view->prepareForRender();
 
     ModelIndex index = view->indexAt(items_pos + glm::vec2(1, font_height * 2.0f + font_height / 2.0f));
-    BOOST_REQUIRE_EQUAL(ITEM3, *(static_cast<String*>(index.d_modelData)));
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(index.d_modelData)) == ITEM3);
 }
 
 //----------------------------------------------------------------------------//

@@ -123,7 +123,7 @@ BOOST_AUTO_TEST_CASE(SetModel_DifferentModel_RemovesSelection)
 
     ItemModelStub model2;
     view->setModel(&model2);
-    BOOST_REQUIRE_EQUAL(0, view->getIndexSelectionStates().size());
+    BOOST_TEST_REQUIRE(view->getIndexSelectionStates().size() == 0);
 }
 
 BOOST_AUTO_TEST_CASE(ClearSelection)
@@ -134,7 +134,7 @@ BOOST_AUTO_TEST_CASE(ClearSelection)
 
     view->clearSelections();
 
-    BOOST_REQUIRE_EQUAL(0, view->getIndexSelectionStates().size());
+    BOOST_TEST_REQUIRE(view->getIndexSelectionStates().size() == 0);
 }
 
 //----------------------------------------------------------------------------//
@@ -164,10 +164,9 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_ReplacesSelection)
     BOOST_TEST(1 == view->getIndexSelectionStates().size());
 
     view->setSelectedIndex(model.makeIndex(1, model.getRootIndex()));
-    BOOST_REQUIRE_EQUAL(1, view->getIndexSelectionStates().size());
-    BOOST_REQUIRE_EQUAL("item2",
-        *(static_cast<String*>(
-            view->getIndexSelectionStates().at(0).d_selectedIndex.d_modelData)));
+    BOOST_TEST_REQUIRE(view->getIndexSelectionStates().size() == 1);
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(
+            view->getIndexSelectionStates().at(0).d_selectedIndex.d_modelData)) == "item2");
 }
 
 //----------------------------------------------------------------------------//
@@ -181,16 +180,14 @@ BOOST_AUTO_TEST_CASE(SetItemSelectionState_MultiSelectToggled_ModifiesSelectionA
     view->setIndexSelectionState(model.makeIndex(0, model.getRootIndex()), true);
     view->setIndexSelectionState(model.makeIndex(1, model.getRootIndex()), true);
 
-    BOOST_REQUIRE_EQUAL(2, view->getIndexSelectionStates().size());
-    BOOST_REQUIRE_EQUAL("item2",
-        *(static_cast<String*>(
-            view->getIndexSelectionStates().at(1).d_selectedIndex.d_modelData)));
+    BOOST_TEST_REQUIRE(view->getIndexSelectionStates().size() == 2);
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(
+            view->getIndexSelectionStates().at(1).d_selectedIndex.d_modelData)) == "item2");
 
     view->setMultiSelectEnabled(false);
-    BOOST_REQUIRE_EQUAL(1, view->getIndexSelectionStates().size());
-    BOOST_REQUIRE_EQUAL("item1",
-        *(static_cast<String*>(
-            view->getIndexSelectionStates().at(0).d_selectedIndex.d_modelData)));
+    BOOST_TEST_REQUIRE(view->getIndexSelectionStates().size() == 1);
+    BOOST_TEST_REQUIRE(*(static_cast<String*>(
+            view->getIndexSelectionStates().at(0).d_selectedIndex.d_modelData)) == "item1");
 }
 
 //----------------------------------------------------------------------------//
@@ -211,7 +208,7 @@ BOOST_AUTO_TEST_CASE(SetIndexSelectionState_IndexFromSelectionStates_FiresEventF
 
     view->setIndexSelectionState(view->getIndexSelectionStates().front().d_selectedIndex, false);
 
-    BOOST_REQUIRE_EQUAL("item1", changedItem);
+    BOOST_TEST_REQUIRE(changedItem == "item1");
 }
 
 //----------------------------------------------------------------------------//
@@ -239,7 +236,7 @@ BOOST_AUTO_TEST_CASE(ModelChangedAfterViewIsDestroyed)
     WindowManager::getSingleton().destroyWindow(view);
     model.d_items.push_back("ITEM1");
     model.notifyChildrenAdded(model.getRootIndex(), 0, 1);
-    BOOST_REQUIRE(!WindowManager::getSingleton().isDeadPoolEmpty());
+    BOOST_TEST_REQUIRE(!WindowManager::getSingleton().isDeadPoolEmpty());
     WindowManager::getSingleton().cleanDeadPool();
 }
 

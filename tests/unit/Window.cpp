@@ -195,7 +195,7 @@ BOOST_AUTO_TEST_CASE(TextIsSavedOnce)
     const CEGUI::String layout = CEGUI::WindowManager::getSingleton().getLayoutAsString(*button);
 
     const size_t text = layout.find("Take All");
-    BOOST_REQUIRE((text != CEGUI::String::npos));
+    BOOST_TEST_REQUIRE((text != CEGUI::String::npos));
     BOOST_TEST((layout.find("Take All", text + 1) == CEGUI::String::npos));
     BOOST_TEST((layout.find("<UserString name=\"Key\" value=\"Value\"") != CEGUI::String::npos));
 }
@@ -251,7 +251,7 @@ BOOST_AUTO_TEST_CASE(ChildOfDisabledParentHasNoFocus)
     CEGUI::Window* const parent = d_root->createChild("TaharezLook/Label");
     CEGUI::Window* const child = parent->createChild("TaharezLook/Editbox");
     child->activate();
-    BOOST_REQUIRE(child->isFocused());
+    BOOST_TEST_REQUIRE(child->isFocused());
 
     parent->disable();
     BOOST_TEST(!child->isFocused());
@@ -287,7 +287,7 @@ BOOST_AUTO_TEST_CASE(ChildIsClippedToTheResizedParent)
     parent->setArea(cegui_absdim(0.f), cegui_absdim(0.f), cegui_absdim(200.f), cegui_absdim(200.f));
     child->setArea(cegui_absdim(0.f), cegui_absdim(0.f), cegui_absdim(150.f), cegui_absdim(150.f));
     d_context.draw();
-    BOOST_REQUIRE(!child->getGeometryBuffers().empty());
+    BOOST_TEST_REQUIRE(!child->getGeometryBuffers().empty());
     BOOST_TEST(child->getGeometryBuffers().front()->getClippingRegion().right() == 150.f);
 
     parent->setWidth(cegui_absdim(100.f));

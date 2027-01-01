@@ -40,8 +40,8 @@ BOOST_AUTO_TEST_CASE(Insert_NullPosition_InsertsAtBeginning)
 
     model.insertItem(new StandardItem("i2"), nullptr);
 
-    BOOST_REQUIRE_EQUAL(2, model.getChildCount(model.getRootIndex()));
-    BOOST_REQUIRE_EQUAL("i2", model.getData(model.makeIndex(0, model.getRootIndex()), ItemDataRole::Text));
+    BOOST_TEST_REQUIRE(model.getChildCount(model.getRootIndex()) == 2);
+    BOOST_TEST_REQUIRE(model.getData(model.makeIndex(0, model.getRootIndex()), ItemDataRole::Text) == "i2");
 }
 
 //----------------------------------------------------------------------------//
@@ -53,8 +53,8 @@ BOOST_AUTO_TEST_CASE(Insert_NonNullPosition_InsertsBefore)
 
     model.insertItem(new StandardItem("i3"), model.getItemForIndex(model.makeIndex(1, model.getRootIndex())));
 
-    BOOST_REQUIRE_EQUAL(3, model.getChildCount(model.getRootIndex()));
-    BOOST_REQUIRE_EQUAL("i3", model.getData(model.makeIndex(1, model.getRootIndex()), ItemDataRole::Text));
+    BOOST_TEST_REQUIRE(model.getChildCount(model.getRootIndex()) == 3);
+    BOOST_TEST_REQUIRE(model.getData(model.makeIndex(1, model.getRootIndex()), ItemDataRole::Text) == "i3");
 }
 
 BOOST_AUTO_TEST_CASE(Insert_ChildOfNode_InsertsBefore)
@@ -67,13 +67,13 @@ BOOST_AUTO_TEST_CASE(Insert_ChildOfNode_InsertsBefore)
     StandardItem* i1_child1 = new StandardItem("i1-child1");
     model.addItemAtPosition(i1_child1, i1_index, 0);
 
-    BOOST_REQUIRE_EQUAL(1, model.getChildCount(i1_index));
-    BOOST_REQUIRE_EQUAL(i1_child1->getText(), model.getData(model.makeIndex(0, i1_index), ItemDataRole::Text));
+    BOOST_TEST_REQUIRE(model.getChildCount(i1_index) == 1);
+    BOOST_TEST_REQUIRE(i1_child1->getText() == model.getData(model.makeIndex(0, i1_index), ItemDataRole::Text));
 
     model.insertItem(new StandardItem("i1-child2"), i1_child1);
-    BOOST_REQUIRE_EQUAL(2, model.getChildCount(i1_index));
-    BOOST_REQUIRE_EQUAL("i1-child2", model.getData(model.makeIndex(0, i1_index), ItemDataRole::Text));
-    BOOST_REQUIRE_EQUAL(i1_child1->getText(), model.getData(model.makeIndex(1, i1_index), ItemDataRole::Text));
+    BOOST_TEST_REQUIRE(model.getChildCount(i1_index) == 2);
+    BOOST_TEST_REQUIRE(model.getData(model.makeIndex(0, i1_index), ItemDataRole::Text) == "i1-child2");
+    BOOST_TEST_REQUIRE(i1_child1->getText() == model.getData(model.makeIndex(1, i1_index), ItemDataRole::Text));
 }
 
 //----------------------------------------------------------------------------//
@@ -90,7 +90,7 @@ BOOST_AUTO_TEST_CASE(UpdateItemText_NotifiesAboutTheChangedItem)
         return true;
     });
     model.updateItemText(model.getItemForIndex(model.makeIndex(1, model.getRootIndex())), "new");
-    BOOST_REQUIRE_EQUAL(1, changedId);
+    BOOST_TEST_REQUIRE(changedId == 1);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -32,7 +32,7 @@ BOOST_AUTO_TEST_SUITE(PushButtonState)
 BOOST_AUTO_TEST_CASE(ReleasedWithoutGUIContext)
 {
     auto button = static_cast<PushButton*>(WindowManager::getSingleton().createWindow("TaharezLook/Button"));
-    BOOST_REQUIRE(!button->getGUIContextPtr());
+    BOOST_TEST_REQUIRE(!button->getGUIContextPtr());
 
     button->setPushedState(true);
     BOOST_TEST(button->isPushed());

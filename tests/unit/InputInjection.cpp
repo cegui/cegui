@@ -119,14 +119,14 @@ struct InputInjectionFixture
 //----------------------------------------------------------------------------//
 static void doClick(GUIContext* ctx, float position_x, float position_y)
 {
-    BOOST_REQUIRE_EQUAL(ctx->injectMousePosition(position_x, position_y), true);
-    BOOST_REQUIRE_EQUAL(ctx->injectMouseButtonDown(MouseButton::Left), true);
-    BOOST_REQUIRE_EQUAL(ctx->injectMouseButtonUp(MouseButton::Left), true);
+    BOOST_TEST_REQUIRE(ctx->injectMousePosition(position_x, position_y));
+    BOOST_TEST_REQUIRE(ctx->injectMouseButtonDown(MouseButton::Left));
+    BOOST_TEST_REQUIRE(ctx->injectMouseButtonUp(MouseButton::Left));
 }
 
 static void pressKey(GUIContext* ctx, Key::Scan key)
 {
-    BOOST_REQUIRE_EQUAL(ctx->injectKeyDown(key), true);
+    BOOST_TEST_REQUIRE(ctx->injectKeyDown(key));
     ctx->injectKeyUp(key);
 }
 
@@ -143,27 +143,27 @@ BOOST_FIXTURE_TEST_SUITE(InputInjection, InputInjectionFixture)
 BOOST_AUTO_TEST_CASE(OneClickOnWindow)
 {
     // we check for both: a) being handled, b) have the expected final result
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectMouseButtonClick(MouseButton::Left), true);
+    BOOST_TEST_REQUIRE(d_guiContext->injectMouseButtonClick(MouseButton::Left));
 
-    BOOST_REQUIRE_EQUAL(d_windowHandledCount, 1);
-    BOOST_REQUIRE_EQUAL(d_buttonHandledCount, 0);
+    BOOST_TEST_REQUIRE(d_windowHandledCount == 1);
+    BOOST_TEST_REQUIRE(d_buttonHandledCount == 0);
 }
 
 BOOST_AUTO_TEST_CASE(MultipleClicksOnWindow)
 {
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectMouseButtonClick(MouseButton::Left), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectMouseButtonClick(MouseButton::Left), true);
+    BOOST_TEST_REQUIRE(d_guiContext->injectMouseButtonClick(MouseButton::Left));
+    BOOST_TEST_REQUIRE(d_guiContext->injectMouseButtonClick(MouseButton::Left));
 
-    BOOST_REQUIRE_EQUAL(d_windowHandledCount, 2);
-    BOOST_REQUIRE_EQUAL(d_buttonHandledCount, 0);
+    BOOST_TEST_REQUIRE(d_windowHandledCount == 2);
+    BOOST_TEST_REQUIRE(d_buttonHandledCount == 0);
 }
 
 BOOST_AUTO_TEST_CASE(OneClickOnButton)
 {
     doClick(d_guiContext, 30.0f, 30.0f);
 
-    BOOST_REQUIRE_EQUAL(d_windowHandledCount, 0);
-    BOOST_REQUIRE_EQUAL(d_buttonHandledCount, 1);
+    BOOST_TEST_REQUIRE(d_windowHandledCount == 0);
+    BOOST_TEST_REQUIRE(d_buttonHandledCount == 1);
 }
 
 BOOST_AUTO_TEST_CASE(InsertSimpleText)
@@ -171,11 +171,11 @@ BOOST_AUTO_TEST_CASE(InsertSimpleText)
     // focus the editbox
     doClick(d_guiContext, 91.0f, 91.0f);
 
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('W'), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('o'), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('W'), true);
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('W'));
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('o'));
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('W'));
 
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), "WoW");
+    BOOST_TEST_REQUIRE(d_editbox->getText() == "WoW");
 }
 
 BOOST_AUTO_TEST_CASE(DeleteTextWithBackspace)
@@ -183,13 +183,13 @@ BOOST_AUTO_TEST_CASE(DeleteTextWithBackspace)
     // focus the editbox
     doClick(d_guiContext, 91.0f, 91.0f);
 
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('W'), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('o'), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('k'), true);
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('W'));
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('o'));
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('k'));
     pressKey(d_guiContext, Key::Scan::Backspace);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('W'), true);
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('W'));
 
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), "WoW");
+    BOOST_TEST_REQUIRE(d_editbox->getText() == "WoW");
 }
 
 BOOST_AUTO_TEST_CASE(DeleteTextWithDelete)
@@ -197,15 +197,15 @@ BOOST_AUTO_TEST_CASE(DeleteTextWithDelete)
     // focus the editbox
     doClick(d_guiContext, 91.0f, 91.0f);
 
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('W'), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('o'), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('k'), true);
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectChar('W'), true);
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('W'));
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('o'));
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('k'));
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('W'));
     pressKey(d_guiContext, Key::Scan::ArrowLeft);
     pressKey(d_guiContext, Key::Scan::ArrowLeft);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
 
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), "WoW");
+    BOOST_TEST_REQUIRE(d_editbox->getText() == "WoW");
 }
 
 BOOST_AUTO_TEST_CASE(MouseSelectAllTextCopyAndPaste)
@@ -216,8 +216,8 @@ BOOST_AUTO_TEST_CASE(MouseSelectAllTextCopyAndPaste)
     d_editbox->setText("WoW rocks");
 
     // select all text
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectMouseButtonTripleClick(MouseButton::Left), true);
-    BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 9);
+    BOOST_TEST_REQUIRE(d_guiContext->injectMouseButtonTripleClick(MouseButton::Left));
+    BOOST_TEST_REQUIRE(d_editbox->getSelectionLength() == 9);
 
     pressKeyWithControl(d_guiContext, Key::Scan::C);
 
@@ -226,7 +226,7 @@ BOOST_AUTO_TEST_CASE(MouseSelectAllTextCopyAndPaste)
 
     pressKeyWithControl(d_guiContext, Key::Scan::V);
 
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), "WoW rocksWoW rocks");
+    BOOST_TEST_REQUIRE(d_editbox->getText() == "WoW rocksWoW rocks");
 }
 
 BOOST_AUTO_TEST_CASE(MouseSelectWordAndDelete)
@@ -237,10 +237,10 @@ BOOST_AUTO_TEST_CASE(MouseSelectWordAndDelete)
     d_editbox->setText("WoW rocks");
 
     // select 'WoW'
-    BOOST_REQUIRE_EQUAL(d_guiContext->injectMouseButtonDoubleClick(MouseButton::Left), true);
-    BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 3);
+    BOOST_TEST_REQUIRE(d_guiContext->injectMouseButtonDoubleClick(MouseButton::Left));
+    BOOST_TEST_REQUIRE(d_editbox->getSelectionLength() == 3);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), " rocks");
+    BOOST_TEST_REQUIRE(d_editbox->getText() == " rocks");
 }
 
 BOOST_AUTO_TEST_CASE(KeyboardSelectCharactersAndDelete)
@@ -257,10 +257,10 @@ BOOST_AUTO_TEST_CASE(KeyboardSelectCharactersAndDelete)
     pressKey(d_guiContext, Key::Scan::ArrowRight);
     pressKey(d_guiContext, Key::Scan::ArrowRight);
 
-    BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 4);
+    BOOST_TEST_REQUIRE(d_editbox->getSelectionLength() == 4);
     d_guiContext->injectKeyUp(Key::Scan::LeftShift);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), "rocks");
+    BOOST_TEST_REQUIRE(d_editbox->getText() == "rocks");
 }
 
 BOOST_AUTO_TEST_CASE(KeyboardSelectWordAndDelete)
@@ -275,11 +275,11 @@ BOOST_AUTO_TEST_CASE(KeyboardSelectWordAndDelete)
     d_guiContext->injectKeyDown(Key::Scan::LeftControl);
     pressKey(d_guiContext, Key::Scan::ArrowRight);
 
-    BOOST_REQUIRE_EQUAL(d_editbox->getSelectionLength(), 4);
+    BOOST_TEST_REQUIRE(d_editbox->getSelectionLength() == 4);
     d_guiContext->injectKeyUp(Key::Scan::LeftControl);
     d_guiContext->injectKeyUp(Key::Scan::LeftShift);
     pressKey(d_guiContext, Key::Scan::DeleteKey);
-    BOOST_REQUIRE_EQUAL(d_editbox->getText(), "rocks");
+    BOOST_TEST_REQUIRE(d_editbox->getText() == "rocks");
 }
 
 BOOST_AUTO_TEST_CASE(MouseButtonUpWithoutDownIsNoClick)
@@ -291,11 +291,11 @@ BOOST_AUTO_TEST_CASE(MouseButtonUpWithoutDownIsNoClick)
     d_guiContext->injectMousePosition(60.0f, 60.0f);
     d_guiContext->injectMouseButtonDown(MouseButton::Left);
     d_guiContext->injectMouseButtonUp(MouseButton::Left);
-    BOOST_REQUIRE_EQUAL(clickCount, 1);
+    BOOST_TEST_REQUIRE(clickCount == 1);
 
     // The mouse button was pressed outside of the application
     d_guiContext->injectMouseButtonUp(MouseButton::Left);
-    BOOST_REQUIRE_EQUAL(clickCount, 1);
+    BOOST_TEST_REQUIRE(clickCount == 1);
 }
 
 BOOST_AUTO_TEST_CASE(CheckboxOfADisabledParentIgnoresKeys)
@@ -303,12 +303,12 @@ BOOST_AUTO_TEST_CASE(CheckboxOfADisabledParentIgnoresKeys)
     auto checkbox = static_cast<ToggleButton*>(d_window->createChild("TaharezLook/Checkbox"));
     checkbox->activate();
     pressKey(d_guiContext, Key::Scan::Return);
-    BOOST_REQUIRE(checkbox->isSelected());
+    BOOST_TEST_REQUIRE(checkbox->isSelected());
 
     d_window->disable();
     d_guiContext->injectKeyDown(Key::Scan::Return);
     d_guiContext->injectKeyUp(Key::Scan::Return);
-    BOOST_REQUIRE(checkbox->isSelected());
+    BOOST_TEST_REQUIRE(checkbox->isSelected());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
