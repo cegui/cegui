@@ -118,4 +118,16 @@ BOOST_AUTO_TEST_CASE(DestroyedFontsAreNotUsed)
     context.d_context.draw();
 }
 
+BOOST_AUTO_TEST_CASE(FontsCanBeLoadedAfterAnError)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    for (int i = 0; i < 2; ++i)
+    {
+        BOOST_CHECK_THROW(fonts.createFreeTypeFont("Broken", 12.f, FontSizeUnit::Points, true, "FairChar-30.font"), Exception);
+        BOOST_TEST(!fonts.isDefined("Broken"));
+    }
+    BOOST_TEST(fonts.createFreeTypeFont("Valid", 12.f, FontSizeUnit::Points, true, "DejaVuSans.ttf").getFontHeight() > 0.f);
+    fonts.destroy("Valid");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

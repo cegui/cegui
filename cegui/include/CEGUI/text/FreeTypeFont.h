@@ -37,6 +37,8 @@
 #include FT_FREETYPE_H
 #include FT_STROKER_H
 
+#include <memory>
+
 #if defined(_MSC_VER)
 #   pragma warning(push)
 #   pragma warning(disable : 4251) // STL classes in API
@@ -164,7 +166,7 @@ public:
     bool isAntiAliased() const { return d_antiAliased; }
 
     //! Returns the Freetype font face
-    const FT_Face& getFontFace() const { return d_fontFace; }
+    FT_Face getFontFace() const { return d_fontFace.get(); }
     //! Returns the FreeType load flags
     FT_Int32 getGlyphLoadFlags() const;
 
@@ -255,11 +257,13 @@ protected:
     FontSizeUnit d_sizeUnit;
     //! True if the font should be rendered as anti-aliased by freeType.
     bool d_antiAliased;
-    //! FreeType-specific font handle
-    FT_Face d_fontFace = nullptr;
-    FT_Stroker d_stroker = nullptr;
+    //! FreeType library, shared by all fonts. Declared first because the other FreeType objects need it.
+    std::shared_ptr<FT_LibraryRec_> d_library;
     //! Font file in memory, must be accessible during the font face lifetime
     RawDataContainer d_fontData;
+    //! FreeType-specific font handle
+    std::unique_ptr<FT_FaceRec_, decltype(&FT_Done_Face)> d_fontFace{ nullptr, &FT_Done_Face };
+    std::unique_ptr<FT_StrokerRec_, decltype(&FT_Stroker_Done)> d_stroker{ nullptr, &FT_Stroker_Done };
 
     std::vector<FreeTypeFontGlyph> d_glyphs;
     std::vector<bool> d_glyphLoadStatus;

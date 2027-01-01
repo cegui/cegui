@@ -48,10 +48,23 @@ static const int s_glyphPadding = 1;
 static const float s_26dot6_toFloat = (1.0f / 64.f);
 // A multiplication coefficient to convert 16.16 fixed point values into normal floats
 static const float s_16dot16_toFloat = (1.0f / 65536.0f);
-// Font objects usage count
-static int s_fontUsageCount = 0;
-// A handle to the FreeType library
-static FT_Library s_freetypeLibHandle;
+//----------------------------------------------------------------------------//
+//! Returns the FreeType library, which is closed together with the last font
+static std::shared_ptr<FT_LibraryRec_> getFreeTypeLibrary()
+{
+    static std::weak_ptr<FT_LibraryRec_> s_library;
+    auto library = s_library.lock();
+    if (!library)
+    {
+        FT_Library handle = nullptr;
+        if (FT_Init_FreeType(&handle))
+            throw GenericException("Failed to initialise the FreeType library");
+
+        library.reset(handle, &FT_Done_FreeType);
+        s_library = library;
+    }
+    return library;
+}
 
 //----------------------------------------------------------------------------//
 
@@ -87,33 +100,31 @@ FreeTypeFont::FreeTypeFont(
     d_specificLineSpacing(specific_line_spacing),
     d_size(size),
     d_sizeUnit(sizeUnit),
-    d_antiAliased(anti_aliased)
+    d_antiAliased(anti_aliased),
+    d_library(getFreeTypeLibrary())
 {
     addFreeTypeFontProperties();
-
-    if (!s_fontUsageCount++)
-        FT_Init_FreeType(&s_freetypeLibHandle);
 
     System::getSingleton().getResourceProvider()->loadRawDataContainer(
         d_filename, d_fontData, d_resourceGroup.empty() ? getDefaultResourceGroup() : d_resourceGroup);
 
     // create face using input font
-    FT_Error error = FT_New_Memory_Face(s_freetypeLibHandle, d_fontData.getDataPtr(),
-        static_cast<FT_Long>(d_fontData.getSize()), 0, &d_fontFace);
+    FT_Face face = nullptr;
+    FT_Error error = FT_New_Memory_Face(d_library.get(), d_fontData.getDataPtr(),
+        static_cast<FT_Long>(d_fontData.getSize()), 0, &face);
+    d_fontFace.reset(face);
 
     if (error != 0)
         findAndThrowFreeTypeError(error, "Failed to create face from font file");
 
     // Check unicode character map availability
     if (!d_fontFace->charmap)
-    {
-        FT_Done_Face(d_fontFace);
-        d_fontFace = nullptr;
         throw GenericException("The font '" + d_name +
             "' does not have a Unicode charmap, and cannot be used.");
-    }
 
-    FT_Stroker_New(s_freetypeLibHandle, &d_stroker);
+    FT_Stroker stroker = nullptr;
+    FT_Stroker_New(d_library.get(), &stroker);
+    d_stroker.reset(stroker);
 
     FreeTypeFont::updateFont();
 
@@ -127,15 +138,8 @@ FreeTypeFont::~FreeTypeFont()
 {
     free();
 
-    FT_Stroker_Done(d_stroker);
-    d_stroker = nullptr;
-
-    FT_Done_Face(d_fontFace);
-    d_fontFace = nullptr;
+    d_fontFace.reset(); // needs the data of the font file
     System::getSingleton().getResourceProvider()->unloadRawDataContainer(d_fontData);
-
-    if (!--s_fontUsageCount)
-        FT_Done_FreeType(s_freetypeLibHandle);
 }
 
 //----------------------------------------------------------------------------//
@@ -439,7 +443,7 @@ void FreeTypeFont::tryToCreateFontWithClosestFontHeight(
 
     if (closestAvailableFontHeight > 0)
     {
-        errorResult = FT_Set_Pixel_Sizes(d_fontFace, 0, closestAvailableFontHeight);
+        errorResult = FT_Set_Pixel_Sizes(d_fontFace.get(), 0, closestAvailableFontHeight);
         if (errorResult != 0)
             findAndThrowFreeTypeError(errorResult, "Failed to create Font using "
                 "the closest available Font size that was found");
@@ -461,7 +465,7 @@ void FreeTypeFont::updateFont()
         fontScaleFactor *= d_vertScaling;
     
     const uint32_t fontSize = static_cast<uint32_t>(std::lround(getSizeInPixels() * fontScaleFactor));
-    FT_Error errorResult = FT_Set_Pixel_Sizes(d_fontFace, 0, fontSize);
+    FT_Error errorResult = FT_Set_Pixel_Sizes(d_fontFace.get(), 0, fontSize);
     if (errorResult != FT_Err_Ok)
     {
         // Usually, an error occurs with a fixed-size font format (like FNT or PCF)
@@ -481,7 +485,7 @@ void FreeTypeFont::updateFont()
         d_underlineThickness = d_fontFace->underline_thickness * yScale;
         d_underlineTop = std::round(d_fontFace->underline_position * yScale - 0.5f * d_underlineThickness);
 
-        if (auto os2 = static_cast<const TT_OS2*>(FT_Get_Sfnt_Table(d_fontFace, FT_SFNT_OS2)))
+        if (auto os2 = static_cast<const TT_OS2*>(FT_Get_Sfnt_Table(d_fontFace.get(), FT_SFNT_OS2)))
         {
             d_strikeoutThickness = os2->yStrikeoutSize * yScale;
             d_strikeoutTop = std::round(os2->yStrikeoutPosition * yScale - 0.5f * d_strikeoutThickness);
@@ -509,7 +513,7 @@ void FreeTypeFont::updateFont()
     // Initialise glyph map
 
     FT_UInt gindex;
-    FT_ULong codepoint = FT_Get_First_Char(d_fontFace, &gindex);
+    FT_ULong codepoint = FT_Get_First_Char(d_fontFace.get(), &gindex);
     while (gindex != 0)
     {
         if (d_codePointToGlyphMap.find(codepoint) != d_codePointToGlyphMap.cend())
@@ -520,7 +524,7 @@ void FreeTypeFont::updateFont()
         d_codePointToGlyphMap[codepoint] = static_cast<uint32_t>(d_glyphs.size()) - 1;
         d_indexToGlyphMap[gindex] = static_cast<uint32_t>(d_glyphs.size()) - 1;
 
-        codepoint = FT_Get_Next_Char(d_fontFace, codepoint, &gindex);
+        codepoint = FT_Get_Next_Char(d_fontFace.get(), codepoint, &gindex);
     }
 
     d_glyphLoadStatus.resize(d_glyphs.size(), false);
@@ -534,9 +538,9 @@ Image* FreeTypeFont::renderOutline(uint32_t index, FT_Fixed thickness)
     if (!d_stroker || index >= d_glyphs.size())
         return nullptr;
 
-    FT_Set_Transform(d_fontFace, nullptr, nullptr);
+    FT_Set_Transform(d_fontFace.get(), nullptr, nullptr);
 
-    if (FT_Load_Glyph(d_fontFace, d_glyphs[index].getGlyphIndex(), getGlyphLoadFlags() | FT_LOAD_NO_BITMAP))
+    if (FT_Load_Glyph(d_fontFace.get(), d_glyphs[index].getGlyphIndex(), getGlyphLoadFlags() | FT_LOAD_NO_BITMAP))
         return nullptr;
 
     if (d_fontFace->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
@@ -544,8 +548,8 @@ Image* FreeTypeFont::renderOutline(uint32_t index, FT_Fixed thickness)
 
     FT_Glyph ftGlyph;
     FT_Get_Glyph(d_fontFace->glyph, &ftGlyph);
-    FT_Stroker_Set(d_stroker, thickness, FT_STROKER_LINECAP_ROUND, FT_STROKER_LINEJOIN_ROUND, 0);
-    FT_Glyph_Stroke(&ftGlyph, d_stroker, true); // can also use FT_Glyph_StrokeBorder
+    FT_Stroker_Set(d_stroker.get(), thickness, FT_STROKER_LINECAP_ROUND, FT_STROKER_LINEJOIN_ROUND, 0);
+    FT_Glyph_Stroke(&ftGlyph, d_stroker.get(), true); // can also use FT_Glyph_StrokeBorder
     FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, 0, true);
 
     const FT_BitmapGlyph& bitmapGlyph = reinterpret_cast<const FT_BitmapGlyph&>(ftGlyph);
@@ -657,10 +661,10 @@ float FreeTypeFont::getKerning(const FontGlyph* prev, const FontGlyph& curr) con
     if (ftPrev)
     {
         // Do kerning only when the font actually has a legacy kern table
-        if (FT_HAS_KERNING(d_fontFace))
+        if (FT_HAS_KERNING(d_fontFace.get()))
         {
             FT_Vector kerning;
-            FT_Get_Kerning(d_fontFace, ftPrev->getGlyphIndex(), ftCurr->getGlyphIndex(), FT_KERNING_DEFAULT, &kerning);
+            FT_Get_Kerning(d_fontFace.get(), ftPrev->getGlyphIndex(), ftCurr->getGlyphIndex(), FT_KERNING_DEFAULT, &kerning);
             kerningX = kerning.x;
         }
 
@@ -686,10 +690,10 @@ FreeTypeFontGlyph* FreeTypeFont::loadGlyph(uint32_t index)
     // Mark as loaded immediately to avoid retrying on error
     d_glyphLoadStatus[index] = true;
 
-    FT_Set_Transform(d_fontFace, nullptr, nullptr);
+    FT_Set_Transform(d_fontFace.get(), nullptr, nullptr);
 
     // Non-zero result is an error
-    if (FT_Load_Glyph(d_fontFace, glyph->getGlyphIndex(), getGlyphLoadFlags() | FT_LOAD_RENDER))
+    if (FT_Load_Glyph(d_fontFace.get(), glyph->getGlyphIndex(), getGlyphLoadFlags() | FT_LOAD_RENDER))
         return nullptr;
 
     // NB: FontGlyph doesn't own an image (see PixmapFont), so we have to delete an image manually in free()
