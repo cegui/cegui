@@ -2956,34 +2956,27 @@ Window* Window::clone(bool deepCopy) const
 //----------------------------------------------------------------------------//
 void Window::clonePropertiesTo(Window& target) const
 {
+    // The look'n'feel needs the renderer, and it adds further properties
+    if (d_windowRenderer)
+        target.setWindowRenderer(d_windowRenderer->getName());
+    if (!d_lookName.empty())
+        target.setLookNFeel(d_lookName);
+
     for (PropertySet::PropertyIterator propertyIt = getPropertyIterator();
          !propertyIt.isAtEnd();
          ++propertyIt)
     {
+        const String& name = propertyIt.getCurrentKey();
+
         // we never copy stuff that doesn't get written into XML
-        if (isPropertyBannedFromXML(propertyIt.getCurrentValue()))
+        if (isPropertyBannedFromXML(propertyIt.getCurrentValue()) || name == "WindowRenderer" || name == "LookNFeel")
             continue;
 
         // Setting the same visibility again would start the show animation of the target
-        if (propertyIt.getCurrentKey() == "Visible" && target.isVisible() == isVisible())
+        if (name == "Visible" && target.isVisible() == isVisible())
             continue;
 
-        // some cases when propertyValue is "" could lead to exception throws
-        const String propertyValue = propertyIt.getCurrentValue()->get(this);
-        if (propertyValue.empty())
-        {
-            // special case, this causes exception throw when no window renderer
-            // is assigned to the window
-            if (propertyIt.getCurrentKey() == "LookNFeel")
-                continue;
-
-            // special case, this causes exception throw because we are setting
-            // 'null' window renderer
-            if (propertyIt.getCurrentKey() == "WindowRenderer")
-                continue;
-        }
-
-        target.setProperty(propertyIt.getCurrentKey(), propertyValue);
+        target.setProperty(name, propertyIt.getCurrentValue()->get(this));
     }
 }
 
