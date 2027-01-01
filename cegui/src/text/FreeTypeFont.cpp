@@ -538,9 +538,9 @@ void FreeTypeFont::updateFont()
 }
 
 //----------------------------------------------------------------------------//
-Image* FreeTypeFont::renderOutline(uint32_t index, FT_Fixed thickness)
+std::unique_ptr<BitmapImage> FreeTypeFont::renderOutline(uint32_t index, FT_Fixed thickness)
 {
-    if (!d_stroker || index >= d_glyphs.size())
+    if (!d_stroker)
         return nullptr;
 
     FT_Set_Transform(d_fontFace.get(), nullptr, nullptr);
@@ -548,27 +548,25 @@ Image* FreeTypeFont::renderOutline(uint32_t index, FT_Fixed thickness)
     if (FT_Load_Glyph(d_fontFace.get(), d_glyphs[index].getGlyphIndex(), getGlyphLoadFlags() | FT_LOAD_NO_BITMAP))
         return nullptr;
 
-    if (d_fontFace->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
+    if (d_fontFace->glyph->format != FT_GLYPH_FORMAT_OUTLINE || d_fontFace->glyph->outline.n_points == 0)
         return nullptr;
 
     FT_Glyph ftGlyph;
-    FT_Get_Glyph(d_fontFace->glyph, &ftGlyph);
+    if (FT_Get_Glyph(d_fontFace->glyph, &ftGlyph))
+        return nullptr;
+
     FT_Stroker_Set(d_stroker.get(), thickness, FT_STROKER_LINECAP_ROUND, FT_STROKER_LINEJOIN_ROUND, 0);
-    FT_Glyph_Stroke(&ftGlyph, d_stroker.get(), true); // can also use FT_Glyph_StrokeBorder
-    FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, 0, true);
+    // can also use FT_Glyph_StrokeBorder
+    const bool isRendered = !FT_Glyph_Stroke(&ftGlyph, d_stroker.get(), true) &&
+        !FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, nullptr, true);
+    const std::unique_ptr<FT_GlyphRec_, decltype(&FT_Done_Glyph)> glyphOwner(ftGlyph, &FT_Done_Glyph);
+    if (!isRendered)
+        return nullptr;
 
-    const FT_BitmapGlyph& bitmapGlyph = reinterpret_cast<const FT_BitmapGlyph&>(ftGlyph);
-
-    auto it = d_outlines.find(thickness);
-    if (it == d_outlines.cend())
-        it = d_outlines.emplace(thickness, std::vector<std::unique_ptr<BitmapImage>>(d_glyphs.size())).first;
-
+    const auto bitmapGlyph = reinterpret_cast<FT_BitmapGlyph>(ftGlyph);
+    const FT_Bitmap& bitmap = bitmapGlyph->bitmap;
     const String name(std::to_string(d_glyphs[index].getCodePoint()) + "_ol_" + std::to_string(thickness));
-    it->second[index].reset(rasterise(name, bitmapGlyph->bitmap, bitmapGlyph->left, bitmapGlyph->top, bitmapGlyph->bitmap.width, bitmapGlyph->bitmap.rows));
-
-    FT_Done_Glyph(ftGlyph);
-
-    return it->second[index].get();
+    return std::unique_ptr<BitmapImage>(rasterise(name, bitmap, bitmapGlyph->left, bitmapGlyph->top, bitmap.width, bitmap.rows));
 }
 
 //----------------------------------------------------------------------------//
@@ -757,12 +755,11 @@ Image* FreeTypeFont::getOutline(uint32_t index, float thickness)
     if (outlineThickness < 1)
         return nullptr;
 
-    //!!!TODO TEXT: need to make distinction between not yet rendered and failed outline to avoid repeated recreation on failure!
-    auto it = d_outlines.find(outlineThickness);
-    if (it != d_outlines.cend() && it->second[index])
-        return it->second[index].get();
+    const auto [it, isNew] = d_outlines[outlineThickness].try_emplace(index);
+    if (isNew)
+        it->second = renderOutline(index, outlineThickness);
 
-    return renderOutline(index, outlineThickness);
+    return it->second.get();
 }
 
 //----------------------------------------------------------------------------//

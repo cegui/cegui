@@ -233,7 +233,8 @@ protected:
     void findAndThrowFreeTypeError(FT_Error error, const CEGUI::String& errorMessageIntro) const;
 
     void tryToCreateFontWithClosestFontHeight(FT_Error errorResult, int requestedFontPixelHeight) const;
-    Image* renderOutline(uint32_t index, FT_Fixed thickness);
+    //! Draws the outline of a glyph, returns nullptr if the glyph has none or an error occurs.
+    std::unique_ptr<BitmapImage> renderOutline(uint32_t index, FT_Fixed thickness);
 
     void handleFontSizeOrFontUnitChange();
 
@@ -274,7 +275,8 @@ protected:
     //! Contains mappings from freetype indices to Font glyphs
     std::unordered_map<FT_UInt, uint32_t> d_indexToGlyphMap;
 
-    std::map<FT_Fixed, std::vector<std::unique_ptr<BitmapImage>>> d_outlines;
+    //! Used outlines by thickness and glyph index, nullptr for glyphs without an outline like spaces
+    std::map<FT_Fixed, std::unordered_map<uint32_t, std::unique_ptr<BitmapImage>>> d_outlines;
 
     //! Kerning of all pairs of ASCII characters in 1/64 pixels, filled when a pair is used, empty before the first one
     mutable std::vector<int32_t> d_asciiKerning;

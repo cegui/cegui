@@ -23,6 +23,7 @@
  ***************************************************************************/
 
 #include "CEGUI/FontManager.h"
+#include "CEGUI/Image.h"
 #include "CEGUI/text/Font.h"
 #include "CEGUI/text/FontGlyph.h"
 
@@ -77,6 +78,20 @@ BOOST_AUTO_TEST_CASE(UnknownCharactersUseTheReplacement)
     BOOST_TEST(d_font.getGlyphIndexForCodepoint(U'\x01') == d_font.getReplacementGlyphIndex());
     BOOST_TEST(d_font.getGlyphIndexForCodepoint(U'\U0010FFFF') == d_font.getReplacementGlyphIndex());
     BOOST_TEST(d_font.getGlyphIndexForCodepoint(U'A') != d_font.getReplacementGlyphIndex());
+}
+
+BOOST_AUTO_TEST_CASE(OutlinesAreCreatedOnce)
+{
+    const uint32_t glyph = d_font.getGlyphIndexForCodepoint(U'A');
+    const Image* const outline = d_font.getOutline(glyph, 1.f);
+    BOOST_REQUIRE(outline);
+    BOOST_TEST(d_font.getOutline(glyph, 1.f) == outline);
+
+    const Image* const thickOutline = d_font.getOutline(glyph, 2.f);
+    BOOST_REQUIRE(thickOutline);
+    BOOST_TEST(thickOutline->getRenderedSize().d_width > outline->getRenderedSize().d_width);
+
+    BOOST_TEST(!d_font.getOutline(d_font.getGlyphIndexForCodepoint(U' '), 1.f));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
