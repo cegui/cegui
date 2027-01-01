@@ -44,12 +44,12 @@ namespace CEGUI
             "FrameEnabled", "Property to get/set the state of the frame enabled setting for the FalagardStatic widget."
             "  Value is either \"true\" or \"false\".",
             &FalagardStatic::setFrameEnabled, &FalagardStatic::isFrameEnabled,
-            true);
+            false);
         CEGUI_DEFINE_WINDOW_RENDERER_PROPERTY(FalagardStatic, bool,
             "BackgroundEnabled", "Property to get/set the state of the frame background setting for the FalagardStatic widget."
             "  Value is either \"true\" or \"false\".",
             &FalagardStatic::setBackgroundEnabled, &FalagardStatic::isBackgroundEnabled,
-            true);
+            false);
     }
 
     void FalagardStatic::setFrameEnabled(bool setting)

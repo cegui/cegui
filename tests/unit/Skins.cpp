@@ -202,4 +202,28 @@ BOOST_AUTO_TEST_CASE(ClonedWidgetsAreTheSame)
     }
 }
 
+BOOST_AUTO_TEST_CASE(EnabledFramesOfStaticWidgetsAreSaved)
+{
+    // Use an empty look because the looks of all skins set both properties themselves
+    const String type("Test/EmptyStatic");
+    if (!WindowFactoryManager::getSingleton().isFalagardMappedType(type))
+    {
+        WidgetLookManager::getSingleton().parseLookNFeelSpecificationFromString(
+            R"(<Falagard version="7"><WidgetLook name="Test/EmptyStatic"></WidgetLook></Falagard>)");
+        WindowFactoryManager::getSingleton().addFalagardWindowMapping(type, "DefaultWindow", type, "Core/Static");
+    }
+
+    WindowManager& windows = WindowManager::getSingleton();
+    Window* const window = windows.createWindow(type);
+    for (const char* const property : {"FrameEnabled", "BackgroundEnabled"})
+    {
+        BOOST_TEST(window->isPropertyDefault(property));
+        window->setProperty(property, "true");
+        Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
+        BOOST_TEST(copy->getProperty(property) == "true");
+        windows.destroyWindow(copy);
+    }
+    windows.destroyWindow(window);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
