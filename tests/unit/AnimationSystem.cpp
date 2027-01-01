@@ -33,6 +33,8 @@
 #include "CEGUI/Affector.h"
 #include "CEGUI/KeyFrame.h"
 
+#include "CEGUI/Exceptions.h"
+
 #include <boost/test/unit_test.hpp>
 
 #include <limits>
@@ -371,6 +373,14 @@ BOOST_AUTO_TEST_CASE(RestartedBounceRunsForwards)
     BOOST_CHECK_CLOSE(instance->getPosition(), 0.2f, 0.001f);
 
     manager.destroyAnimationInstance(instance);
+}
+
+BOOST_AUTO_TEST_CASE(AnimationNamesAreUnique)
+{
+    CEGUI::AnimationManager& animations = CEGUI::AnimationManager::getSingleton();
+    CEGUI::Animation* const animation = animations.createAnimation("Unique");
+    BOOST_CHECK_THROW(animations.createAnimation("Unique"), CEGUI::AlreadyExistsException);
+    animations.destroyAnimation(animation);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

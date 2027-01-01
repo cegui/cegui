@@ -163,7 +163,7 @@ Animation* AnimationManager::createAnimation(const String& name)
 {
     if (isAnimationPresent(name))
     {
-        throw UnknownObjectException("Animation with name '"
+        throw AlreadyExistsException("Animation with name '"
             + name + "' already exists.");
     }
 
