@@ -117,6 +117,11 @@ public:
 
     TreeView* d_attachedTreeView;
 
+    // The font, parser and font version d_renderedText was created with
+    const Font* d_font = nullptr;
+    const TextParser* d_textParser = nullptr;
+    unsigned int d_fontVersion = 0;
+
 protected:
     //! Holds the unsorted children on which all tree operations are done.
     std::vector<TreeViewItemRenderingState> d_children;
@@ -183,6 +188,7 @@ protected:
     bool handleSelection(const glm::vec2& localPos, bool should_select,
         bool is_cumulative, bool is_range) override;
 
+    bool handleFontRenderSizeChange(const Font& font) override;
     bool onChildrenRemoved(const EventArgs& args) override;
     bool onChildrenAdded(const EventArgs& args) override;
 
@@ -199,6 +205,9 @@ private:
         float& rendered_max_width, float& rendered_total_height);
 
     float d_subtreeExpanderMargin;
+
+    //! Changes if the size of any font changes, so all texts have to be created again
+    unsigned int d_fontVersion = 0;
 
     void addTreeViewProperties();
 

@@ -267,13 +267,22 @@ void TreeView::updateRenderingStateForItem(TreeViewItemRenderingState& item,
 void TreeView::fillRenderingState(TreeViewItemRenderingState& item,
     const ModelIndex& index, float& rendered_max_width, float& rendered_total_height)
 {
-    item.d_text = d_itemModel->getData(index);
+    String text = d_itemModel->getData(index);
     item.d_icon = d_itemModel->getData(index, ItemDataRole::Icon);
 
     // The root item is never rendered in a tree, so we don't waste time and also keep its extents empty
     if (&item != &d_rootItemState)
     {
-        item.d_renderedText.renderText(item.d_text, getTextParser(), getEffectiveFont(), DefaultParagraphDirection::LeftToRight);
+        TextParser* const parser = getTextParser();
+        Font* const font = getEffectiveFont();
+        if (!font || item.d_font != font || item.d_textParser != parser || item.d_fontVersion != d_fontVersion || item.d_text != text)
+        {
+            item.d_renderedText.renderText(text, parser, font, DefaultParagraphDirection::LeftToRight);
+            item.d_font = font;
+            item.d_textParser = parser;
+            item.d_fontVersion = d_fontVersion;
+        }
+
         item.d_renderedText.setHorizontalFormatting(HorizontalTextFormatting::LeftAligned);
         item.d_renderedText.setWordWrapEnabled(false);
         item.d_renderedText.updateDynamicObjectExtents(this);
@@ -281,12 +290,21 @@ void TreeView::fillRenderingState(TreeViewItemRenderingState& item,
         item.d_size = item.d_renderedText.getExtents();
     }
 
+    item.d_text = std::move(text);
+
     const float indent = getViewRenderer()->getSubtreeExpanderXIndent(item.d_nestedLevel) +
         getViewRenderer()->getSubtreeExpanderSize().d_width;
     rendered_max_width = std::max(rendered_max_width, item.d_size.d_width + indent);
     rendered_total_height += item.d_size.d_height;
 
     item.d_isSelected = isIndexSelected(index);
+}
+
+//----------------------------------------------------------------------------//
+bool TreeView::handleFontRenderSizeChange(const Font& font)
+{
+    ++d_fontVersion;
+    return ItemView::handleFontRenderSizeChange(font);
 }
 
 //----------------------------------------------------------------------------//

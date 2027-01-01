@@ -22,6 +22,7 @@
  ***************************************************************************/
 #include "TestContext.h"
 #include "CEGUI/views/StandardItemModel.h"
+#include "CEGUI/text/Font.h"
 #include "CEGUI/views/TreeView.h"
 #include "CEGUI/widgets/Scrollbar.h"
 
@@ -136,6 +137,30 @@ BOOST_AUTO_TEST_CASE(TreeViewIsRedrawnIfTheExpanderMarginChanges)
     BOOST_REQUIRE(!d_context.isDirty());
     view.setSubtreeExpanderMargin(view.getSubtreeExpanderMargin() + 10.f);
     BOOST_TEST(d_context.isDirty());
+}
+
+BOOST_AUTO_TEST_CASE(TreeViewTextsFollowTheModelAndFont)
+{
+    TreeView& view = static_cast<TreeView&>(createView("TaharezLook/TreeView", ViewSortMode::NoSorting));
+    d_context.draw();
+    const Sizef oldSize = view.getRootItemState().d_renderedChildren[0]->d_size;
+    BOOST_TEST(oldSize.d_width > 0.f);
+
+    d_model.updateItemText(static_cast<StandardItem*>(d_model.makeIndex(0, d_model.getRootIndex()).d_modelData), "longer text");
+    d_context.draw();
+    const Sizef newSize = view.getRootItemState().d_renderedChildren[0]->d_size;
+    BOOST_TEST(newSize.d_width > oldSize.d_width);
+
+    Font* const font = view.getEffectiveFont();
+    const String fontSize = font->getProperty("Size");
+    font->setProperty("Size", "30pt");
+    d_context.draw();
+    BOOST_TEST(view.getRootItemState().d_renderedChildren[0]->d_size.d_width > newSize.d_width);
+    BOOST_TEST(view.getRootItemState().d_renderedChildren[0]->d_size.d_height > newSize.d_height);
+    font->setProperty("Size", fontSize);
+
+    d_context.draw();
+    BOOST_TEST(view.getRootItemState().d_renderedChildren[0]->d_size.d_width == newSize.d_width);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
