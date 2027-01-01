@@ -41,19 +41,11 @@ NativeClipboardProvider::~NativeClipboardProvider()
 //----------------------------------------------------------------------------//
 Clipboard::Clipboard():
     d_mimeType("text/plain"), // reasonable default I think
-    d_buffer(nullptr),
-    d_bufferSize(0),
     d_nativeProvider(nullptr)
 {}
 
 //----------------------------------------------------------------------------//    
-Clipboard::~Clipboard()
-{
-    if (d_buffer != nullptr)
-    {
-        delete[] d_buffer;
-    }
-}
+Clipboard::~Clipboard() = default;
 
 //----------------------------------------------------------------------------//
 void Clipboard::setNativeProvider(NativeClipboardProvider* provider)
@@ -72,25 +64,14 @@ void Clipboard::setData(const String& mimeType, const void* buffer, size_t size)
 {
     d_mimeType = mimeType;
     
-    if (size != d_bufferSize)
-    {
-        if (d_buffer != nullptr)
-        {
-            delete[] d_buffer;
-            d_buffer = nullptr;
-        }
-        
-        d_bufferSize = size;
-        d_buffer = new char[d_bufferSize];
-    }
-    
-    std::memcpy(d_buffer, buffer, d_bufferSize);
+    const char* const data = static_cast<const char*>(buffer);
+    d_buffer.assign(data, data + size);
     
     // we have set the data to the internal clipboard, now sync it with the
     // system-wide native clipboard if possible
     if (d_nativeProvider)
     {
-        d_nativeProvider->sendToClipboard(d_mimeType, d_buffer, d_bufferSize);
+        d_nativeProvider->sendToClipboard(d_mimeType, d_buffer.data(), d_buffer.size());
     }
 }
 
@@ -106,24 +87,13 @@ void Clipboard::getData(String& mimeType, const void*& buffer, size_t& size)
         
         d_nativeProvider->retrieveFromClipboard(d_mimeType, retrievedBuffer, retrievedSize);
         
-        if (retrievedSize != d_bufferSize)
-        {
-            if (d_buffer != nullptr)
-            {
-                delete[] d_buffer;
-                d_buffer = nullptr;
-            }
-            
-            d_bufferSize = retrievedSize;
-            d_buffer = new char[d_bufferSize];
-        }
-        
-        std::memcpy(d_buffer, retrievedBuffer, retrievedSize);
+        const char* const data = static_cast<const char*>(retrievedBuffer);
+        d_buffer.assign(data, data + retrievedSize);
     }
     
     mimeType = d_mimeType;
-    buffer = d_buffer;
-    size = d_bufferSize;
+    buffer = d_buffer.data();
+    size = d_buffer.size();
 }
 
 //----------------------------------------------------------------------------//

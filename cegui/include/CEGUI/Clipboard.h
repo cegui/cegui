@@ -30,6 +30,7 @@
 #define _CEGUIClipboard_h_
 
 #include "CEGUI/String.h"
+#include <vector>
 
 #if defined(_MSC_VER)
 #   pragma warning(push)
@@ -140,9 +141,7 @@ private:
     /// mime type of the current content
     String d_mimeType;
     /// raw data buffer containing current clipboard contents
-    char* d_buffer;
-    /// size (in bytes) of the raw buffer
-    size_t d_bufferSize;
+    std::vector<char> d_buffer;
 
     /// native clipboard provider if any
     NativeClipboardProvider* d_nativeProvider;

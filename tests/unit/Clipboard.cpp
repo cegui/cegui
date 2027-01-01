@@ -129,4 +129,27 @@ BOOST_AUTO_TEST_CASE(NativeClipboardProvider)
     delete provider;
 }
 
+BOOST_AUTO_TEST_CASE(EmptyData)
+{
+    struct EmptyNativeClipboard : CEGUI::NativeClipboardProvider
+    {
+        void sendToClipboard(const CEGUI::String&, void*, size_t) override {}
+        void retrieveFromClipboard(CEGUI::String&, void*& buffer, size_t& size) override
+        {
+            buffer = nullptr;
+            size = 0;
+        }
+    };
+
+    CEGUI::Clipboard clipboard;
+    clipboard.setText("text");
+    clipboard.setData("text/plain", nullptr, 0);
+    BOOST_TEST(clipboard.getText() == "");
+
+    EmptyNativeClipboard native;
+    clipboard.setNativeProvider(&native);
+    clipboard.setText("text");
+    BOOST_TEST(clipboard.getText() == "");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
