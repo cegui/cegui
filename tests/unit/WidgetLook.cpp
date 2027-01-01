@@ -26,6 +26,8 @@
 #include "CEGUI/WindowFactoryManager.h"
 #include "CEGUI/falagard/WidgetLookManager.h"
 
+#include "CEGUI/falagard/NamedDefinitionCollator.h"
+
 #include <boost/test/unit_test.hpp>
 
 #include <vector>
@@ -298,6 +300,18 @@ BOOST_AUTO_TEST_CASE(PropertiesAreSetInDefinitionOrder)
     WindowManager::getSingleton().cleanDeadPool();
     WindowFactoryManager::getSingleton().removeFalagardWindowMapping("PropertyOrderTest/Slider");
     looks.eraseWidgetLook("PropertyOrderTest");
+}
+
+BOOST_AUTO_TEST_CASE(DefinitionIteratorReturnsTheOldPosition)
+{
+    CEGUI::NamedDefinitionCollator<CEGUI::String, int> values;
+    values.set("first", 1);
+    values.set("second", 2);
+
+    auto it = values.begin();
+    BOOST_TEST(*it++ == 1);
+    BOOST_TEST(*it-- == 2);
+    BOOST_TEST(*it == 1);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

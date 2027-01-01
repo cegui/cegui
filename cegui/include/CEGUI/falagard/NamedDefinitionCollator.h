@@ -126,9 +126,9 @@ public:
             return *this;
         }
 
-        const_iterator& operator++(int)
+        const_iterator operator++(int)
         {
-            const_iterator& tmp = *this;
+            const const_iterator tmp = *this;
             ++*this;
             return tmp;
         }
@@ -139,9 +139,9 @@ public:
             return *this;
         }
 
-        const_iterator& operator--(int)
+        const_iterator operator--(int)
         {
-            const_iterator& tmp = *this;
+            const const_iterator tmp = *this;
             --*this;
             return tmp;
         }
