@@ -535,6 +535,12 @@ protected:
     */
     virtual bool handle_PaneChildRemoved(const EventArgs& e);
 
+    //! Returns the items in the order of the child windows
+    std::vector<ItemEntry*> getItemsInChildOrder() const;
+
+    //! Gives the items the new order of the child windows, except in a sorted list
+    bool handle_PaneChildOrderChanged(const EventArgs& e);
+
 	/*************************************************************************
 		Implementation Data
 	*************************************************************************/

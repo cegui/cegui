@@ -118,6 +118,8 @@ void ItemListBase::initialiseComponents()
     // this pane may be ourselves, and in fact is by default...
     d_pane->subscribeEvent(Window::EventChildRemoved,
         Event::Subscriber(&ItemListBase::handle_PaneChildRemoved, this));
+    d_pane->subscribeEvent(Window::EventChildOrderChanged,
+        Event::Subscriber(&ItemListBase::handle_PaneChildOrderChanged, this));
 }
 
 
@@ -237,17 +239,10 @@ void ItemListBase::insertItem(ItemEntry* item, const ItemEntry* position)
 
 		addChild(item); // addChild_impl() also puts the item at the end of the list
 
-		const auto item_pos = std::find(d_listItems.begin(), d_listItems.end(), item);
-		if (item_pos == d_listItems.end()) // removed by an event handler
-			return;
-		d_listItems.erase(item_pos);
-
-		// if position is NULL insert at the beginning, else before item 'position'
-		d_listItems.insert(
-			position ? std::find(d_listItems.begin(), d_listItems.end(), position) : d_listItems.begin(),
-			item);
-
-		handleUpdatedItemData();
+		// if position is NULL insert at the beginning, else before item 'position' (event handlers may have changed the list)
+		const ItemEntry* const next = position ? position : d_listItems.empty() ? nullptr : d_listItems.front();
+		if (isItemInList(item) && isItemInList(next) && next != item)
+			d_pane->moveChildToIndex(item, d_pane->getChildIndex(next)); // also moves it in the list
 	}
 }
 
@@ -558,6 +553,36 @@ bool ItemListBase::handle_PaneChildRemoved(const EventArgs& e)
     return false;
 }
 
+//----------------------------------------------------------------------------//
+std::vector<ItemEntry*> ItemListBase::getItemsInChildOrder() const
+{
+    std::vector<ItemEntry*> items;
+    items.reserve(d_listItems.size());
+    for (size_t i = 0; i < d_pane->getChildCount(); ++i)
+    {
+        auto* const item = dynamic_cast<ItemEntry*>(d_pane->getChildAtIndex(i));
+        if (isItemInList(item))
+            items.push_back(item);
+    }
+    return items;
+}
+
+//----------------------------------------------------------------------------//
+bool ItemListBase::handle_PaneChildOrderChanged(const EventArgs&)
+{
+    if (d_sortEnabled || d_destructionStarted)
+        return false;
+
+    std::vector<ItemEntry*> items = getItemsInChildOrder();
+    if (items.size() == d_listItems.size() && items != d_listItems)
+    {
+        d_listItems = std::move(items);
+        handleUpdatedItemData();
+    }
+
+    return false;
+}
+
 /************************************************************************
     Set sorting enabled state
 ************************************************************************/
@@ -565,6 +590,15 @@ void ItemListBase::setSortEnabled(bool setting)
 {
     if (d_sortEnabled != setting)
     {
+        // The list keeps its sorted order, so the child windows need the same one
+        if (d_sortEnabled && getItemsInChildOrder() != d_listItems)
+        {
+            const auto items = d_listItems;
+            for (ItemEntry* const item : items)
+                if (isItemInList(item)) // handlers can change the list
+                    d_pane->moveChildToIndex(item, d_pane->getChildCount());
+        }
+
         d_sortEnabled = setting;
 
         if (d_sortEnabled && !d_initialising)

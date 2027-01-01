@@ -30,6 +30,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <vector>
+
 using namespace CEGUI;
 
 struct ItemListBaseFixture : TestContext
@@ -92,6 +94,55 @@ BOOST_AUTO_TEST_CASE(InsertNewItems)
     MenuItem* const unused = createItem();
     BOOST_CHECK_THROW(d_first->insertItem(unused, d_second->getItemFromIndex(0)), InvalidRequestException);
     WindowManager::getSingleton().destroyWindow(unused);
+}
+
+BOOST_AUTO_TEST_CASE(ItemsFollowTheChildOrder)
+{
+    ItemListBase* const lists[] = { d_first, static_cast<ItemListBase*>(d_root->createChild("TaharezLook/PopupMenu")) };
+    for (ItemListBase* const list : lists)
+    {
+        list->resetList();
+        list->setSize(USize(cegui_absdim(300), cegui_absdim(300)));
+        std::vector<ItemEntry*> items;
+        for (const String text : {"B", "C", "A"})
+        {
+            items.push_back(createItem());
+            items.back()->setText(text);
+            list->addItem(items.back());
+        }
+        Window* const pane = items[0]->getParent();
+        const auto hasOrder = [list, &items](size_t a, size_t b, size_t c)
+        {
+            return list->getItemFromIndex(0) == items[a] && list->getItemFromIndex(1) == items[b] && list->getItemFromIndex(2) == items[c];
+        };
+        int changedCount = 0;
+        const Event::ScopedConnection connection = list->subscribeEvent(ItemListBase::EventListContentsChanged, [&changedCount]() { ++changedCount; });
+
+        pane->moveChildToIndex(items[2], pane->getChildIndex(items[0]));
+        BOOST_TEST(hasOrder(2, 0, 1));
+        BOOST_TEST(changedCount == 1);
+        BOOST_TEST(items[2]->getPixelPosition().x + items[2]->getPixelPosition().y < items[0]->getPixelPosition().x + items[0]->getPixelPosition().y);
+
+        pane->swapChildren(items[2], items[1]);
+        BOOST_TEST(hasOrder(1, 0, 2));
+
+        // A sorted list ignores the order of its child windows and stays sorted after sorting is disabled
+        list->setSortEnabled(true);
+        BOOST_TEST(hasOrder(2, 0, 1));
+        pane->swapChildren(items[2], items[1]);
+        BOOST_TEST(hasOrder(2, 0, 1));
+        list->setSortEnabled(false);
+        BOOST_TEST(hasOrder(2, 0, 1));
+        BOOST_TEST(pane->getChildIndex(items[2]) < pane->getChildIndex(items[0]));
+        BOOST_TEST(pane->getChildIndex(items[0]) < pane->getChildIndex(items[1]));
+    }
+}
+
+BOOST_AUTO_TEST_CASE(InsertedItemsAreSavedInOrder)
+{
+    MenuItem* const item = createItem();
+    d_first->insertItem(item, d_first->getItemFromIndex(1));
+    BOOST_TEST(d_first->getChildIndex(item) == d_first->getChildIndex(d_first->getItemFromIndex(2)) - 1);
 }
 
 BOOST_AUTO_TEST_CASE(NullIsNotInTheList)
