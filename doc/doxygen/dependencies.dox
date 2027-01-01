@@ -9,7 +9,9 @@ The following is a list of all libraries that CEGUI can make use of:
 @subsection dependencies_core Core Functionality
 - Freetype2 (http://www.freetype.org/freetype2/)
     - Provides TTF + other font support.
+- PCRE2 (https://pcre2project.github.io/pcre2/)
 - PCRE (http://www.pcre.org/)
+    - The old version of PCRE2, used if PCRE2 is not available.
     - Provides regex based string filtering and validation in Editbox.
 - Fribidi (http://www.fribidi.org/)
     - Provides bidirectional text support.
@@ -98,7 +100,7 @@ The following is a list of all libraries that CEGUI can make use of:
 Note that none of the above are actually required. Typically you will choose what
 functions you wish to have available in CEGUI and install (or build, when using
 the source based dependency pack) the options that you have chosen. Typical
-choices are Freetype2, PCRE, one of the XML libs, one of the image loading libs
+choices are Freetype2, PCRE2, one of the XML libs, one of the image loading libs
 and one of the rendering API/engine libs.
 
 */

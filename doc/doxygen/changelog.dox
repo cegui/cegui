@@ -74,6 +74,7 @@ Added:
 - Draw mode mask controls which windows are rendered at the current pass (WIP)
 - TinyXML2 XML parser
 - StdRegexMatcher for using C++11 std regular expressions instead of PCRE
+- PCRE2RegexMatcher for using PCRE2, the default if the library is available
 - Optional usage of raqm library for text layouting
 - LayoutContainer::getActualChildCount for ignoring invisible cell dummies in a grid layout container
 - SWIG scripting module

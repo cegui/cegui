@@ -36,7 +36,9 @@
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/GUIContext.h"
 #include "CEGUI/System.h"
-#if defined(CEGUI_REGEX_MATCHER_PCRE)
+#if defined(CEGUI_REGEX_MATCHER_PCRE2)
+#   include "CEGUI/PCRE2RegexMatcher.h"
+#elif defined(CEGUI_REGEX_MATCHER_PCRE)
 #   include "CEGUI/PCRERegexMatcher.h"
 #elif defined(CEGUI_REGEX_MATCHER_STD)
 #   include "CEGUI/StdRegexMatcher.h"
@@ -72,7 +74,9 @@ static bool isSingleLetter(const String& text)
 //----------------------------------------------------------------------------//
 static std::unique_ptr<RegexMatcher> createRegexMatcher()
 {
-#if defined(CEGUI_REGEX_MATCHER_PCRE)
+#if defined(CEGUI_REGEX_MATCHER_PCRE2)
+    return std::make_unique<PCRE2RegexMatcher>();
+#elif defined(CEGUI_REGEX_MATCHER_PCRE)
     return std::make_unique<PCRERegexMatcher>();
 #elif defined(CEGUI_REGEX_MATCHER_STD)
     return std::make_unique<StdRegexMatcher>();

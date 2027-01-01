@@ -37,6 +37,10 @@ if (NOT CEGUI_USE_FREETYPE)
     list (REMOVE_ITEM CORE_SOURCE_FILES text/FreeTypeFont.cpp)
 endif()
 
+if (NOT CEGUI_REGEX_MATCHER_PCRE2)
+    list (REMOVE_ITEM CORE_SOURCE_FILES PCRE2RegexMatcher.cpp)
+endif()
+
 if (NOT CEGUI_REGEX_MATCHER_PCRE)
     list (REMOVE_ITEM CORE_SOURCE_FILES PCRERegexMatcher.cpp)
 endif()
@@ -87,7 +91,9 @@ if (NOT WIN32 AND NOT ANDROID)
     cegui_add_dependency(${CEGUI_TARGET_NAME} ICONV)
 endif()
 
-if (CEGUI_REGEX_MATCHER_PCRE)
+if (CEGUI_REGEX_MATCHER_PCRE2)
+    cegui_add_dependency(${CEGUI_TARGET_NAME} PCRE2)
+elseif (CEGUI_REGEX_MATCHER_PCRE)
     cegui_add_dependency(${CEGUI_TARGET_NAME} PCRE)
 endif()
 

@@ -139,6 +139,7 @@ setting CMake options and regenerating, rather than editing directly.
 // The following controls what regular expression matcher will be used
 // for editbox string validation.
 //////////////////////////////////////////////////////////////////////////
+#cmakedefine CEGUI_REGEX_MATCHER_PCRE2
 #cmakedefine CEGUI_REGEX_MATCHER_PCRE
 #cmakedefine CEGUI_REGEX_MATCHER_STD
 

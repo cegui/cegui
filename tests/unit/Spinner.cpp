@@ -27,7 +27,7 @@
 
 #include "CEGUI/Base.h"
 
-#if defined(CEGUI_REGEX_MATCHER_PCRE) || defined(CEGUI_REGEX_MATCHER_STD)
+#if defined(CEGUI_REGEX_MATCHER_PCRE2) || defined(CEGUI_REGEX_MATCHER_PCRE) || defined(CEGUI_REGEX_MATCHER_STD)
 
 #include "CEGUI/widgets/Spinner.h"
 #include "CEGUI/widgets/Editbox.h"

@@ -4,6 +4,7 @@
  *************************************************************************/
 /***************************************************************************
  *   Copyright (C) 2004 - 2012 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
  *
  *   Permission is hereby granted, free of charge, to any person obtaining
  *   a copy of this software and associated documentation files (the
@@ -28,9 +29,11 @@
 #include "CEGUI/Base.h"
 #include "CEGUI/Exceptions.h"
 
-#if defined(CEGUI_REGEX_MATCHER_PCRE) || defined(CEGUI_REGEX_MATCHER_STD)
+#if defined(CEGUI_REGEX_MATCHER_PCRE2) || defined(CEGUI_REGEX_MATCHER_PCRE) || defined(CEGUI_REGEX_MATCHER_STD)
 
-#ifdef CEGUI_REGEX_MATCHER_PCRE
+#if defined(CEGUI_REGEX_MATCHER_PCRE2)
+#include "CEGUI/PCRE2RegexMatcher.h"
+#elif defined(CEGUI_REGEX_MATCHER_PCRE)
 #include "CEGUI/PCRERegexMatcher.h"
 #else
 #include "CEGUI/StdRegexMatcher.h"
@@ -50,7 +53,10 @@ ostream& operator<< (ostream& os, const CEGUI::RegexMatchState& value)
 }
 }
 
-#ifdef CEGUI_REGEX_MATCHER_PCRE
+#if defined(CEGUI_REGEX_MATCHER_PCRE2)
+typedef CEGUI::PCRE2RegexMatcher Matcher;
+static const CEGUI::RegexMatchState PartialState = CEGUI::RegexMatchState::Partial;
+#elif defined(CEGUI_REGEX_MATCHER_PCRE)
 typedef CEGUI::PCRERegexMatcher Matcher;
 static const CEGUI::RegexMatchState PartialState = CEGUI::RegexMatchState::Partial;
 #else
@@ -107,6 +113,10 @@ const RegexSample RegexSamples[] = {
     {"(abc){2}", "abc", PartialState},
     {"(abc){2}", "abcabc", CEGUI::RegexMatchState::Valid},
     {"(abc){2}", "bc", CEGUI::RegexMatchState::Invalid},
+    {"[0-9]+(\\.[0-9]+)?", "12", CEGUI::RegexMatchState::Valid},
+    {"[0-9]+(\\.[0-9]+)?", "12.", PartialState},
+    {"[0-9]+(\\.[0-9]+)?", "12.5", CEGUI::RegexMatchState::Valid},
+    {"[0-9]+(\\.[0-9]+)?", "12.a", CEGUI::RegexMatchState::Invalid},
     {Ipv4Address, "192.", PartialState},
     {Ipv4Address, "192.168", PartialState},
     {Ipv4Address, "192.168.1", PartialState},
@@ -145,6 +155,24 @@ BOOST_DATA_TEST_CASE(MatchState, bdata::make(RegexSamples), sample)
     d_regexMatcher.setRegexString(sample.regex);
     BOOST_TEST(d_regexMatcher.getMatchStateOfString(sample.text) == sample.state);
 }
+
+#ifdef CEGUI_REGEX_MATCHER_PCRE2
+BOOST_AUTO_TEST_CASE(WholeTextIsCompared)
+{
+    d_regexMatcher.setRegexString("abc$");
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("abc") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("abc\n") == CEGUI::RegexMatchState::Invalid);
+
+    d_regexMatcher.setRegexString("a|ab");
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("ab") == CEGUI::RegexMatchState::Valid);
+}
+
+BOOST_AUTO_TEST_CASE(OtherLettersAreWordCharacters)
+{
+    d_regexMatcher.setRegexString("\\w{3}");
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("\xC3\xA4\xC3\xB6\xC3\xBC") == CEGUI::RegexMatchState::Valid);
+}
+#endif
 
 BOOST_AUTO_TEST_CASE(LongText)
 {
