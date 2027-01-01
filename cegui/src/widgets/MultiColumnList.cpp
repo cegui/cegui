@@ -743,7 +743,21 @@ void MultiColumnList::insertColumn(const String& text, unsigned int col_id, cons
     ++d_columnCount;
 
 	// set-up the header for the new column.
-	getListHeader()->insertColumn(text, col_id, width, position);
+    try
+    {
+        getListHeader()->insertColumn(text, col_id, width, position);
+    }
+    catch (...)
+    {
+        // Remove the blank entries again if the header could not create the segment
+        if (getListHeader()->getColumnCount() < d_columnCount)
+        {
+            for (auto& row : d_grid)
+                row.d_items.erase(row.d_items.begin() + position);
+            --d_columnCount;
+        }
+        throw;
+    }
 
     // Set the font equal to that of our list
     ListHeaderSegment& segment = getHeaderSegmentForColumn(position);

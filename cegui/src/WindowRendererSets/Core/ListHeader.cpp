@@ -74,8 +74,14 @@ namespace CEGUI
         }
 
         Window* segment = WindowManager::getSingleton().createWindow(d_segmentWidgetType, name);
-        segment->setAutoWindow(true);
-        return static_cast<ListHeaderSegment*>(segment);
+        auto* const headerSegment = dynamic_cast<ListHeaderSegment*>(segment);
+        if (!headerSegment)
+        {
+            WindowManager::getSingleton().destroyWindow(segment);
+            throw InvalidRequestException("The type '" + d_segmentWidgetType + "' is no ListHeaderSegment.");
+        }
+        headerSegment->setAutoWindow(true);
+        return headerSegment;
     }
 
     void FalagardListHeader::destroyListSegment(ListHeaderSegment* segment) const

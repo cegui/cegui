@@ -20,6 +20,7 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/widgets/ListHeader.h"
 #include "CEGUI/widgets/ListHeaderSegment.h"
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/widgets/MultiColumnList.h"
@@ -406,6 +407,14 @@ BOOST_AUTO_TEST_CASE(ColumnHeaderFieldsCanHaveAnyOrder)
 
     BOOST_CHECK_THROW(d_list->setProperty("ColumnHeader", "text:Name width:0.5 id:7"), InvalidRequestException);
     BOOST_TEST(d_list->getColumnCount() == first);
+}
+
+BOOST_AUTO_TEST_CASE(SegmentTypeIsNoSegment)
+{
+    const unsigned int columns = d_list->getColumnCount();
+    d_list->getListHeader()->setProperty("SegmentWidgetType", "DefaultWindow");
+    BOOST_CHECK_THROW(d_list->addColumn("New", 99, cegui_absdim(50)), InvalidRequestException);
+    BOOST_TEST(d_list->getColumnCount() == columns);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -63,8 +63,14 @@ namespace CEGUI
         }
 
         Window* button = WindowManager::getSingleton().createWindow(d_tabButtonType, name);
-        button->setAutoWindow(true);
-        return static_cast<TabButton*>(button);
+        auto* const tabButton = dynamic_cast<TabButton*>(button);
+        if (!tabButton)
+        {
+            WindowManager::getSingleton().destroyWindow(button);
+            throw InvalidRequestException("The type '" + d_tabButtonType + "' is no TabButton.");
+        }
+        tabButton->setAutoWindow(true);
+        return tabButton;
     }
 
     const String& FalagardTabControl::getTabButtonType() const

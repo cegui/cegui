@@ -164,6 +164,14 @@ BOOST_AUTO_TEST_CASE(NameAlreadyUsed)
     checkSelected(d_second);
 }
 
+BOOST_AUTO_TEST_CASE(ButtonTypeIsNoButton)
+{
+    d_tabControl->setProperty("TabButtonType", "TaharezLook/StaticText");
+    CEGUI::Window* const window = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow");
+    BOOST_CHECK_THROW(d_tabControl->addTab(window), CEGUI::InvalidRequestException);
+    CEGUI::WindowManager::getSingleton().destroyWindow(window);
+}
+
 // WindowManager::destroyAllWindows() destroys the buttons before the tabs
 BOOST_AUTO_TEST_CASE(ButtonDestroyedFirst)
 {
