@@ -70,12 +70,12 @@ static bool isSingleLetter(const String& text)
 }
 
 //----------------------------------------------------------------------------//
-static RegexMatcher* createRegexMatcher()
+static std::unique_ptr<RegexMatcher> createRegexMatcher()
 {
 #if defined(CEGUI_REGEX_MATCHER_PCRE)
-    return new PCRERegexMatcher();
+    return std::make_unique<PCRERegexMatcher>();
 #elif defined(CEGUI_REGEX_MATCHER_STD)
-    return new StdRegexMatcher();
+    return std::make_unique<StdRegexMatcher>();
 #else
     return nullptr;
 #endif
@@ -94,8 +94,6 @@ EditboxBase::EditboxBase(const String& type, const String& name)
 //----------------------------------------------------------------------------//
 EditboxBase::~EditboxBase()
 {
-    if (d_weOwnValidator && d_validator)
-        delete d_validator;
 }
 
 //----------------------------------------------------------------------------//
@@ -321,18 +319,12 @@ void EditboxBase::setValidator(RegexMatcher* validator)
     if (d_validator == validator)
         return;
 
-    if (d_weOwnValidator && d_validator)
-        delete d_validator;
-
-    d_validator = validator;
-
-    if (d_validator)
-        d_weOwnValidator = false;
+    if (validator)
+        d_ownValidator.reset();
     else
-    {
-        d_validator = createRegexMatcher();
-        d_weOwnValidator = true;
-    }
+        d_ownValidator = createRegexMatcher();
+
+    d_validator = validator ? validator : d_ownValidator.get();
 
     if (d_validator)
     {
@@ -350,7 +342,10 @@ void EditboxBase::setValidationString(const String& validationString)
         return;
 
     if (!d_validator)
-        d_validator = createRegexMatcher();
+    {
+        d_ownValidator = createRegexMatcher();
+        d_validator = d_ownValidator.get();
+    }
 
     if (d_validator)
         d_validator->setRegexString(validationString);

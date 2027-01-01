@@ -125,12 +125,12 @@ const String ColourPickerControls::AlphaEditBoxName("__auto_alphaeditbox__");
 const String ColourPickerControls::ColourPickerCursorName("__colourpickercursor__");
 
 //----------------------------------------------------------------------------//
-static RegexMatcher* createRegexMatcher()
+static std::unique_ptr<RegexMatcher> createRegexMatcher()
 {
 #if defined(CEGUI_REGEX_MATCHER_PCRE)
-    return new PCRERegexMatcher();
+    return std::make_unique<PCRERegexMatcher>();
 #elif defined(CEGUI_REGEX_MATCHER_STD)
-    return new StdRegexMatcher();
+    return std::make_unique<StdRegexMatcher>();
 #else
     return nullptr;
 #endif
@@ -153,10 +153,9 @@ ColourPickerControls::ColourPickerControls(const String& type, const String& nam
     d_colourPickerAlphaSliderImageHeight(60),
     d_colourPickerControlsTextureSize(512),
     d_draggingColourPickerIndicator(false),
-    d_colourPickingTexture(new RGB_Colour[d_colourPickerControlsTextureSize *
-                                          d_colourPickerControlsTextureSize]),
+    d_colourPickingTexture(d_colourPickerControlsTextureSize * d_colourPickerControlsTextureSize),
     d_ignoreEvents(false),
-    d_regexMatcher(*createRegexMatcher())
+    d_regexMatcher(createRegexMatcher())
 {
 }
 
@@ -448,7 +447,7 @@ void ColourPickerControls::refreshColourPickerControlsTextures()
 void ColourPickerControls::reloadColourPickerControlsTexture()
 {
     d_colourPickerControlsTextureTarget->getTexture().loadFromMemory(
-        d_colourPickingTexture,
+        d_colourPickingTexture.data(),
         Sizef(static_cast<float>(d_colourPickerControlsTextureSize),
               static_cast<float>(d_colourPickerControlsTextureSize)),
         Texture::PixelFormat::Rgb);
@@ -619,11 +618,6 @@ void ColourPickerControls::destroy()
         WindowManager::getSingleton().destroyWindow(d_colourPickerIndicator);
         d_colourPickerIndicator = nullptr;
     }
-
-    delete[] d_colourPickingTexture;
-    d_colourPickingTexture = nullptr;
-
-    delete &d_regexMatcher;
 
     Window::destroy();
 }
@@ -944,16 +938,16 @@ bool ColourPickerControls::handleLABEditboxTextChanged(const EventArgs&)
         return true;
 
     static const String labRegEx = "[-+]?[0-9]*\\.?[0-9]+";
-    d_regexMatcher.setRegexString(labRegEx);
+    d_regexMatcher->setRegexString(labRegEx);
 
     String LabLString = getLabEditBoxL()->getText();
     String LabAString = getLabEditBoxA()->getText();
     String LabBString = getLabEditBoxB()->getText();
 
     bool matchingRegEx = true;
-    matchingRegEx &= d_regexMatcher.getMatchStateOfString(LabLString) == RegexMatchState::Valid;
-    matchingRegEx &= d_regexMatcher.getMatchStateOfString(LabAString) == RegexMatchState::Valid;
-    matchingRegEx &= d_regexMatcher.getMatchStateOfString(LabBString) == RegexMatchState::Valid;
+    matchingRegEx &= d_regexMatcher->getMatchStateOfString(LabLString) == RegexMatchState::Valid;
+    matchingRegEx &= d_regexMatcher->getMatchStateOfString(LabAString) == RegexMatchState::Valid;
+    matchingRegEx &= d_regexMatcher->getMatchStateOfString(LabBString) == RegexMatchState::Valid;
 
     if (!matchingRegEx)
         return true;
@@ -982,16 +976,16 @@ bool ColourPickerControls::handleHSVEditboxTextChanged(const EventArgs&)
         return true;
 
     static const String labRegEx = "[-+]?[0-9]*\\.?[0-9]+";
-    d_regexMatcher.setRegexString(labRegEx);
+    d_regexMatcher->setRegexString(labRegEx);
 
     String HString = getHSVEditBoxH()->getText();
     String SString = getHSVEditBoxS()->getText();
     String VString = getHSVEditBoxV()->getText();
 
     bool matchingRegEx = true;
-    matchingRegEx &= d_regexMatcher.getMatchStateOfString(HString) == RegexMatchState::Valid;
-    matchingRegEx &= d_regexMatcher.getMatchStateOfString(SString) == RegexMatchState::Valid;
-    matchingRegEx &= d_regexMatcher.getMatchStateOfString(VString) == RegexMatchState::Valid;
+    matchingRegEx &= d_regexMatcher->getMatchStateOfString(HString) == RegexMatchState::Valid;
+    matchingRegEx &= d_regexMatcher->getMatchStateOfString(SString) == RegexMatchState::Valid;
+    matchingRegEx &= d_regexMatcher->getMatchStateOfString(VString) == RegexMatchState::Valid;
 
     if (!matchingRegEx)
         return true;
@@ -1020,10 +1014,10 @@ bool ColourPickerControls::handleAlphaEditboxTextChanged(const EventArgs&)
         return true;
 
     static const String labRegEx = "[-+]?[0-9]*\\.?[0-9]+";
-    d_regexMatcher.setRegexString(labRegEx);
+    d_regexMatcher->setRegexString(labRegEx);
 
     String ValueString = getAlphaEditBox()->getText();
-    bool matchingRegEx = d_regexMatcher.getMatchStateOfString(ValueString) == RegexMatchState::Valid;
+    bool matchingRegEx = d_regexMatcher->getMatchStateOfString(ValueString) == RegexMatchState::Valid;
 
     if (!matchingRegEx)
         return true;

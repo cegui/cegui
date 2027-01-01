@@ -35,6 +35,8 @@
 #include "CEGUI/RegexMatcher.h"
 #include "CEGUI/WindowRenderer.h"
 
+#include <memory>
+
 #if defined(_MSC_VER)
 #   pragma warning(push)
 #   pragma warning(disable : 4251)
@@ -652,7 +654,9 @@ protected:
     //! Undo handler
     std::unique_ptr<UndoHandler> d_undoHandler;
 
-    //! Pointer to class used for validation of text.
+    //! Validator created by this widget, nullptr if the user has set another one.
+    std::unique_ptr<RegexMatcher> d_ownValidator;
+    //! Validator of the text, either the own one or the one set by the user, who has to delete it.
     RegexMatcher* d_validator = nullptr;
     //! Copy of validation reg-ex string.
     String d_validationString;
@@ -678,8 +682,6 @@ protected:
     bool d_renderedTextDirty = true;
     bool d_formattingDirty = true;
 
-    //! specifies whether validator was created by us, or supplied by user.
-    bool d_weOwnValidator = true;
 
 private:
 

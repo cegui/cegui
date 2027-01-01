@@ -34,6 +34,9 @@
 #include "CEGUI/Colour.h"
 #include "CEGUI/CommonDialogs/ColourPicker/Types.h"
 
+#include <memory>
+#include <vector>
+
 #if defined(_MSC_VER)
 #   pragma warning(push)
 #   pragma warning(disable : 4251)
@@ -299,10 +302,10 @@ protected:
 
     bool d_draggingColourPickerIndicator;
 
-    RGB_Colour* d_colourPickingTexture;
+    std::vector<RGB_Colour> d_colourPickingTexture;
 
     bool d_ignoreEvents;
-    RegexMatcher& d_regexMatcher;
+    std::unique_ptr<RegexMatcher> d_regexMatcher;
 };
 
 }
