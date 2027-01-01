@@ -255,4 +255,24 @@ BOOST_AUTO_TEST_CASE(HiddenMenusFireEventsAndLoseTheFocus)
     }
 }
 
+BOOST_AUTO_TEST_CASE(WindowCannotBecomeItsOwnAncestor)
+{
+    using namespace CEGUI;
+    Window* const root = WindowManager::getSingleton().createWindow("DefaultWindow");
+    Window* const oldParent = root->createChild("DefaultWindow", "old");
+    Window* const newParent = root->createChild("DefaultWindow", "new");
+    Window* const child = oldParent->createChild("DefaultWindow", "child");
+    {
+        // The handler moves the new parent into the child while the child changes its parent
+        Event::ScopedConnection connection = oldParent->subscribeEvent(Window::EventChildRemoved,
+            [=](const EventArgs&) { child->addChild(newParent); });
+        newParent->addChild(child);
+    }
+
+    BOOST_TEST(newParent->getParent() == child);
+    BOOST_TEST(!child->getParent());
+    WindowManager::getSingleton().destroyWindow(child);
+    WindowManager::getSingleton().destroyWindow(root);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

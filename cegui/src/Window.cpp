@@ -1341,7 +1341,7 @@ void Window::addChild_impl(Element* element)
     if (Element* const oldParent = wnd->getParentElement())
     {
         oldParent->removeChild(wnd);
-        if (wnd->getParentElement() || wnd->d_destructionStarted || d_destructionStarted)
+        if (wnd->getParentElement() || wnd->d_destructionStarted || d_destructionStarted || isDescendantOf(wnd))
             return;
     }
 
