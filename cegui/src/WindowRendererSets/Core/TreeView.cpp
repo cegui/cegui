@@ -82,6 +82,23 @@ void FalagardTreeView::renderTreeItem(TreeView* tree_view, const Rectf& items_ar
 
         size.d_width = std::max(items_area.getWidth(), size.d_width);
         float indent = d_subtreeExpanderImagerySize.d_width + expander_margin * 2;
+        const float rowHeight = std::max(size.d_height, d_subtreeExpanderImagerySize.d_height);
+
+        // Only visible items need geometry
+        if (item_pos.y >= items_area.bottom())
+            return;
+        if (item_pos.y + rowHeight + std::max(-half_diff, 0.f) <= items_area.top())
+        {
+            item_pos.y += rowHeight;
+            if (item->d_subtreeIsExpanded && !item->d_renderedChildren.empty())
+            {
+                item_pos.x += indent;
+                renderTreeItem(tree_view, items_area, item_pos, item, depth + 1);
+                item_pos.x -= indent;
+            }
+            continue;
+        }
+
         if (item->d_totalChildCount > 0)
         {
             const ImagerySection* section = item->d_subtreeIsExpanded
@@ -125,7 +142,7 @@ void FalagardTreeView::renderTreeItem(TreeView* tree_view, const Rectf& items_ar
         createRenderGeometryAndAddToItemView(tree_view, item->d_renderedText, item_rect,
             tree_view->getEffectiveFont(), &tree_view->getTextColourRect(), &item_clipper, item->d_isSelected);
 
-        item_pos.y += std::max(size.d_height, d_subtreeExpanderImagerySize.d_height);
+        item_pos.y += rowHeight;
 
         if (item->d_renderedChildren.empty())
             continue;

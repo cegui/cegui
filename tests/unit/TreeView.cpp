@@ -26,6 +26,8 @@
 ***************************************************************************/
 #include <boost/test/unit_test.hpp>
 
+#include "CEGUI/widgets/Scrollbar.h"
+#include "CEGUI/GeometryBuffer.h"
 #include "TestContext.h"
 #include "InventoryModel.h"
 #include "CEGUI/Event.h"
@@ -669,6 +671,44 @@ BOOST_AUTO_TEST_CASE(NewModelChangesBeforeItIsDrawn)
     view->prepareForRender();
     BOOST_TEST(view->getRootItemState().d_renderedChildren.size() == 5u);
     view->setModel(&model);
+}
+
+//! Returns the number of vertices that the view draws
+static size_t countVertices(Window& window)
+{
+    size_t count = 0;
+    for (const GeometryBuffer* const buffer : window.getGeometryBuffers())
+        count += buffer->getVertexCount();
+    return count;
+}
+
+BOOST_AUTO_TEST_CASE(OnlyVisibleItemsAreDrawn)
+{
+    const auto draw = [&]
+    {
+        view->invalidate();
+        context.draw();
+        return countVertices(*view);
+    };
+    const ModelIndex root = model.getRootIndex();
+    model.addRandomItemWithChildren(root, 0, 30);
+    for (size_t i = 0; i < 30; ++i)
+        model.updateItemName(model.makeIndex(i, model.makeIndex(0, root)), "Name");
+    model.updateItemName(model.makeIndex(0, root), "Name");
+    view->prepareForRender();
+    view->expandAllSubtrees();
+    const size_t count = draw();
+
+    // More items below the visible area or a scrolled view change nothing
+    for (size_t i = 0; i < 100; ++i)
+    {
+        model.addRandomItemWithChildren(root, 1, 0);
+        model.updateItemName(model.makeIndex(1, root), "Name");
+    }
+    BOOST_TEST(draw() == count);
+    view->getVertScrollbar()->setScrollPosition(font_height * 10.f);
+    BOOST_TEST(draw() > 0u);
+    BOOST_TEST(draw() <= count * 3 / 2);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
