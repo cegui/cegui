@@ -747,6 +747,35 @@ void System::setupXMLParser()
 }
 
 //----------------------------------------------------------------------------//
+void System::resetUserResources()
+{
+    for (GUIContext* const context : d_guiContexts)
+    {
+        context->destroyTooltips();
+        context->setDefaultTooltipType("");
+    }
+    WindowManager::getSingleton().destroyAllWindows();
+    WindowManager::getSingleton().cleanDeadPool();
+    for (GUIContext* const context : d_guiContexts)
+    {
+        context->setDefaultCursorImage(nullptr);
+        context->setCursorImage(nullptr);
+    }
+    AnimationManager::getSingleton().destroyAllAnimations();
+
+    // The schemes may use looks and types of each other
+    SchemeManager::getSingleton().destroyAll();
+    WidgetLookManager::getSingleton().eraseAllWidgetLooks();
+    WindowFactoryManager::getSingleton().removeAllFalagardWindowMappings();
+    WindowFactoryManager::getSingleton().removeAllWindowTypeAliases();
+
+    FontManager::getSingleton().destroyAll();
+    ImageManager::getSingleton().destroyAll();
+    SVGDataManager::getSingleton().destroyAll();
+    d_renderer->destroyAllTextures();
+}
+
+//----------------------------------------------------------------------------//
 void System::cleanupXMLParser()
 {
     // bail out if no parser

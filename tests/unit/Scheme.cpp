@@ -23,7 +23,10 @@
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/Scheme.h"
 #include "CEGUI/SchemeManager.h"
+#include "CEGUI/FontManager.h"
+#include "CEGUI/ImageManager.h"
 #include "CEGUI/WindowFactoryManager.h"
+#include "TestContext.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -87,6 +90,43 @@ BOOST_AUTO_TEST_CASE(ProgressCallback)
     BOOST_TEST(stages == std::vector<String>({"XML imagesets", "Image file imagesets", "Fonts", "LookNFeels",
         "Window renderer factories", "Window factories", "Window type aliases", "Falagard mappings"}), boost::test_tools::per_element());
     BOOST_TEST(isTypeMapped());
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE(ResourceResetTests)
+
+BOOST_AUTO_TEST_CASE(LoadAgainAfterReset)
+{
+    System& system = System::getSingleton();
+    WindowManager& windows = WindowManager::getSingleton();
+    TestContext context(Sizef(800.f, 600.f));
+
+    for (int i = 0; i < 3; ++i)
+    {
+        SchemeManager::getSingleton().createFromFile("TaharezLook.scheme", "", XmlResourceExistsAction::Return);
+        context.d_context.setDefaultCursorImage("TaharezLook/MouseArrow");
+        context.d_context.setDefaultTooltipType("TaharezLook/Tooltip");
+        Window* const root = windows.createWindow("TaharezLook/FrameWindow");
+        root->createChild("TaharezLook/Button")->setUsingAutoRenderingSurface(true);
+        root->setFont(FontManager::getSingleton().getRegisteredFonts().begin()->first);
+        context.d_context.setRootWindow(root);
+        context.d_context.setDefaultFont(FontManager::getSingleton().getRegisteredFonts().begin()->first);
+        context.d_context.draw();
+
+        system.resetUserResources();
+        BOOST_TEST(!context.d_context.getRootWindow());
+        BOOST_TEST(!context.d_context.getDefaultFont());
+        BOOST_TEST(!context.d_context.getDefaultCursorImage());
+        BOOST_TEST(FontManager::getSingleton().getRegisteredFonts().empty());
+        BOOST_TEST(ImageManager::getSingleton().getImageCount() == 0u);
+        BOOST_TEST(!SchemeManager::getSingleton().isDefined("TaharezLook"));
+        BOOST_TEST(!WindowFactoryManager::getSingleton().isFactoryPresent("TaharezLook/Button"));
+        BOOST_TEST(WindowFactoryManager::getSingleton().isFactoryPresent("DefaultWindow"));
+        BOOST_TEST(!system.getRenderer()->isTextureDefined("TaharezLook"));
+        context.d_context.draw();
+    }
+    SchemeManager::getSingleton().createFromFile("TaharezLook.scheme");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

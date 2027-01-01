@@ -537,6 +537,19 @@ public:
     */
     void addStandardWindowFactories();
 
+    /*!
+    \brief
+        Destroys everything that was loaded or created for the user interface, so that another project can be loaded.
+
+        These are all windows, schemes, looks, type mappings and aliases, animations, fonts, images, SVG data and
+        textures. GUI contexts and window factories stay, except for the factories from the modules of the schemes.
+
+    \note
+        Should not be called from an event handler of a window. TextureTargets of the application should be destroyed
+        before because their textures are destroyed too.
+    */
+    void resetUserResources();
+
     //! Return the system StringTranscoder object
     static const StringTranscoder& getStringTranscoder();
 
