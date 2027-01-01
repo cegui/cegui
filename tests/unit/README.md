@@ -3,7 +3,7 @@ Unit tests (a.k.a. regression tests)
 
 This folder contains regression tests of the CEGUI library.
 
-The whole system uses boost::test as a driving framework. This doesn't mean
+The whole system uses boost::test (Boost 1.70 or newer) as a driving framework. This doesn't mean
 you have to get boost to use CEGUI! You only need boost to run the test suite
 which you likely aren't going to need.
 

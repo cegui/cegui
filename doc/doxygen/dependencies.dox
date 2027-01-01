@@ -90,7 +90,7 @@ The following is a list of all libraries that CEGUI can make use of:
     - Required to enable the GTK2 based renderer selector used in the samples.
 
 @subsection dependencies_other Other
-- Boost unit_test_framework (http://www.boost.org/)
+- Boost unit_test_framework 1.70 or newer (http://www.boost.org/)
     - Required to build cegui tests.
 - Doxygen (http://www.stack.nl/~dimitri/doxygen/)
     - Required to build docs (makefile target not working yet)
