@@ -241,6 +241,9 @@ protected:
     BitmapImage* rasterise(const String& name, const FT_Bitmap& ft_bitmap,
         int32_t glyphLeft, int32_t glyphTop, uint32_t glyphWidth, uint32_t glyphHeight);
 
+    //! Returns the kerning of two glyphs from the kern table of the font in 1/64 pixels.
+    int32_t getTableKerning(const FreeTypeFontGlyph& prev, const FreeTypeFontGlyph& curr) const;
+
     size_t findTextureLineWithFittingSpot(uint32_t glyphWidth, uint32_t glyphHeight) const;
     size_t addNewLineIfFitting(uint32_t glyphHeight, uint32_t glyphWidth);
 
@@ -272,6 +275,11 @@ protected:
     std::unordered_map<FT_UInt, uint32_t> d_indexToGlyphMap;
 
     std::map<FT_Fixed, std::vector<std::unique_ptr<BitmapImage>>> d_outlines;
+
+    //! Kerning of all pairs of ASCII characters in 1/64 pixels, filled when a pair is used, empty before the first one
+    mutable std::vector<int32_t> d_asciiKerning;
+    //! Kerning of other used pairs, the key contains the FreeType indices of both glyphs
+    mutable std::unordered_map<std::uint64_t, int32_t> d_kerning;
 
     //! The size with which new texture atlases for glyphs are going to be initialised
     uint32_t d_initialGlyphAtlasSize = 32;

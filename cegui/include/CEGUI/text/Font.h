@@ -30,6 +30,8 @@
 #include "CEGUI/PropertySet.h"
 #include "CEGUI/EventSet.h"
 #include "CEGUI/Image.h"
+#include <array>
+#include <limits>
 
 #if defined(_MSC_VER)
 #   pragma warning(push)
@@ -390,7 +392,16 @@ protected:
     //! event trigger function for when the font rendering size changes.
     virtual void onRenderSizeChanged(FontEventArgs& args);
 
+    static constexpr uint32_t InvalidGlyphIndex = std::numeric_limits<uint32_t>::max();
+
+    //! Adds the glyph of a code point, which should not have one yet.
+    void setGlyphIndex(char32_t codePoint, uint32_t index);
+    //! Removes the glyphs of all code points.
+    void clearGlyphIndices();
+
     std::unordered_map<char32_t, uint32_t> d_codePointToGlyphMap;
+    //! Same as d_codePointToGlyphMap for ASCII, InvalidGlyphIndex if there is no glyph
+    std::array<uint32_t, 128> d_asciiGlyphIndices;
 
     //! Name of this font.
     String d_name;

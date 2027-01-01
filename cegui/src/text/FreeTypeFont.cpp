@@ -401,12 +401,14 @@ void FreeTypeFont::free()
 
     d_replacementGlyphIdx = std::numeric_limits<uint32_t>().max();
 
-    d_codePointToGlyphMap.clear();
+    clearGlyphIndices();
     d_indexToGlyphMap.clear();
     d_glyphLoadStatus.clear();
     d_glyphs.clear();
     d_lastTextureBuffer.clear();
     d_lastTextureBuffer.shrink_to_fit();
+    d_asciiKerning.clear();
+    d_kerning.clear();
 }
 
 //----------------------------------------------------------------------------//
@@ -524,7 +526,7 @@ void FreeTypeFont::updateFont()
                 "adding an already added glyph to the codepoint glyph map.");
 
         d_glyphs.emplace_back(codepoint, gindex);
-        d_codePointToGlyphMap[codepoint] = static_cast<uint32_t>(d_glyphs.size()) - 1;
+        setGlyphIndex(static_cast<char32_t>(codepoint), static_cast<uint32_t>(d_glyphs.size()) - 1);
         d_indexToGlyphMap[gindex] = static_cast<uint32_t>(d_glyphs.size()) - 1;
 
         codepoint = FT_Get_Next_Char(d_fontFace.get(), codepoint, &gindex);
@@ -665,11 +667,7 @@ float FreeTypeFont::getKerning(const FontGlyph* prev, const FontGlyph& curr) con
     {
         // Do kerning only when the font actually has a legacy kern table
         if (FT_HAS_KERNING(d_fontFace.get()))
-        {
-            FT_Vector kerning;
-            FT_Get_Kerning(d_fontFace.get(), ftPrev->getGlyphIndex(), ftCurr->getGlyphIndex(), FT_KERNING_DEFAULT, &kerning);
-            kerningX = kerning.x;
-        }
+            kerningX = getTableKerning(*ftPrev, *ftCurr);
 
         // Adjust for side bearing changes due to FreeType auto-hinting (pair adjustment only)
         kerningX += ftCurr->getLsbDelta() - ftPrev->getRsbDelta();
@@ -677,6 +675,35 @@ float FreeTypeFont::getKerning(const FontGlyph* prev, const FontGlyph& curr) con
 
     // Return value in pixels
     return kerningX * s_26dot6_toFloat;
+}
+
+//----------------------------------------------------------------------------//
+int32_t FreeTypeFont::getTableKerning(const FreeTypeFontGlyph& prev, const FreeTypeFontGlyph& curr) const
+{
+    constexpr char32_t asciiCount = 128;
+    constexpr int32_t unknown = std::numeric_limits<int32_t>::min();
+
+    int32_t* value;
+    if (prev.getCodePoint() < asciiCount && curr.getCodePoint() < asciiCount)
+    {
+        if (d_asciiKerning.empty())
+            d_asciiKerning.resize(asciiCount * asciiCount, unknown);
+        value = &d_asciiKerning[prev.getCodePoint() * asciiCount + curr.getCodePoint()];
+    }
+    else
+    {
+        const std::uint64_t glyphs = (static_cast<std::uint64_t>(prev.getGlyphIndex()) << 32) | curr.getGlyphIndex();
+        value = &d_kerning.try_emplace(glyphs, unknown).first->second;
+    }
+
+    if (*value == unknown)
+    {
+        FT_Vector kerning{};
+        FT_Get_Kerning(d_fontFace.get(), prev.getGlyphIndex(), curr.getGlyphIndex(), FT_KERNING_DEFAULT, &kerning);
+        *value = static_cast<int32_t>(kerning.x);
+    }
+
+    return *value;
 }
 
 //----------------------------------------------------------------------------//

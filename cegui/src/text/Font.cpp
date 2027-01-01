@@ -52,6 +52,7 @@ Font::Font(const String& name, const String& type_name, const String& filename,
     d_autoScaled(auto_scaled),
     d_nativeResolution(native_res)
 {
+    d_asciiGlyphIndices.fill(InvalidGlyphIndex);
     addFontProperties();
 
     const Sizef size(System::getSingleton().getRenderer()->getDisplaySize());
@@ -97,6 +98,12 @@ void Font::addFontProperties()
 //----------------------------------------------------------------------------//
 uint32_t Font::getGlyphIndexForCodepoint(char32_t codePoint) const
 {
+    if (codePoint < d_asciiGlyphIndices.size())
+    {
+        const uint32_t index = d_asciiGlyphIndices[codePoint];
+        return (index != InvalidGlyphIndex) ? index : d_replacementGlyphIdx;
+    }
+
     auto it = d_codePointToGlyphMap.find(codePoint);
     return (it != d_codePointToGlyphMap.end()) ? it->second : d_replacementGlyphIdx;
 }
@@ -105,6 +112,21 @@ uint32_t Font::getGlyphIndexForCodepoint(char32_t codePoint) const
 bool Font::isCodepointAvailable(char32_t codePoint) const
 {
     return d_codePointToGlyphMap.find(codePoint) != d_codePointToGlyphMap.end();
+}
+
+//----------------------------------------------------------------------------//
+void Font::setGlyphIndex(char32_t codePoint, uint32_t index)
+{
+    d_codePointToGlyphMap[codePoint] = index;
+    if (codePoint < d_asciiGlyphIndices.size())
+        d_asciiGlyphIndices[codePoint] = index;
+}
+
+//----------------------------------------------------------------------------//
+void Font::clearGlyphIndices()
+{
+    d_codePointToGlyphMap.clear();
+    d_asciiGlyphIndices.fill(InvalidGlyphIndex);
 }
 
 //----------------------------------------------------------------------------//
