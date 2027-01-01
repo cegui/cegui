@@ -30,7 +30,7 @@
 
 #include <boost/test/unit_test.hpp>
 
-BOOST_AUTO_TEST_SUITE(NamedElement)
+BOOST_AUTO_TEST_SUITE(NamedElementTests)
 
 BOOST_AUTO_TEST_CASE(Children)
 {

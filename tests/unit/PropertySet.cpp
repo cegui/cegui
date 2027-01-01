@@ -29,7 +29,7 @@
 
 #include <boost/test/unit_test.hpp>
 
-BOOST_AUTO_TEST_SUITE(PropertySet)
+BOOST_AUTO_TEST_SUITE(PropertySetTests)
 
 class TestPropertySet : public CEGUI::PropertySet
 {

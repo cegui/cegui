@@ -66,7 +66,7 @@ struct LayoutSetupFixture : TestContext
     CEGUI::Window* d_insideInsideRoot;
 };
 
-BOOST_FIXTURE_TEST_SUITE(Window, LayoutSetupFixture)
+BOOST_FIXTURE_TEST_SUITE(WindowTests, LayoutSetupFixture)
 
 BOOST_AUTO_TEST_CASE(Defaults)
 {

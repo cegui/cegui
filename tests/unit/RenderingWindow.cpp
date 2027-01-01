@@ -98,7 +98,7 @@ struct RenderingWindowFixture
 };
 }
 
-BOOST_FIXTURE_TEST_SUITE(RenderingWindow, RenderingWindowFixture)
+BOOST_FIXTURE_TEST_SUITE(RenderingWindowTests, RenderingWindowFixture)
 
 BOOST_AUTO_TEST_CASE(EffectOfTheWindowTypeIsApplied)
 {

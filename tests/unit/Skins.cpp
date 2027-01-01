@@ -84,7 +84,7 @@ const PropertySample ChangedValueSamples[] = {
     {"TaharezLook/MenuItem", "AutoPopupTimeout", "0"}, {"TaharezLook/ProgressBar", "StepSize", "0"}};
 }
 
-BOOST_FIXTURE_TEST_SUITE(Skins, SkinsFixture)
+BOOST_FIXTURE_TEST_SUITE(SkinTests, SkinsFixture)
 
 BOOST_AUTO_TEST_CASE(SavedLooksAreTheSame)
 {

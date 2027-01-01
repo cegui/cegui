@@ -97,7 +97,7 @@ static void pressMouseButton(const glm::vec2& position, TreeView* view)
     view->onMouseButtonDown(args);
 }
 
-BOOST_FIXTURE_TEST_SUITE(TreeViewTestSuite, TreeViewFixture)
+BOOST_FIXTURE_TEST_SUITE(TreeViewTests, TreeViewFixture)
 
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(IndexAt_NoItems_ReturnsInvalidIndex)

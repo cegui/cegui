@@ -76,7 +76,7 @@ struct LookChildOrderFixture
     const std::vector<String> d_baseNames = { "one", "two", "three", "four", "five" };
 };
 
-BOOST_FIXTURE_TEST_SUITE(LookChildOrder, LookChildOrderFixture)
+BOOST_FIXTURE_TEST_SUITE(WidgetLookTests, LookChildOrderFixture)
 
 BOOST_AUTO_TEST_CASE(ChildrenHaveDefinitionOrder)
 {

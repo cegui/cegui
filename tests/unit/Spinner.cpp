@@ -68,7 +68,7 @@ struct SpinnerFixture
     CEGUI::Spinner* d_defaultSpinner;
 };
 
-BOOST_FIXTURE_TEST_SUITE(Spinner, SpinnerFixture)
+BOOST_FIXTURE_TEST_SUITE(SpinnerTests, SpinnerFixture)
 
 BOOST_AUTO_TEST_CASE(Defaults)
 {

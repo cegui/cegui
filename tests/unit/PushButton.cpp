@@ -27,7 +27,7 @@
 
 using namespace CEGUI;
 
-BOOST_AUTO_TEST_SUITE(PushButtonState)
+BOOST_AUTO_TEST_SUITE(PushButtonTests)
 
 BOOST_AUTO_TEST_CASE(ReleasedWithoutGUIContext)
 {

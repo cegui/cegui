@@ -9,6 +9,10 @@ which you likely aren't going to need.
 
 However if you are a package maintainer please run our test suite.
 
+Every suite is named after the class or topic it tests, for example `SliderTests`.
+A single suite or test can be run with `--run_test=SliderTests` or
+`--run_test=SliderTests/RoundToStep`.
+
 Coverage
 --------
 We are not aiming for 100% coverage! CEGUI wasn't developed with tests

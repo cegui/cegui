@@ -72,7 +72,7 @@ struct ColourPickerFixture
 };
 }
 
-BOOST_FIXTURE_TEST_SUITE(ColourPicker, ColourPickerFixture)
+BOOST_FIXTURE_TEST_SUITE(ColourPickerTests, ColourPickerFixture)
 
 BOOST_AUTO_TEST_CASE(HidingClosesTheDialog)
 {

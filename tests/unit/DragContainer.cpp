@@ -70,7 +70,7 @@ struct DragContainerFixture : TestContext
     int d_targetChangedCount = 0;
 };
 
-BOOST_FIXTURE_TEST_SUITE(DragContainerDestruction, DragContainerFixture)
+BOOST_FIXTURE_TEST_SUITE(DragContainerTests, DragContainerFixture)
 
 BOOST_AUTO_TEST_CASE(ItemDestroyedByDrop)
 {

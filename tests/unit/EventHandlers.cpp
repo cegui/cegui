@@ -84,7 +84,7 @@ struct EventHandlersFixture : TestContext
     Window* d_window = nullptr;
 };
 
-BOOST_FIXTURE_TEST_SUITE(EventHandlers, EventHandlersFixture)
+BOOST_FIXTURE_TEST_SUITE(EventHandlerTests, EventHandlersFixture)
 
 BOOST_AUTO_TEST_CASE(SiblingsDestroyedByStateChange)
 {

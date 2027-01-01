@@ -40,7 +40,7 @@ struct SchemeFixture
     static bool isTypeMapped() { return WindowFactoryManager::getSingleton().isFalagardMappedType("SchemeTest/Label"); }
 };
 
-BOOST_FIXTURE_TEST_SUITE(SchemeLoading, SchemeFixture)
+BOOST_FIXTURE_TEST_SUITE(SchemeTests, SchemeFixture)
 
 BOOST_AUTO_TEST_CASE(LoadingAgainKeepsWindowTypes)
 {

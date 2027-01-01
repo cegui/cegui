@@ -43,7 +43,7 @@ struct ListWidgetFixture
     ListWidget* view;
 };
 
-BOOST_FIXTURE_TEST_SUITE(ListWidgetTestSuite, ListWidgetFixture)
+BOOST_FIXTURE_TEST_SUITE(ListWidgetTests, ListWidgetFixture)
 
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(GetFirstSelectedItem_NoSelection_ReturnsNull)

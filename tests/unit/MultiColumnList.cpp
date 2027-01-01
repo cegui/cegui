@@ -81,7 +81,7 @@ struct MultiColumnListFixture
 };
 }
 
-BOOST_FIXTURE_TEST_SUITE(MultiColumnList, MultiColumnListFixture)
+BOOST_FIXTURE_TEST_SUITE(MultiColumnListTests, MultiColumnListFixture)
 
 BOOST_AUTO_TEST_CASE(ItemsHaveTheColourOfTheList)
 {
@@ -235,7 +235,7 @@ const SelectionSample SelectionSamples[] = {
     {Mode::NominatedColumnSingle, 1, 1}, {Mode::NominatedColumnMultiple, 1, 1}};
 }
 
-BOOST_FIXTURE_TEST_SUITE(MultiColumnListGrid, MultiColumnListGridFixture)
+BOOST_FIXTURE_TEST_SUITE(MultiColumnListGridTests, MultiColumnListGridFixture)
 
 BOOST_AUTO_TEST_CASE(ColumnsAndRowsChange)
 {

@@ -31,7 +31,7 @@
 
 using namespace CEGUI;
 
-BOOST_AUTO_TEST_SUITE(ModelIndexTestSuite)
+BOOST_AUTO_TEST_SUITE(ModelIndexTests)
 
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(Ctor_Default_InitialisesDefaultValues)

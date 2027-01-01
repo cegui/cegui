@@ -54,7 +54,7 @@ struct SliderFixture : TestContext
     CEGUI::Slider* d_slider;
 };
 
-BOOST_FIXTURE_TEST_SUITE(Slider, SliderFixture)
+BOOST_FIXTURE_TEST_SUITE(SliderTests, SliderFixture)
 
 BOOST_AUTO_TEST_CASE(RoundToStep)
 {

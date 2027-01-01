@@ -85,7 +85,7 @@ struct WindowCreationFixture
     const std::size_t d_windowCount;
 };
 
-BOOST_FIXTURE_TEST_SUITE(WindowCreation, WindowCreationFixture)
+BOOST_FIXTURE_TEST_SUITE(WindowCreationTests, WindowCreationFixture)
 
 BOOST_AUTO_TEST_CASE(BrokenChildLeavesNoWindows)
 {

@@ -65,7 +65,7 @@ struct ElementTestsFixture
     }
 };
 
-BOOST_FIXTURE_TEST_SUITE(Element, ElementTestsFixture)
+BOOST_FIXTURE_TEST_SUITE(ElementTests, ElementTestsFixture)
 
 BOOST_AUTO_TEST_CASE(RelativeSizing)
 {

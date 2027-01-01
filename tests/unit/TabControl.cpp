@@ -76,7 +76,7 @@ struct TabControlFixture : TestContext
     int d_selectionChangedCount = 0;
 };
 
-BOOST_FIXTURE_TEST_SUITE(TabControl, TabControlFixture)
+BOOST_FIXTURE_TEST_SUITE(TabControlTests, TabControlFixture)
 
 BOOST_AUTO_TEST_CASE(SelectTab)
 {

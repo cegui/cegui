@@ -70,7 +70,7 @@ struct WindowEventsFixture : TestContext
     CEGUI::Window* d_third;
 };
 
-BOOST_FIXTURE_TEST_SUITE(WindowEvents, WindowEventsFixture)
+BOOST_FIXTURE_TEST_SUITE(WindowEventsTests, WindowEventsFixture)
 
 BOOST_AUTO_TEST_CASE(DestroyedWhenLeavingOldParent)
 {

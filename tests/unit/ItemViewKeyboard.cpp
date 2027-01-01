@@ -71,7 +71,7 @@ struct ItemViewKeyboardFixture : TestContext
     StandardItemModel d_model;
 };
 
-BOOST_FIXTURE_TEST_SUITE(ItemViewKeyboard, ItemViewKeyboardFixture)
+BOOST_FIXTURE_TEST_SUITE(ItemViewKeyboardTests, ItemViewKeyboardFixture)
 
 BOOST_DATA_TEST_CASE(ArrowKeysFollowTheSortOrder, bdata::make({"TaharezLook/ListView", "TaharezLook/TreeView"}), type)
 {

@@ -68,7 +68,7 @@ struct ListViewFixture
     GUIContext& context = testContext.d_context;
 };
 
-BOOST_FIXTURE_TEST_SUITE(ListViewTestSuite, ListViewFixture)
+BOOST_FIXTURE_TEST_SUITE(ListViewTests, ListViewFixture)
 
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(IndexAt_NoItems_ReturnsInvalidIndex)

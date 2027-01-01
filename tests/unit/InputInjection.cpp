@@ -134,7 +134,7 @@ static void pressKeyWithControl(GUIContext* ctx, Key::Scan key)
 }
 
 //----------------------------------------------------------------------------//
-BOOST_FIXTURE_TEST_SUITE(InputInjection, InputInjectionFixture)
+BOOST_FIXTURE_TEST_SUITE(InputInjectionTests, InputInjectionFixture)
 
 BOOST_AUTO_TEST_CASE(OneClickOnWindow)
 {

@@ -141,7 +141,7 @@ const char* const UnifiedTexts[] = {"{{0,1},{0.5,-2}}", " { { 0 , 1 } , { 0.5 , 
     "{{0,1},{0.5,-2}} text", "{{0 1}{0.5 -2", "{{0,1},{0.5}}", "{{0,a},{0.5,-2}}", "text", "{{0,1}", "{{0,1e99},{0,1}}", "{{nan,1},{0,1}}"};
 }
 
-BOOST_AUTO_TEST_SUITE(PropertyHelper)
+BOOST_AUTO_TEST_SUITE(PropertyHelperTests)
 
 BOOST_DATA_TEST_CASE(Integer, bdata::make(IntegerSamples), sample)
 {

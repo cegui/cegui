@@ -29,7 +29,7 @@
 
 #include <boost/test/unit_test.hpp>
 
-BOOST_AUTO_TEST_SUITE(Clipboard)
+BOOST_AUTO_TEST_SUITE(ClipboardTests)
 
 const size_t BUFFER_SIZE = 1024;
 const CEGUI::String MIME_TYPE = "cegui/regression-test-data";

@@ -61,7 +61,7 @@ struct FrameWindowFixture : TestContext
     int d_sizingEndedCount = 0;
 };
 
-BOOST_FIXTURE_TEST_SUITE(FrameWindow, FrameWindowFixture)
+BOOST_FIXTURE_TEST_SUITE(FrameWindowTests, FrameWindowFixture)
 
 BOOST_AUTO_TEST_CASE(ContentsFollowFrameAndTitleBar)
 {

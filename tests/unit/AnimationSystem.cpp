@@ -73,7 +73,7 @@ struct SampleAnimationSetupFixture
     CEGUI::Animation* d_zeroDuration;
 };
 
-BOOST_FIXTURE_TEST_SUITE(AnimationSystem, SampleAnimationSetupFixture)
+BOOST_FIXTURE_TEST_SUITE(AnimationSystemTests, SampleAnimationSetupFixture)
 
 BOOST_AUTO_TEST_CASE(SkipFirstStep)
 {

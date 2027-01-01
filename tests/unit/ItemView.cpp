@@ -52,7 +52,7 @@ struct ItemViewFixture
     ItemView* view;
 };
 
-BOOST_FIXTURE_TEST_SUITE(ItemViewTestSuite, ItemViewFixture)
+BOOST_FIXTURE_TEST_SUITE(ItemViewTests, ItemViewFixture)
 
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(SetModel_SetsTheModel)

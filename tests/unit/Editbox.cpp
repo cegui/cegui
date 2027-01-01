@@ -77,7 +77,9 @@ struct EditboxFixture : TestContext
     int d_fullCount = 0;
 };
 
-BOOST_FIXTURE_TEST_CASE(EditboxTypingWithoutFont, EditboxFixture)
+BOOST_FIXTURE_TEST_SUITE(EditboxTests, EditboxFixture)
+
+BOOST_AUTO_TEST_CASE(TypingWithoutFont)
 {
     FontManager& fontManager = FontManager::getSingleton();
     std::vector<String> fontNames;
@@ -92,8 +94,6 @@ BOOST_FIXTURE_TEST_CASE(EditboxTypingWithoutFont, EditboxFixture)
     for (const String& name : fontNames)
         fontManager.createFromFile(name + ".font");
 }
-
-BOOST_FIXTURE_TEST_SUITE(EditboxEditing, EditboxFixture)
 
 BOOST_AUTO_TEST_CASE(PasteInsertsWhatFits)
 {
@@ -258,8 +258,6 @@ BOOST_AUTO_TEST_CASE(ReadOnlyCursorDoesNotReplaceTheCursor)
     BOOST_TEST(d_context.getCursorImage() == readOnlyCursor);
 }
 
-BOOST_AUTO_TEST_SUITE_END()
-
 BOOST_AUTO_TEST_CASE(WordBoundaries)
 {
     const String text("ab, cd");
@@ -284,8 +282,14 @@ BOOST_AUTO_TEST_CASE(WordsContainUmlauts)
     BOOST_TEST(TextUtils::getWordStartIndex(text, text.size()) == second);
 }
 
+#endif
+
+BOOST_AUTO_TEST_SUITE_END()
+
+#if CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_ASCII
+
 // Umlauts have 2 bytes and the euro sign has 3 bytes in UTF-8
-BOOST_FIXTURE_TEST_SUITE(EditboxMaxTextLength, EditboxFixture)
+BOOST_FIXTURE_TEST_SUITE(EditboxMaxTextLengthTests, EditboxFixture)
 
 BOOST_AUTO_TEST_CASE(TypingCountsCharacters)
 {

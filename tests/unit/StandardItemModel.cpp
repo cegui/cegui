@@ -30,7 +30,7 @@
 
 using namespace CEGUI;
 
-BOOST_AUTO_TEST_SUITE(StandardItemModelTestSuite)
+BOOST_AUTO_TEST_SUITE(StandardItemModelTests)
 
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(Insert_NullPosition_InsertsAtBeginning)

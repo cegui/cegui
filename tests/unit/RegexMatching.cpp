@@ -121,7 +121,7 @@ const RegexSample RegexSamples[] = {
 };
 }
 
-BOOST_FIXTURE_TEST_SUITE(RegexMatching, RegexMatchingFixture)
+BOOST_FIXTURE_TEST_SUITE(RegexMatcherTests, RegexMatchingFixture)
 
 BOOST_AUTO_TEST_CASE(RegexStringPersistence)
 {

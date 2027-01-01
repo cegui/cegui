@@ -41,7 +41,7 @@
 #   include <boost/bind.hpp>
 #endif
 
-BOOST_AUTO_TEST_SUITE(EventSet)
+BOOST_AUTO_TEST_SUITE(EventSetTests)
 
 BOOST_AUTO_TEST_CASE(AddingAndRemovingEvents)
 {
@@ -455,6 +455,9 @@ BOOST_AUTO_TEST_CASE(Subscribing)
     }
 #endif
 }
+
+BOOST_AUTO_TEST_SUITE_END()
+
 struct EventHandlerFixture
 {
     void fire() { d_set.fireEvent("Test", d_args); }
@@ -468,7 +471,7 @@ struct EventHandlerFixture
     int d_secondCalls = 0;
 };
 
-BOOST_FIXTURE_TEST_SUITE(EventHandlers, EventHandlerFixture)
+BOOST_FIXTURE_TEST_SUITE(EventSetHandlerTests, EventHandlerFixture)
 
 BOOST_AUTO_TEST_CASE(DisconnectLaterHandler)
 {
@@ -549,7 +552,5 @@ BOOST_AUTO_TEST_CASE(DisconnectAfterException)
     d_first->disconnect();
     BOOST_TEST(getConnectionCount() == 0u);
 }
-
-BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE_END()

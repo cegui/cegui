@@ -82,7 +82,7 @@ struct TabControlLayoutFixture : TestContext
     CEGUI::TabControl* d_tabControl;
 };
 
-BOOST_FIXTURE_TEST_SUITE(TabControlLayout, TabControlLayoutFixture)
+BOOST_FIXTURE_TEST_SUITE(TabControlLayoutTests, TabControlLayoutFixture)
 
 BOOST_AUTO_TEST_CASE(RelativePaddingScrollButtons)
 {

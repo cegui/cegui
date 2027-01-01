@@ -62,7 +62,7 @@ BOOST_DATA_TEST_CASE(InvalidMappingsAreRejected, bdata::make({"", "65", "65,12.5
 
 BOOST_AUTO_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE(FontLoading)
+BOOST_AUTO_TEST_SUITE(FontLoadingTests)
 
 BOOST_AUTO_TEST_CASE(LoadedPixmapFontIsRegistered)
 {

@@ -28,7 +28,7 @@
 
 using namespace CEGUI;
 
-BOOST_AUTO_TEST_SUITE(Tooltip)
+BOOST_AUTO_TEST_SUITE(TooltipTests)
 
 // For a cursor that is drawn by the operating system
 BOOST_AUTO_TEST_CASE(IsPlacedNextToACursorWithoutAnImage)

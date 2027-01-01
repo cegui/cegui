@@ -71,7 +71,7 @@ struct ComboboxFixture : TestContext
     int d_textChangedCount = 0;
 };
 
-BOOST_FIXTURE_TEST_SUITE(ComboboxEvents, ComboboxFixture)
+BOOST_FIXTURE_TEST_SUITE(ComboboxTests, ComboboxFixture)
 
 BOOST_AUTO_TEST_CASE(SelectingItemChangesText)
 {

@@ -29,7 +29,7 @@
 
 #include <boost/test/unit_test.hpp>
 
-BOOST_AUTO_TEST_SUITE(Size)
+BOOST_AUTO_TEST_SUITE(SizeTests)
 
 BOOST_AUTO_TEST_CASE(ConstructionAssignment)
 {

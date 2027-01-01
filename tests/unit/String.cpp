@@ -36,7 +36,7 @@ namespace bdata = boost::unit_test::data;
 // it's not worth it to test std::string, is it?
 #if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32) || (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
 
-BOOST_AUTO_TEST_SUITE(String)
+BOOST_AUTO_TEST_SUITE(StringTests)
 
 BOOST_AUTO_TEST_CASE(ConstructionAssignment)
 {
