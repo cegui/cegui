@@ -302,6 +302,43 @@ public:
         The Window which will be placed in the content area of this new tab.
     */
     void addTab(Window* wnd);
+
+    /*!
+    \brief
+        Add a new tab at the given position.
+
+    \param wnd
+        The Window which will be placed in the content area of this new tab.
+
+    \param index
+        Zero based position of the new tab, the end if it is larger than the
+        number of tabs.
+    */
+    void addTabAtIndex(Window* wnd, size_t index);
+
+    /*!
+    \brief
+        Move a tab, the selected tab stays selected.
+
+    \param fromIndex
+        Zero based position of the tab. Nothing is moved if there is no such tab.
+
+    \param toIndex
+        Zero based position of the tab after the move, the end if it is larger.
+    */
+    void moveTab(size_t fromIndex, size_t toIndex);
+
+    /*!
+    \copydoc TabControl::moveTab
+    \exception	UnknownObjectException	thrown if there's no tab named \a name.
+    */
+    void moveTab(const String& name, size_t toIndex);
+
+    //! Returns the name of the selected tab contents, or an empty string without tabs
+    const String& getSelectedTabName() const;
+
+    //! Selects the tab with the given contents now, or when it is added if it does not exist yet
+    void setSelectedTabName(const String& name);
     /*!
     \brief
         Remove the named tab from the tab control.
@@ -464,6 +501,7 @@ protected:
     float       d_firstTabOffset;   //!< The offset in pixels of the first tab
     TabPanePosition d_tabPanePos;   //!< The position of the tab pane
     float       d_btGrabPos;        //!< The position on the button tab where user grabbed
+    String      d_pendingSelectedTab; //!< Name of a tab that will be selected when it is added
     //! Container used to track event subscriptions to added tab windows.
     std::multimap<Window*, Event::ScopedConnection> d_eventConnections;
     /*************************************************************************
@@ -510,6 +548,7 @@ protected:
     bool handleContentWindowNameChanged(const EventArgs& args);
     bool handleTabButtonRemoved(const EventArgs& args);
     bool handleContentWindowRemoved(const EventArgs& args);
+    bool handleContentWindowOrderChanged(const EventArgs& args);
     bool handleTabButtonClicked(const EventArgs& args);
     bool handleScrollPane(const EventArgs& e);
     bool handleDraggedPane(const EventArgs& e);

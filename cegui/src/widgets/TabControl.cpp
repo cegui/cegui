@@ -122,6 +122,8 @@ void TabControl::initialiseComponents()
     // Contents can also leave the pane without removeTab(), for example when they are destroyed
     getTabPane()->subscribeEvent(Window::EventChildRemoved,
         Event::Subscriber(&TabControl::handleContentWindowRemoved, this));
+    getTabPane()->subscribeEvent(Window::EventChildOrderChanged,
+        Event::Subscriber(&TabControl::handleContentWindowOrderChanged, this));
     getTabButtonPane()->subscribeEvent(Window::EventChildRemoved,
         Event::Subscriber(&TabControl::handleTabButtonRemoved, this));
 }
@@ -182,21 +184,47 @@ Set the selected tab by window name
 *************************************************************************/
 void TabControl::setSelectedTab(const String &name)
 {
-    selectTab_impl(getTabPane()->getChild(name));
+    Window* const wnd = getTabPane()->getChild(name);
+    d_pendingSelectedTab.clear();
+    selectTab_impl(wnd);
 }
 /*************************************************************************
 Set the selected tab by window ID
 *************************************************************************/
 void TabControl::setSelectedTab(unsigned int ID)
 {
-    selectTab_impl(getTabPane()->getChild(ID));
+    Window* const wnd = getTabPane()->getChild(ID);
+    d_pendingSelectedTab.clear();
+    selectTab_impl(wnd);
 }
 /*************************************************************************
 Set the selected tab by window name
 *************************************************************************/
 void TabControl::setSelectedTabAtIndex(size_t index)
 {
-	selectTab_impl(getTabContentsAtIndex(index));
+	if (Window* const wnd = getTabContentsAtIndex(index))
+	{
+		d_pendingSelectedTab.clear();
+		selectTab_impl(wnd);
+	}
+}
+
+//----------------------------------------------------------------------------//
+const String& TabControl::getSelectedTabName() const
+{
+    const auto it = std::find_if(d_tabButtonVector.cbegin(), d_tabButtonVector.cend(),
+        [](const TabButton* button) { return button->isSelected(); });
+    return (it != d_tabButtonVector.cend()) ? (*it)->getTargetWindow()->getName() : EmptyString;
+}
+
+//----------------------------------------------------------------------------//
+void TabControl::setSelectedTabName(const String& name)
+{
+    // A layout file sets the property before it adds the tabs
+    if (!name.empty() && getTabPane()->isChild(name))
+        setSelectedTab(name);
+    else
+        d_pendingSelectedTab = name;
 }
 
 /*************************************************************************
@@ -255,6 +283,9 @@ void TabControl::addTab(Window* wnd)
         return;
     }
 
+    if (findButtonForTabContents(wnd))
+        return;
+
     // Add the window to the content pane
     Window* const contentPane = getTabPane();
     contentPane->addChild(wnd);
@@ -281,7 +312,10 @@ void TabControl::addTab(Window* wnd)
         Event::Subscriber(&TabControl::handleContentWindowNameChanged, this)));
 
     // Auto-select?
-    if (getTabCount() == 1)
+    const bool isPending = !d_pendingSelectedTab.empty() && wnd->getName() == d_pendingSelectedTab;
+    if (isPending)
+        d_pendingSelectedTab.clear();
+    if (isPending || getTabCount() == 1)
         selectTab_impl(wnd);
     else
         // initialise invisible content
@@ -315,6 +349,31 @@ void TabControl::cloneChildWidgetsTo(Window& target) const
     for (size_t i = 0; i < getTabCount(); ++i)
         if (d_tabButtonVector[i]->isSelected())
             targetControl.setSelectedTabAtIndex(i);
+}
+
+//----------------------------------------------------------------------------//
+void TabControl::addTabAtIndex(Window* wnd, size_t index)
+{
+    addTab(wnd);
+    if (findButtonForTabContents(wnd)) // an event handler may have removed the tab
+        moveTab(getTabPane()->getChildIndex(wnd), index);
+}
+
+//----------------------------------------------------------------------------//
+void TabControl::moveTab(size_t fromIndex, size_t toIndex)
+{
+    // Element::moveChildToIndex() takes the index before the child is removed from its old place
+    if (toIndex > fromIndex)
+        toIndex = std::min(toIndex, getTabCount()) + 1;
+
+    getTabPane()->moveChildToIndex(fromIndex, toIndex);
+}
+
+//----------------------------------------------------------------------------//
+void TabControl::moveTab(const String& name, size_t toIndex)
+{
+    Window* const pane = getTabPane();
+    moveTab(pane->getChildIndex(pane->getChild(name)), toIndex);
 }
 
 /*************************************************************************
@@ -507,6 +566,26 @@ void TabControl::addTabControlProperties(void)
         "TabPanePosition", "Property to get/set the position of the buttons pane.",
         &TabControl::setTabPanePosition, &TabControl::getTabPanePosition, TabControl::TabPanePosition::Top
     );
+
+    //! The first tab is the default because it is selected without this property
+    class SelectedTabProperty : public TplWindowProperty<TabControl, String>
+    {
+    public:
+        using TplWindowProperty::TplWindowProperty;
+
+        String getDefault(const PropertyReceiver* receiver) const override
+        {
+            const auto& tabControl = *static_cast<const TabControl*>(receiver);
+            return tabControl.getTabCount() > 0 ? tabControl.getTabContentsAtIndex(0)->getName() : String();
+        }
+
+        Property* clone() const override { return new SelectedTabProperty(*this); }
+    };
+
+    static SelectedTabProperty selectedTab("SelectedTab",
+        "Property to get/set the selected tab. Value is the name of its contents.",
+        propertyOrigin, &TabControl::setSelectedTabName, &TabControl::getSelectedTabName);
+    addProperty(&selectedTab);
 }
 /*************************************************************************
 Internal version of adding a child window
@@ -747,6 +826,25 @@ bool TabControl::handleContentWindowRemoved(const EventArgs& args)
     // Select the next tab, or the previous one if the last was removed
     if (wasSelected && !d_tabButtonVector.empty())
         selectTab_impl(d_tabButtonVector[std::min(index, d_tabButtonVector.size() - 1)]->getTargetWindow());
+
+    performChildLayout(false, false);
+    invalidate();
+
+    return true;
+}
+/*************************************************************************
+Order of the content windows changed
+*************************************************************************/
+bool TabControl::handleContentWindowOrderChanged(const EventArgs&)
+{
+    if (d_destructionStarted)
+        return false;
+
+    Window* const pane = getTabPane();
+    std::stable_sort(d_tabButtonVector.begin(), d_tabButtonVector.end(), [pane](TabButton* a, TabButton* b)
+    {
+        return pane->getChildIndex(a->getTargetWindow()) < pane->getChildIndex(b->getTargetWindow());
+    });
 
     performChildLayout(false, false);
     invalidate();

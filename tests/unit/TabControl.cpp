@@ -94,6 +94,105 @@ BOOST_AUTO_TEST_CASE(SelectTab)
     BOOST_TEST(d_selectionChangedCount == 1);
 }
 
+BOOST_AUTO_TEST_CASE(AddTabAtIndex)
+{
+    using namespace CEGUI;
+    d_tabControl->setSelectedTab("Second");
+    d_selectionChangedCount = 0;
+
+    const auto add = [this](const String& name, size_t index)
+    {
+        Window* const contents = WindowManager::getSingleton().createWindow("DefaultWindow", name);
+        d_tabControl->addTabAtIndex(contents, index);
+        return contents;
+    };
+    BOOST_TEST(d_tabControl->getTabContentsAtIndex(0) == d_first);
+    Window* const front = add("Front", 0);
+    BOOST_TEST(d_tabControl->getTabContentsAtIndex(0) == front);
+    Window* const middle = add("Middle", 2);
+    BOOST_TEST(d_tabControl->getTabContentsAtIndex(2) == middle);
+    Window* const end = add("End", 100);
+    BOOST_TEST(d_tabControl->getTabContentsAtIndex(5) == end);
+    BOOST_TEST(d_tabControl->getTabCount() == 6u);
+    checkSelected(d_second);
+    BOOST_TEST(d_selectionChangedCount == 0);
+
+    d_tabControl->addTab(d_first);
+    BOOST_TEST(d_tabControl->getTabCount() == 6u);
+    checkSelected(d_second);
+
+    // The buttons are placed in the same order
+    float right = 0.f;
+    for (size_t i = 0; i < d_tabControl->getTabCount(); ++i)
+    {
+        const Rectf area = d_tabControl->getButtonForTabContents(d_tabControl->getTabContentsAtIndex(i))->getUnclippedOuterRect().get();
+        BOOST_TEST(area.left() >= right);
+        right = area.right();
+    }
+}
+
+BOOST_AUTO_TEST_CASE(MoveTab)
+{
+    const auto checkOrder = [this](const CEGUI::Window* a, const CEGUI::Window* b, const CEGUI::Window* c)
+    {
+        BOOST_TEST(d_tabControl->getTabContentsAtIndex(0) == a);
+        BOOST_TEST(d_tabControl->getTabContentsAtIndex(1) == b);
+        BOOST_TEST(d_tabControl->getTabContentsAtIndex(2) == c);
+        BOOST_TEST(d_first->getParent()->getChildAtIndex(0) == a);
+        BOOST_TEST(d_first->getParent()->getChildAtIndex(2) == c);
+    };
+    d_tabControl->moveTab(0, 1);
+    checkOrder(d_second, d_first, d_third);
+    d_tabControl->moveTab(0, 2);
+    checkOrder(d_first, d_third, d_second);
+    d_tabControl->moveTab("Second", 0);
+    checkOrder(d_second, d_first, d_third);
+    d_tabControl->moveTab(0, 100);
+    checkOrder(d_first, d_third, d_second);
+    d_tabControl->moveTab(1, 1);
+    d_tabControl->moveTab(7, 0);
+    checkOrder(d_first, d_third, d_second);
+    BOOST_CHECK_THROW(d_tabControl->moveTab("Missing", 0), CEGUI::UnknownObjectException);
+
+    checkSelected(d_first);
+    BOOST_TEST(d_selectionChangedCount == 0);
+}
+
+BOOST_AUTO_TEST_CASE(SelectedTabIsSaved)
+{
+    using namespace CEGUI;
+    WindowManager& windows = WindowManager::getSingleton();
+    BOOST_TEST(d_tabControl->getProperty("SelectedTab") == "First");
+    BOOST_TEST(d_tabControl->isPropertyDefault("SelectedTab"));
+    BOOST_TEST((windows.getLayoutAsString(*d_tabControl).find("SelectedTab") == String::npos));
+
+    d_tabControl->setProperty("SelectedTab", "Second");
+    checkSelected(d_second);
+    BOOST_TEST(!d_tabControl->isPropertyDefault("SelectedTab"));
+    BOOST_TEST(d_tabControl->getPropertyDefault("SelectedTab") == "First");
+
+    auto copy = static_cast<TabControl*>(windows.loadLayoutFromString(windows.getLayoutAsString(*d_tabControl)));
+    BOOST_TEST(copy->getTabCount() == 3u);
+    BOOST_TEST(copy->getProperty("SelectedTab") == "Second");
+    BOOST_TEST(copy->getSelectedTabIndex() == 1u);
+
+    // A tab that does not exist yet is selected when it is added, except if another one was selected before
+    copy->setProperty("SelectedTab", "Later");
+    BOOST_TEST(copy->getSelectedTabIndex() == 1u);
+    copy->createChild("DefaultWindow", "Later");
+    BOOST_TEST(copy->getSelectedTabIndex() == 3u);
+    copy->setProperty("SelectedTab", "Last");
+    copy->setSelectedTab("First");
+    copy->createChild("DefaultWindow", "Last");
+    BOOST_TEST(copy->getSelectedTabIndex() == 0u);
+    windows.destroyWindow(copy);
+
+    auto empty = static_cast<TabControl*>(windows.createWindow("TaharezLook/TabControl"));
+    BOOST_TEST(empty->getProperty("SelectedTab") == "");
+    BOOST_TEST(empty->isPropertyDefault("SelectedTab"));
+    windows.destroyWindow(empty);
+}
+
 BOOST_AUTO_TEST_CASE(ContentsDestroyed)
 {
     d_tabControl->setSelectedTab("Second");
