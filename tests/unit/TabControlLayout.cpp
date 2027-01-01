@@ -102,11 +102,11 @@ BOOST_AUTO_TEST_CASE(RelativePaddingScrollButtons)
     addTabs(6);
 
     // The buttons need more than the available 400 pixels
-    BOOST_CHECK(getButtonRight(5) > 480.f);
-    BOOST_CHECK(isScrollButtonVisible(CEGUI::TabControl::ButtonScrollRight));
-    BOOST_CHECK(!isScrollButtonVisible(CEGUI::TabControl::ButtonScrollLeft));
-    BOOST_CHECK(getButton(0)->isVisible());
-    BOOST_CHECK(!getButton(5)->isVisible());
+    BOOST_TEST(getButtonRight(5) > 480.f);
+    BOOST_TEST(isScrollButtonVisible(CEGUI::TabControl::ButtonScrollRight));
+    BOOST_TEST(!isScrollButtonVisible(CEGUI::TabControl::ButtonScrollLeft));
+    BOOST_TEST(getButton(0)->isVisible());
+    BOOST_TEST(!getButton(5)->isVisible());
 }
 
 BOOST_AUTO_TEST_CASE(RelativePaddingMakeTabVisible)
@@ -115,15 +115,15 @@ BOOST_AUTO_TEST_CASE(RelativePaddingMakeTabVisible)
     addTabs(6);
 
     d_tabControl->makeTabVisibleAtIndex(5);
-    BOOST_CHECK(getButton(5)->isVisible());
-    BOOST_CHECK(getButtonLeft(5) > 0.f);
-    BOOST_CHECK(getButtonRight(5) < 401.f);
-    BOOST_CHECK(!getButton(0)->isVisible());
-    BOOST_CHECK(isScrollButtonVisible(CEGUI::TabControl::ButtonScrollLeft));
+    BOOST_TEST(getButton(5)->isVisible());
+    BOOST_TEST(getButtonLeft(5) > 0.f);
+    BOOST_TEST(getButtonRight(5) < 401.f);
+    BOOST_TEST(!getButton(0)->isVisible());
+    BOOST_TEST(isScrollButtonVisible(CEGUI::TabControl::ButtonScrollLeft));
 
     d_tabControl->makeTabVisibleAtIndex(0);
-    BOOST_CHECK(getButton(0)->isVisible());
-    BOOST_CHECK(getButtonLeft(0) > -1.f);
+    BOOST_TEST(getButton(0)->isVisible());
+    BOOST_TEST(getButtonLeft(0) > -1.f);
 }
 
 BOOST_AUTO_TEST_CASE(DragButtons)
@@ -133,17 +133,17 @@ BOOST_AUTO_TEST_CASE(DragButtons)
 
     d_context.injectMousePosition(200.f, 15.f);
     d_context.injectMouseButtonDown(CEGUI::MouseButton::Middle);
-    BOOST_CHECK(std::abs(getButtonLeft(0)) < 1.f);
+    BOOST_TEST(std::abs(getButtonLeft(0)) < 1.f);
 
     d_context.injectMousePosition(170.f, 15.f);
-    BOOST_CHECK(std::abs(getButtonLeft(0) + 30.f) < 1.f);
+    BOOST_TEST(std::abs(getButtonLeft(0) + 30.f) < 1.f);
 
     d_context.injectMousePosition(180.f, 15.f);
-    BOOST_CHECK(std::abs(getButtonLeft(0) + 20.f) < 1.f);
+    BOOST_TEST(std::abs(getButtonLeft(0) + 20.f) < 1.f);
 
     d_context.injectMouseButtonUp(CEGUI::MouseButton::Middle);
     d_context.injectMousePosition(150.f, 15.f);
-    BOOST_CHECK(std::abs(getButtonLeft(0) + 20.f) < 1.f);
+    BOOST_TEST(std::abs(getButtonLeft(0) + 20.f) < 1.f);
 }
 
 BOOST_AUTO_TEST_CASE(DragEndsWhenCaptureIsLost)
@@ -157,14 +157,14 @@ BOOST_AUTO_TEST_CASE(DragEndsWhenCaptureIsLost)
 
     d_context.injectMousePosition(200.f, 15.f);
     d_context.injectMouseButtonDown(CEGUI::MouseButton::Middle);
-    BOOST_CHECK_EQUAL(draggedCount, 1);
+    BOOST_TEST(draggedCount == 1);
 
     CEGUI::Window* const captureWindow = d_context.getInputCaptureWindow();
     BOOST_REQUIRE(captureWindow);
     captureWindow->releaseInput();
 
     d_context.injectMousePosition(190.f, 15.f);
-    BOOST_CHECK_EQUAL(draggedCount, 1);
+    BOOST_TEST(draggedCount == 1);
 }
 
 BOOST_AUTO_TEST_CASE(FontChanged)
@@ -178,10 +178,10 @@ BOOST_AUTO_TEST_CASE(FontChanged)
     const float oldWidth = getButton(0)->getPixelSize().d_width;
     d_tabControl->setFont(font);
 
-    BOOST_CHECK_EQUAL(fontChangedCount, 1);
-    BOOST_CHECK_EQUAL(getButton(0)->getFont(), font);
-    BOOST_CHECK(getButton(0)->getPixelSize().d_width != oldWidth);
-    BOOST_CHECK(std::abs(getButtonLeft(1) - getButtonRight(0)) < 1.f);
+    BOOST_TEST(fontChangedCount == 1);
+    BOOST_TEST(getButton(0)->getFont() == font);
+    BOOST_TEST(getButton(0)->getPixelSize().d_width != oldWidth);
+    BOOST_TEST(std::abs(getButtonLeft(1) - getButtonRight(0)) < 1.f);
 }
 
 BOOST_AUTO_TEST_CASE(AddTabWithoutFont)
@@ -190,15 +190,15 @@ BOOST_AUTO_TEST_CASE(AddTabWithoutFont)
     auto* const tabControl = static_cast<CEGUI::TabControl*>(
         CEGUI::WindowManager::getSingleton().createWindow("TaharezLook/TabControl"));
     tabControl->createChild("DefaultWindow", "Tab")->setText("Tab");
-    BOOST_CHECK_EQUAL(tabControl->getTabCount(), 1);
+    BOOST_TEST(tabControl->getTabCount() == 1);
 
     // The default font of the context determines the tab height
     d_root->addChild(tabControl);
-    BOOST_CHECK(tabControl->getTabHeight().d_offset > 8.f);
+    BOOST_TEST(tabControl->getTabHeight().d_offset > 8.f);
 
     const CEGUI::Window* const buttonPane = tabControl->getChild(CEGUI::TabControl::TabButtonPaneName);
-    BOOST_CHECK(buttonPane->getPixelSize().d_height > 8.f);
-    BOOST_CHECK(static_cast<const CEGUI::Window*>(buttonPane->getChildAtIndex(0))->getPixelSize().d_width > 10.f);
+    BOOST_TEST(buttonPane->getPixelSize().d_height > 8.f);
+    BOOST_TEST(static_cast<const CEGUI::Window*>(buttonPane->getChildAtIndex(0))->getPixelSize().d_width > 10.f);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

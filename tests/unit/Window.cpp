@@ -87,13 +87,13 @@ BOOST_AUTO_TEST_CASE(Defaults)
      * We check these to ensure we don't change them between releases, as people very likely depend on them!
      */
 
-    BOOST_CHECK(!d_root->isActive());
+    BOOST_TEST(!d_root->isActive());
 
-    BOOST_CHECK(!d_root->isDisabled());
-    BOOST_CHECK(!d_root->isEffectiveDisabled());
+    BOOST_TEST(!d_root->isDisabled());
+    BOOST_TEST(!d_root->isEffectiveDisabled());
 
-    BOOST_CHECK(d_root->isVisible());
-    BOOST_CHECK(d_root->isEffectiveVisible());
+    BOOST_TEST(d_root->isVisible());
+    BOOST_TEST(d_root->isEffectiveVisible());
 }
 
 BOOST_AUTO_TEST_CASE(PropertyInheritance)
@@ -105,20 +105,20 @@ BOOST_AUTO_TEST_CASE(PropertyInheritance)
     d_root->setAlpha(0.5f);
     d_insideRoot->setAlpha(0.5f);
 
-    BOOST_CHECK_EQUAL(d_insideInsideRoot->getEffectiveAlpha(), 0.25f);
+    BOOST_TEST(d_insideInsideRoot->getEffectiveAlpha() == 0.25f);
 
     d_root->setAlpha(1.0f);
     d_insideRoot->setAlpha(1.0f);
 
     d_root->setEnabled(false);
 
-    BOOST_CHECK_EQUAL(d_insideRoot->isEffectiveDisabled(), true);
-    BOOST_CHECK_EQUAL(d_insideInsideRoot->isEffectiveDisabled(), true);
+    BOOST_TEST(d_insideRoot->isEffectiveDisabled());
+    BOOST_TEST(d_insideInsideRoot->isEffectiveDisabled());
 
     d_root->setEnabled(true);
 
-    BOOST_CHECK_EQUAL(d_insideRoot->isEffectiveDisabled(), false);
-    BOOST_CHECK_EQUAL(d_insideInsideRoot->isEffectiveDisabled(), false);
+    BOOST_TEST(!d_insideRoot->isEffectiveDisabled());
+    BOOST_TEST(!d_insideInsideRoot->isEffectiveDisabled());
 }
 
 BOOST_AUTO_TEST_CASE(UnifiedDimensions)
@@ -126,8 +126,8 @@ BOOST_AUTO_TEST_CASE(UnifiedDimensions)
     /*
      * Basic relative UDim tests
      */
-    BOOST_CHECK_EQUAL(d_insideInsideRoot->getPixelSize(), CEGUI::Sizef(200, 150));
-    BOOST_CHECK_EQUAL(d_insideInsideRoot->getUnclippedOuterRect().get(), CEGUI::Rectf(200, 100, 400, 250));
+    BOOST_TEST(d_insideInsideRoot->getPixelSize() == CEGUI::Sizef(200, 150));
+    BOOST_TEST(d_insideInsideRoot->getUnclippedOuterRect().get() == CEGUI::Rectf(200, 100, 400, 250));
 }
 
 BOOST_AUTO_TEST_CASE(HitTesting)
@@ -136,29 +136,29 @@ BOOST_AUTO_TEST_CASE(HitTesting)
      * We know where the windows are so lets check whether CEGUI reports correct hits for them
      */
 
-    BOOST_CHECK(d_insideInsideRoot->isHit(glm::vec2(300, 150)));
+    BOOST_TEST(d_insideInsideRoot->isHit(glm::vec2(300, 150)));
 
     d_insideInsideRoot->setEnabled(false);
-    BOOST_CHECK(!d_insideInsideRoot->isHit(glm::vec2(300, 150), false));
-    BOOST_CHECK(d_insideInsideRoot->isHit(glm::vec2(300, 150), true));
+    BOOST_TEST(!d_insideInsideRoot->isHit(glm::vec2(300, 150), false));
+    BOOST_TEST(d_insideInsideRoot->isHit(glm::vec2(300, 150), true));
     d_insideInsideRoot->setEnabled(true);
 
     d_root->setEnabled(false);
-    BOOST_CHECK(!d_insideInsideRoot->isHit(glm::vec2(300, 150), false));
-    BOOST_CHECK(d_insideInsideRoot->isHit(glm::vec2(300, 150), true));
+    BOOST_TEST(!d_insideInsideRoot->isHit(glm::vec2(300, 150), false));
+    BOOST_TEST(d_insideInsideRoot->isHit(glm::vec2(300, 150), true));
     d_root->setEnabled(true);
 }
 
 BOOST_AUTO_TEST_CASE(Hierarchy)
 {
     CEGUI::Window* child = d_insideInsideRoot->createChild("DefaultWindow");
-    BOOST_CHECK(d_insideInsideRoot->isChild(child));
+    BOOST_TEST(d_insideInsideRoot->isChild(child));
     d_insideInsideRoot->destroyChild(child);
 
     child = d_insideInsideRoot->createChild("DefaultWindow");
     child->setDestroyedByParent(false);
     d_insideInsideRoot->removeChild(child);
-    BOOST_CHECK(!d_insideInsideRoot->isChild(child));
+    BOOST_TEST(!d_insideInsideRoot->isChild(child));
     CEGUI::WindowManager::getSingleton().destroyWindow(child);
 }
 
@@ -173,13 +173,13 @@ BOOST_AUTO_TEST_CASE(RecursiveSearch)
     d_insideRoot->setID(3);
     d_insideInsideRoot->setID(5);
 
-    BOOST_CHECK_EQUAL(d_insideInsideRoot, d_root->getChildRecursive(5)); // finding the correct window
-    BOOST_CHECK_EQUAL(d_insideRoot, d_root->getChildRecursive(3));
-    BOOST_CHECK_EQUAL(d_insideInsideRoot, d_insideRoot->getChildRecursive(5));
+    BOOST_TEST(d_insideInsideRoot == d_root->getChildRecursive(5)); // finding the correct window
+    BOOST_TEST(d_insideRoot == d_root->getChildRecursive(3));
+    BOOST_TEST(d_insideInsideRoot == d_insideRoot->getChildRecursive(5));
 
-    BOOST_CHECK(0 == d_root->getChildRecursive(10)); // not finding these
-    BOOST_CHECK(0 == d_root->getChildRecursive(6));
-    BOOST_CHECK(0 == d_insideRoot->getChildRecursive(10));
+    BOOST_TEST(!d_root->getChildRecursive(10)); // not finding these
+    BOOST_TEST(!d_root->getChildRecursive(6));
+    BOOST_TEST(!d_insideRoot->getChildRecursive(10));
 
     d_root->setID(previousID[0]);
     d_insideRoot->setID(previousID[1]);
@@ -254,17 +254,17 @@ BOOST_AUTO_TEST_CASE(ChildOfDisabledParentHasNoFocus)
     BOOST_REQUIRE(child->isFocused());
 
     parent->disable();
-    BOOST_CHECK(!child->isFocused());
+    BOOST_TEST(!child->isFocused());
     child->activate();
-    BOOST_CHECK(!child->isFocused());
+    BOOST_TEST(!child->isFocused());
     d_context.injectChar('a');
-    BOOST_CHECK(child->getText().empty());
+    BOOST_TEST(child->getText().empty());
 
     // The focus does not return on its own
     parent->enable();
-    BOOST_CHECK(!child->isFocused());
+    BOOST_TEST(!child->isFocused());
     child->activate();
-    BOOST_CHECK(child->isFocused());
+    BOOST_TEST(child->isFocused());
 }
 
 BOOST_AUTO_TEST_CASE(WrongWindowRendererKeepsTheOldOne)
@@ -272,11 +272,11 @@ BOOST_AUTO_TEST_CASE(WrongWindowRendererKeepsTheOldOne)
     CEGUI::Window* const slider = d_root->createChild("TaharezLook/Slider");
     const CEGUI::String name = slider->getWindowRendererName();
     BOOST_CHECK_THROW(slider->setWindowRenderer("Core/Editbox"), CEGUI::InvalidRequestException);
-    BOOST_CHECK_EQUAL(slider->getWindowRendererName(), name);
+    BOOST_TEST(slider->getWindowRendererName() == name);
     BOOST_CHECK_THROW(slider->setWindowRenderer("Unknown"), CEGUI::UnknownObjectException);
-    BOOST_CHECK_EQUAL(slider->getWindowRendererName(), name);
+    BOOST_TEST(slider->getWindowRendererName() == name);
     BOOST_CHECK_THROW(slider->setWindowRenderer(""), CEGUI::InvalidRequestException);
-    BOOST_CHECK_EQUAL(slider->getWindowRendererName(), name);
+    BOOST_TEST(slider->getWindowRendererName() == name);
     d_context.draw();
 }
 
@@ -288,15 +288,15 @@ BOOST_AUTO_TEST_CASE(ChildIsClippedToTheResizedParent)
     child->setArea(cegui_absdim(0.f), cegui_absdim(0.f), cegui_absdim(150.f), cegui_absdim(150.f));
     d_context.draw();
     BOOST_REQUIRE(!child->getGeometryBuffers().empty());
-    BOOST_CHECK_EQUAL(child->getGeometryBuffers().front()->getClippingRegion().right(), 150.f);
+    BOOST_TEST(child->getGeometryBuffers().front()->getClippingRegion().right() == 150.f);
 
     parent->setWidth(cegui_absdim(100.f));
     d_context.draw();
-    BOOST_CHECK_EQUAL(child->getGeometryBuffers().front()->getClippingRegion().right(), 100.f);
+    BOOST_TEST(child->getGeometryBuffers().front()->getClippingRegion().right() == 100.f);
 
     child->setClippedByParent(false);
     d_context.draw();
-    BOOST_CHECK_EQUAL(child->getGeometryBuffers().front()->getClippingRegion().right(), 150.f);
+    BOOST_TEST(child->getGeometryBuffers().front()->getClippingRegion().right() == 150.f);
 }
 
 BOOST_AUTO_TEST_CASE(NameWithLineBreakIsSaved)

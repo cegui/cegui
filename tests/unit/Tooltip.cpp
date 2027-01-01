@@ -52,8 +52,8 @@ BOOST_AUTO_TEST_CASE(IsPlacedNextToACursorWithoutAnImage)
     gui.injectTimePulse(0.1f);
 
     const CEGUI::Window* const tooltip = root->getChildAtIndex(1);
-    BOOST_TEST(tooltip->getUnclippedOuterRect().get().left() == 120);
-    BOOST_TEST(tooltip->getUnclippedOuterRect().get().top() == 130);
+    BOOST_TEST(tooltip->getUnclippedOuterRect().get().left() == 120.f);
+    BOOST_TEST(tooltip->getUnclippedOuterRect().get().top() == 130.f);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

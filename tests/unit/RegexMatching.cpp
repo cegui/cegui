@@ -65,86 +65,86 @@ BOOST_FIXTURE_TEST_SUITE(RegexMatching, RegexMatchingFixture)
 BOOST_AUTO_TEST_CASE(RegexStringPersistence)
 {
     d_regexMatcher.setRegexString("abc");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getRegexString(), "abc");
+    BOOST_TEST(d_regexMatcher.getRegexString() == "abc");
 
     d_regexMatcher.setRegexString("(abc)");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getRegexString(), "(abc)");
+    BOOST_TEST(d_regexMatcher.getRegexString() == "(abc)");
 }
 
 BOOST_AUTO_TEST_CASE(InvalidRegexThrowsAndKeepsTheOldOne)
 {
     d_regexMatcher.setRegexString("abc");
     BOOST_CHECK_THROW(d_regexMatcher.setRegexString("(abc"), CEGUI::InvalidRequestException);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getRegexString(), "abc");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("abc"), CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getRegexString() == "abc");
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("abc") == CEGUI::RegexMatchState::Valid);
 }
 
 BOOST_AUTO_TEST_CASE(Trivial)
 {
     d_regexMatcher.setRegexString(".*");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString(""), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaaaa"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString(CEGUI::String(1000000, 'a')), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a\nb"), CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("a") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaaaa") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString(CEGUI::String(1000000, 'a')) == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("a\nb") == CEGUI::RegexMatchState::Invalid);
 }
 
 BOOST_AUTO_TEST_CASE(Partial)
 {
     d_regexMatcher.setRegexString(".*aaa");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString(""), CEGUI::RegexMatchState::Invalid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a"), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaa"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaaaa"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaaaab"), PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("") == CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("a") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaa") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaaaa") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaaaab") == PartialState);
 
     d_regexMatcher.setRegexString(".+aaa");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString(""), CEGUI::RegexMatchState::Invalid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a"), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaa"), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaaa"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaaaa"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("aaaaab"), PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("") == CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("a") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaa") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaaa") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaaaa") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("aaaaab") == PartialState);
 }
 
 BOOST_AUTO_TEST_CASE(CharacterGroups)
 {
     d_regexMatcher.setRegexString("[a-z]");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("b"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("z"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("za"), CEGUI::RegexMatchState::Invalid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("A"), CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("a") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("b") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("z") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("za") == CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("A") == CEGUI::RegexMatchState::Invalid);
 }
 
 BOOST_AUTO_TEST_CASE(RepeatedSeqs)
 {
     d_regexMatcher.setRegexString("(abc)+");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("ab"), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("abc"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("bc"), CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("ab") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("abc") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("bc") == CEGUI::RegexMatchState::Invalid);
 
     d_regexMatcher.setRegexString("(abc){2}");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("abc"), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("abcabc"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("bc"), CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("abc") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("abcabc") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("bc") == CEGUI::RegexMatchState::Invalid);
 }
 
 BOOST_AUTO_TEST_CASE(SmokeTests)
 {
     // IPv4 address
     d_regexMatcher.setRegexString("\\b(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\b");
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192."), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192.168"), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192.168.1"), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192.168.1."), PartialState);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192.168.1.1"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192.168.1.111"), CEGUI::RegexMatchState::Valid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("292.168.1.111"), CEGUI::RegexMatchState::Invalid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192:168.1.111"), CEGUI::RegexMatchState::Invalid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("a.168.1.111"), CEGUI::RegexMatchState::Invalid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString("192.168.1.111:"), CEGUI::RegexMatchState::Invalid);
-    BOOST_CHECK_EQUAL(d_regexMatcher.getMatchStateOfString(":192.168.1.111"), CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192.") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192.168") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192.168.1") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192.168.1.") == PartialState);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192.168.1.1") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192.168.1.111") == CEGUI::RegexMatchState::Valid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("292.168.1.111") == CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192:168.1.111") == CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("a.168.1.111") == CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString("192.168.1.111:") == CEGUI::RegexMatchState::Invalid);
+    BOOST_TEST(d_regexMatcher.getMatchStateOfString(":192.168.1.111") == CEGUI::RegexMatchState::Invalid);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

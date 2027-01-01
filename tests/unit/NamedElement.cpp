@@ -35,14 +35,14 @@ BOOST_AUTO_TEST_SUITE(NamedElement)
 BOOST_AUTO_TEST_CASE(Children)
 {
     CEGUI::Window* root = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow", "root");
-    BOOST_CHECK_EQUAL(root->getName(), "root");
-    BOOST_CHECK_EQUAL(root->getProperty("Name"), "root");
+    BOOST_TEST(root->getName() == "root");
+    BOOST_TEST(root->getProperty("Name") == "root");
     CEGUI::Window* child1 = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow", "child");
     CEGUI::Window* child2 = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow", "child");
     root->addChild(child1);
     BOOST_CHECK_THROW(root->addChild(child2), CEGUI::AlreadyExistsException);
     root->removeChild("child");
-    BOOST_CHECK(!root->isChild(child1));
+    BOOST_TEST(!root->isChild(child1));
     BOOST_CHECK_NO_THROW(root->removeChild("child"));
     root->addChild(child2);
     BOOST_CHECK_THROW(root->addChild(child1), CEGUI::AlreadyExistsException);
@@ -59,13 +59,13 @@ BOOST_AUTO_TEST_CASE(NamePath)
     root->addChild(child);
     child->addChild(inner_child);
 
-    BOOST_CHECK_EQUAL(child->getNamePath(), "root/child");
-    BOOST_CHECK_EQUAL(child->getProperty("NamePath"), "root/child");
-    BOOST_CHECK_EQUAL(inner_child->getNamePath(), "root/child/inner_child");
+    BOOST_TEST(child->getNamePath() == "root/child");
+    BOOST_TEST(child->getProperty("NamePath") == "root/child");
+    BOOST_TEST(inner_child->getNamePath() == "root/child/inner_child");
 
-    BOOST_CHECK_EQUAL(root->getChild("child"), child);
-    BOOST_CHECK_EQUAL(root->getChild("child/inner_child"), inner_child);
-    BOOST_CHECK_EQUAL(child->getChild("inner_child"), inner_child);
+    BOOST_TEST(root->getChild("child") == child);
+    BOOST_TEST(root->getChild("child/inner_child") == inner_child);
+    BOOST_TEST(child->getChild("inner_child") == inner_child);
     BOOST_CHECK_THROW(child->getChild("nonexistant"), CEGUI::UnknownObjectException);
 
     CEGUI::WindowManager::getSingleton().destroyWindow(root);
@@ -79,15 +79,15 @@ BOOST_AUTO_TEST_CASE(FindRecursive)
     root->addChild(child);
     child->addChild(inner_child);
 
-    BOOST_CHECK_EQUAL(child, root->getChildRecursive("child"));
-    BOOST_CHECK_EQUAL(inner_child, root->getChildRecursive("inner_child"));
-    BOOST_CHECK_EQUAL(inner_child, child->getChildRecursive("inner_child"));
+    BOOST_TEST(child == root->getChildRecursive("child"));
+    BOOST_TEST(inner_child == root->getChildRecursive("inner_child"));
+    BOOST_TEST(inner_child == child->getChildRecursive("inner_child"));
 
-    BOOST_CHECK(0 == root->getChildRecursive("ChIlD")); // case sensitive
-    BOOST_CHECK(0 == root->getChildRecursive("InNeR_ChIlD"));
-    BOOST_CHECK(0 == child->getChildRecursive("InNeR_ChIlD"));
+    BOOST_TEST(!root->getChildRecursive("ChIlD")); // case sensitive
+    BOOST_TEST(!root->getChildRecursive("InNeR_ChIlD"));
+    BOOST_TEST(!child->getChildRecursive("InNeR_ChIlD"));
 
-    BOOST_CHECK(0 == root->getChildRecursive("blah")); // blah-tantly wrong
+    BOOST_TEST(!root->getChildRecursive("blah")); // blah-tantly wrong
 
     CEGUI::WindowManager::getSingleton().destroyWindow(root);
 }

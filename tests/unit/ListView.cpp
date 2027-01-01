@@ -250,7 +250,7 @@ BOOST_AUTO_TEST_CASE(ItemNameChanged_UpdatesRenderedString)
 {
     model.d_items.push_back(ITEM1);
     view->prepareForRender();
-    BOOST_CHECK_EQUAL(1, view->getItems().at(0)->d_renderedText.getLineCount());
+    BOOST_TEST(1 == view->getItems().at(0)->d_renderedText.getLineCount());
 
     model.notifyChildrenDataWillChange(model.getRootIndex(), 0, 1);
     model.d_items.at(0) = ITEM_WITH_6LINES;

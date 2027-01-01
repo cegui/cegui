@@ -73,59 +73,59 @@ BOOST_FIXTURE_TEST_SUITE(Spinner, SpinnerFixture)
 BOOST_AUTO_TEST_CASE(Defaults)
 {
     // we can't use d_spinner because we have no idea what has been done to it
-    BOOST_CHECK_EQUAL(d_defaultSpinner->getCurrentValue(), 0);
+    BOOST_TEST(d_defaultSpinner->getCurrentValue() == 0);
 
-    BOOST_CHECK_EQUAL(d_defaultSpinner->getMinimumValue(), -32768);
-    BOOST_CHECK_EQUAL(d_defaultSpinner->getMaximumValue(), 32767);
+    BOOST_TEST(d_defaultSpinner->getMinimumValue() == -32768);
+    BOOST_TEST(d_defaultSpinner->getMaximumValue() == 32767);
 
-    BOOST_CHECK_EQUAL(d_defaultSpinner->getTextInputMode(), CEGUI::Spinner::TextInputMode::Integer);
+    BOOST_TEST(d_defaultSpinner->getTextInputMode() == CEGUI::Spinner::TextInputMode::Integer);
 }
 
 BOOST_AUTO_TEST_CASE(MinMax)
 {
     d_spinner->setMinimumValue(0.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getMinimumValue(), 0.0f);
+    BOOST_TEST(d_spinner->getMinimumValue() == 0.0f);
 
     d_spinner->setMaximumValue(10.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getMaximumValue(), 10.0f);
+    BOOST_TEST(d_spinner->getMaximumValue() == 10.0f);
 
     d_spinner->setCurrentValue(10.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), 10.0f);
+    BOOST_TEST(d_spinner->getCurrentValue() == 10.0f);
 
     d_spinner->setMaximumValue(9.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), 9.0f);
+    BOOST_TEST(d_spinner->getCurrentValue() == 9.0f);
 
     d_spinner->setCurrentValue(5.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), 5.0f);
+    BOOST_TEST(d_spinner->getCurrentValue() == 5.0f);
 
     d_spinner->setMinimumValue(6.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), 6.0f);
+    BOOST_TEST(d_spinner->getCurrentValue() == 6.0f);
 }
 
 BOOST_AUTO_TEST_CASE(MinMaxStringProperty)
 {
     d_spinner->setProperty("MinimumValue", "-123.0");
-    BOOST_CHECK_EQUAL(d_spinner->getMinimumValue(), -123.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getProperty("MinimumValue"), "-123");
+    BOOST_TEST(d_spinner->getMinimumValue() == -123.0f);
+    BOOST_TEST(d_spinner->getProperty("MinimumValue") == "-123");
 
     d_spinner->setProperty("MaximumValue", "123.0");
-    BOOST_CHECK_EQUAL(d_spinner->getMaximumValue(), 123.0f);
-    BOOST_CHECK_EQUAL(d_spinner->getProperty("MaximumValue"), "123");
+    BOOST_TEST(d_spinner->getMaximumValue() == 123.0f);
+    BOOST_TEST(d_spinner->getProperty("MaximumValue") == "123");
 }
 
 BOOST_AUTO_TEST_CASE(CurrentValueStringProperty)
 {
     d_spinner->setProperty("CurrentValue", "0");
-    BOOST_CHECK_EQUAL(d_spinner->getProperty("CurrentValue"), "0");
-    BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), 0);
+    BOOST_TEST(d_spinner->getProperty("CurrentValue") == "0");
+    BOOST_TEST(d_spinner->getCurrentValue() == 0);
 
     d_spinner->setProperty("CurrentValue", "123");
-    BOOST_CHECK_EQUAL(d_spinner->getProperty("CurrentValue"), "123");
-    BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), 123);
+    BOOST_TEST(d_spinner->getProperty("CurrentValue") == "123");
+    BOOST_TEST(d_spinner->getCurrentValue() == 123);
 
     d_spinner->setProperty("CurrentValue", "-123");
-    BOOST_CHECK_EQUAL(d_spinner->getProperty("CurrentValue"), "-123");
-    BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), -123);
+    BOOST_TEST(d_spinner->getProperty("CurrentValue") == "-123");
+    BOOST_TEST(d_spinner->getCurrentValue() == -123);
 }
 
 BOOST_AUTO_TEST_CASE(UnfinishedOrTooLongInput)
@@ -138,7 +138,7 @@ BOOST_AUTO_TEST_CASE(UnfinishedOrTooLongInput)
         d_spinner->setTextInputMode(mode);
         d_spinner->setCurrentValue(1.0);
         BOOST_CHECK_NO_THROW(editbox->setText(text));
-        BOOST_CHECK_EQUAL(d_spinner->getCurrentValue(), expectedValue);
+        BOOST_TEST(d_spinner->getCurrentValue() == expectedValue);
     };
 
     check(Mode::Integer, "", 0.0);

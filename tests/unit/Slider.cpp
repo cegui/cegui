@@ -67,15 +67,15 @@ BOOST_FIXTURE_TEST_SUITE(Slider, SliderFixture)
 
 BOOST_AUTO_TEST_CASE(RoundToStep)
 {
-    BOOST_CHECK_EQUAL(d_slider->roundToStep(-1.0), 0.0);
-    BOOST_CHECK_EQUAL(d_slider->roundToStep(1.9), 0.0);
-    BOOST_CHECK_EQUAL(d_slider->roundToStep(2.1), 4.0);
-    BOOST_CHECK_EQUAL(d_slider->roundToStep(8.9), 8.0);
-    BOOST_CHECK_EQUAL(d_slider->roundToStep(9.1), 10.0);
-    BOOST_CHECK_EQUAL(d_slider->roundToStep(11.0), 10.0);
+    BOOST_TEST(d_slider->roundToStep(-1.0) == 0.0);
+    BOOST_TEST(d_slider->roundToStep(1.9) == 0.0);
+    BOOST_TEST(d_slider->roundToStep(2.1) == 4.0);
+    BOOST_TEST(d_slider->roundToStep(8.9) == 8.0);
+    BOOST_TEST(d_slider->roundToStep(9.1) == 10.0);
+    BOOST_TEST(d_slider->roundToStep(11.0) == 10.0);
 
     d_slider->setStepSize(0.0);
-    BOOST_CHECK_EQUAL(d_slider->roundToStep(3.3), 3.3);
+    BOOST_TEST(d_slider->roundToStep(3.3) == 3.3);
 }
 
 BOOST_AUTO_TEST_CASE(StepsReachMaximumAndReturn)

@@ -54,7 +54,7 @@ BOOST_FIXTURE_TEST_SUITE(ItemViewTestSuite, ItemViewFixture)
 //----------------------------------------------------------------------------//
 BOOST_AUTO_TEST_CASE(SetModel_SetsTheModel)
 {
-    BOOST_CHECK_EQUAL(&model, view->getModel());
+    BOOST_TEST(&model == view->getModel());
 }
 
 //----------------------------------------------------------------------------//
@@ -64,7 +64,7 @@ BOOST_AUTO_TEST_CASE(SetModel_SameModel_DoesNotSetDirtyState)
 
     view->setModel(&model);
 
-    BOOST_CHECK(!view->isDirty());
+    BOOST_TEST(!view->isDirty());
 }
 
 //----------------------------------------------------------------------------//
@@ -75,7 +75,7 @@ BOOST_AUTO_TEST_CASE(SetModel_DifferentModel_SetsDirtyState)
 
     view->setModel(&model2);
 
-    BOOST_CHECK(view->isDirty());
+    BOOST_TEST(view->isDirty());
 }
 
 //----------------------------------------------------------------------------//
@@ -87,7 +87,7 @@ BOOST_AUTO_TEST_CASE(SetModel_ModelHasNewChildren_SetsDirtyState)
         view->setIsDirty(false);
         model.notifyChildrenAdded(model.getRootIndex(), 0, 1);
 
-        BOOST_CHECK(view->isDirty());
+        BOOST_TEST(view->isDirty());
     }
 
     {
@@ -95,7 +95,7 @@ BOOST_AUTO_TEST_CASE(SetModel_ModelHasNewChildren_SetsDirtyState)
         view->setIsDirty(false);
         model.notifyChildrenRemoved(model.getRootIndex(), 0, 1);
 
-        BOOST_CHECK(view->isDirty());
+        BOOST_TEST(view->isDirty());
     }
 }
 
@@ -110,7 +110,7 @@ BOOST_AUTO_TEST_CASE(SetModel_DifferentModel_UnhooksPreviousModelEvents)
     view->setIsDirty(false);
     model.notifyChildrenAdded(model.getRootIndex(), 0, 1);
 
-    BOOST_CHECK(!view->isDirty());
+    BOOST_TEST(!view->isDirty());
 }
 
 //----------------------------------------------------------------------------//
@@ -119,7 +119,7 @@ BOOST_AUTO_TEST_CASE(SetModel_DifferentModel_RemovesSelection)
     model.d_items.push_back("item");
     view->setSelectedIndex(model.makeIndex(0, model.getRootIndex()));
 
-    BOOST_CHECK_EQUAL(1, view->getIndexSelectionStates().size());
+    BOOST_TEST(1 == view->getIndexSelectionStates().size());
 
     ItemModelStub model2;
     view->setModel(&model2);
@@ -147,10 +147,10 @@ BOOST_AUTO_TEST_CASE(ClearSelections_FiresSelectionChangedOnlyIfSomethingWasSele
     view->subscribeEvent(ItemView::EventSelectionChanged, [&eventCount]() { ++eventCount; });
 
     view->clearSelections();
-    BOOST_CHECK_EQUAL(1, eventCount);
+    BOOST_TEST(1 == eventCount);
 
     view->clearSelections();
-    BOOST_CHECK_EQUAL(1, eventCount);
+    BOOST_TEST(1 == eventCount);
 }
 
 //----------------------------------------------------------------------------//
@@ -161,7 +161,7 @@ BOOST_AUTO_TEST_CASE(SetSelectedItem_ReplacesSelection)
     view->setModel(&model);
 
     view->setSelectedIndex(model.makeIndex(0, model.getRootIndex()));
-    BOOST_CHECK_EQUAL(1, view->getIndexSelectionStates().size());
+    BOOST_TEST(1 == view->getIndexSelectionStates().size());
 
     view->setSelectedIndex(model.makeIndex(1, model.getRootIndex()));
     BOOST_REQUIRE_EQUAL(1, view->getIndexSelectionStates().size());

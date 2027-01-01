@@ -83,16 +83,16 @@ BOOST_AUTO_TEST_CASE(ContentsFollowFrameAndTitleBar)
 
     d_window->setTitleBarEnabled(false);
     const CEGUI::Rectf areaWithoutTitleBar = content->getUnclippedOuterRect().get();
-    BOOST_CHECK_LT(areaWithoutTitleBar.top(), area.top());
-    BOOST_CHECK_GT(content->getPixelSize().d_height, area.getHeight());
+    BOOST_TEST(areaWithoutTitleBar.top() < area.top());
+    BOOST_TEST(content->getPixelSize().d_height > area.getHeight());
 
     d_window->setFrameEnabled(false);
-    BOOST_CHECK_LT(content->getUnclippedOuterRect().get().left(), areaWithoutTitleBar.left());
-    BOOST_CHECK_GT(content->getPixelSize().d_width, areaWithoutTitleBar.getWidth());
+    BOOST_TEST(content->getUnclippedOuterRect().get().left() < areaWithoutTitleBar.left());
+    BOOST_TEST(content->getPixelSize().d_width > areaWithoutTitleBar.getWidth());
 
     d_window->setFrameEnabled(true);
     d_window->setTitleBarEnabled(true);
-    BOOST_CHECK(content->getUnclippedOuterRect().get() == area);
+    BOOST_TEST(content->getUnclippedOuterRect().get() == area);
 }
 
 BOOST_AUTO_TEST_CASE(SizingAtTitleBarOfWindowInBackground)
@@ -102,9 +102,9 @@ BOOST_AUTO_TEST_CASE(SizingAtTitleBarOfWindowInBackground)
 
     const glm::vec2 position = d_window->getTitlebar()->getUnclippedOuterRect().get().getPosition();
     click(position + glm::vec2(30.f, 1.f));
-    BOOST_CHECK(d_window->isInFront());
-    BOOST_CHECK_EQUAL(d_sizingStartedCount, 1);
-    BOOST_CHECK_EQUAL(d_sizingEndedCount, 1);
+    BOOST_TEST(d_window->isInFront());
+    BOOST_TEST(d_sizingStartedCount == 1);
+    BOOST_TEST(d_sizingEndedCount == 1);
 }
 
 BOOST_AUTO_TEST_CASE(NoSizingEventWithoutSizing)
@@ -112,8 +112,8 @@ BOOST_AUTO_TEST_CASE(NoSizingEventWithoutSizing)
     d_window->activate();
     BOOST_REQUIRE(d_window->captureInput());
     d_window->releaseInput();
-    BOOST_CHECK_EQUAL(d_sizingStartedCount, 0);
-    BOOST_CHECK_EQUAL(d_sizingEndedCount, 0);
+    BOOST_TEST(d_sizingStartedCount == 0);
+    BOOST_TEST(d_sizingEndedCount == 0);
 }
 
 BOOST_AUTO_TEST_CASE(CaptionColourOfANestedFrameWindowIsSaved)

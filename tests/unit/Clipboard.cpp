@@ -40,7 +40,7 @@ BOOST_AUTO_TEST_CASE(InternalClipboard)
 
     // string set, get
     cb.setText("TestingContents");
-    BOOST_CHECK_EQUAL(cb.getText(), "TestingContents");
+    BOOST_TEST(cb.getText() == "TestingContents");
 
     // raw data set, get
     std::uint8_t* buffer = new std::uint8_t[BUFFER_SIZE];
@@ -59,9 +59,9 @@ BOOST_AUTO_TEST_CASE(InternalClipboard)
 
     cb.getData(retrievedMimeType, retrievedBuffer, retrievedBufferSize);
 
-    BOOST_CHECK_EQUAL(MIME_TYPE, retrievedMimeType);
-    BOOST_CHECK_EQUAL(BUFFER_SIZE, retrievedBufferSize);
-    BOOST_CHECK(memcmp(buffer, retrievedBuffer, BUFFER_SIZE) == 0); // 0 indicates that both blocks of memory are equal
+    BOOST_TEST(MIME_TYPE == retrievedMimeType);
+    BOOST_TEST(BUFFER_SIZE == retrievedBufferSize);
+    BOOST_TEST(memcmp(buffer, retrievedBuffer, BUFFER_SIZE) == 0); // 0 indicates that both blocks of memory are equal
     delete[] buffer;
 }
 
@@ -106,22 +106,22 @@ BOOST_AUTO_TEST_CASE(NativeClipboardProvider)
     // ASCII string set, get
     const char* asciiTest = "TestingContents";
     cb.setText(asciiTest);
-    BOOST_CHECK_EQUAL(cb.getText(), asciiTest);
-    BOOST_CHECK_EQUAL(g_ClipboardSize, 15); // it only contains characters from ASCII 7bit
+    BOOST_TEST(cb.getText() == asciiTest);
+    BOOST_TEST(g_ClipboardSize == 15); // it only contains characters from ASCII 7bit
 #if CEGUI_STRING_CLASS != CEGUI_STRING_CLASS_UTF_32
-    BOOST_CHECK(memcmp(g_ClipboardBuffer, CEGUI::String(asciiTest).c_str(), g_ClipboardSize) == 0);
+    BOOST_TEST(memcmp(g_ClipboardBuffer, CEGUI::String(asciiTest).c_str(), g_ClipboardSize) == 0);
 #else
-    BOOST_CHECK(memcmp(g_ClipboardBuffer, CEGUI::String::convertUtf32ToUtf8(CEGUI::String(asciiTest).getString()).c_str(), g_ClipboardSize) == 0);
+    BOOST_TEST(memcmp(g_ClipboardBuffer, CEGUI::String::convertUtf32ToUtf8(CEGUI::String(asciiTest).getString()).c_str(), g_ClipboardSize) == 0);
 #endif
 
 #if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32 || CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
     // Unicode string set, get
     const char* utf8Test = "(・。・;)";
     cb.setText(utf8Test);
-    BOOST_CHECK_EQUAL(cb.getText(), utf8Test);
+    BOOST_TEST(cb.getText() == utf8Test);
 
 #   if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
-    BOOST_CHECK(memcmp(g_ClipboardBuffer, CEGUI::String(utf8Test).c_str(), g_ClipboardSize) == 0);
+    BOOST_TEST(memcmp(g_ClipboardBuffer, CEGUI::String(utf8Test).c_str(), g_ClipboardSize) == 0);
 #   endif
 
 #endif

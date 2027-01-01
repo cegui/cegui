@@ -75,13 +75,13 @@ BOOST_AUTO_TEST_CASE(RelativeSizing)
     child->setSize(CEGUI::USize(50.0f * CEGUI::UDim::percent(), 25.0f * CEGUI::UDim::percent()));
     root->addChild(child);
 
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(100.0f, 100.0f));
-    BOOST_CHECK_EQUAL(child->getPixelSize(), CEGUI::Sizef(50.0f, 25.0f));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(100.0f, 100.0f));
+    BOOST_TEST(child->getPixelSize() == CEGUI::Sizef(50.0f, 25.0f));
 
     CEGUI::Element* innerChild = new CEGUI::Element();
     child->addChild(innerChild);
     innerChild->setSize(CEGUI::USize(200.0f * CEGUI::UDim::percent(), 100.0f * CEGUI::UDim::percent()));
-    BOOST_CHECK_EQUAL(innerChild->getPixelSize(), CEGUI::Sizef(100.0f, 25.0f));
+    BOOST_TEST(innerChild->getPixelSize() == CEGUI::Sizef(100.0f, 25.0f));
 
     delete innerChild;
     delete child;
@@ -97,7 +97,7 @@ BOOST_AUTO_TEST_CASE(RelativePositioning)
     child->setSize(CEGUI::USize(10.0f * CEGUI::UDim::px(), 10 * CEGUI::UDim::px()));
     root->addChild(child);
 
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(50.0f, 50.0f, 60.0f, 60.0f));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(50.0f, 50.0f, 60.0f, 60.0f));
 
     delete child;
     delete root;
@@ -111,20 +111,20 @@ BOOST_AUTO_TEST_CASE(MinMaxSize)
     root->setSize(CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
     root->setMaxSize(CEGUI::USize(50.0f * CEGUI::UDim::px(), 50 * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(50.0f, 50.0f));
-    BOOST_CHECK_EQUAL(root->getSize(), CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(50.0f, 50.0f));
+    BOOST_TEST(root->getSize() == CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
 
     root->setMaxSize(CEGUI::USize(75.0f * CEGUI::UDim::px(), 75.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(75.0f, 75.0f));
-    BOOST_CHECK_EQUAL(root->getSize(), CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(75.0f, 75.0f));
+    BOOST_TEST(root->getSize() == CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
 
     root->setMaxSize(CEGUI::USize(1000.0f * CEGUI::UDim::px(), 1000 * CEGUI::UDim::px()));
 
     root->setMinSize(CEGUI::USize(125.0f * CEGUI::UDim::px(), 125.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(125.0f, 125.0f));
-    BOOST_CHECK_EQUAL(root->getSize(), CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(125.0f, 125.0f));
+    BOOST_TEST(root->getSize() == CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
 
     delete root;
 }
@@ -138,15 +138,15 @@ BOOST_AUTO_TEST_CASE(HorizontalLeftAlignment)
     root->addChild(child);
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK_EQUAL(root->getHorizontalAlignment(), CEGUI::HorizontalAlignment::Left);
-    BOOST_CHECK_EQUAL(child->getHorizontalAlignment(), CEGUI::HorizontalAlignment::Left);
+    BOOST_TEST(root->getHorizontalAlignment() == CEGUI::HorizontalAlignment::Left);
+    BOOST_TEST(child->getHorizontalAlignment() == CEGUI::HorizontalAlignment::Left);
 
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 100, 0));
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 50, 0));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 100, 0));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 50, 0));
 
     child->setPosition(CEGUI::UVector2(10.0f * CEGUI::UDim::px(), 0.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(10, 0, 60, 0));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(10, 0, 60, 0));
 
     delete child;
     delete root;
@@ -161,15 +161,15 @@ BOOST_AUTO_TEST_CASE(HorizontalCentreAlignment)
     root->addChild(child);
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK_EQUAL(root->getHorizontalAlignment(), CEGUI::HorizontalAlignment::Left);
+    BOOST_TEST(root->getHorizontalAlignment() == CEGUI::HorizontalAlignment::Left);
     child->setHorizontalAlignment(CEGUI::HorizontalAlignment::Centre);
 
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 100, 0));
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(25, 0, 75, 0));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 100, 0));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(25, 0, 75, 0));
 
     child->setPosition(CEGUI::UVector2(10.0f * CEGUI::UDim::px(), 0.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(35, 0, 85, 0));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(35, 0, 85, 0));
 
     delete child;
     delete root;
@@ -184,15 +184,15 @@ BOOST_AUTO_TEST_CASE(HorizontalRightAlignment)
     root->addChild(child);
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK_EQUAL(root->getHorizontalAlignment(), CEGUI::HorizontalAlignment::Left);
+    BOOST_TEST(root->getHorizontalAlignment() == CEGUI::HorizontalAlignment::Left);
     child->setHorizontalAlignment(CEGUI::HorizontalAlignment::Right);
 
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 100, 0));
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(50, 0, 100, 0));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 100, 0));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(50, 0, 100, 0));
 
     child->setPosition(CEGUI::UVector2(-10.0f * CEGUI::UDim::px(), 0.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(40, 0, 90, 0));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(40, 0, 90, 0));
 
     delete child;
     delete root;
@@ -207,15 +207,15 @@ BOOST_AUTO_TEST_CASE(VerticalTopAlignment)
     root->addChild(child);
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK_EQUAL(root->getVerticalAlignment(), CEGUI::VerticalAlignment::Top);
-    BOOST_CHECK_EQUAL(child->getVerticalAlignment(), CEGUI::VerticalAlignment::Top);
+    BOOST_TEST(root->getVerticalAlignment() == CEGUI::VerticalAlignment::Top);
+    BOOST_TEST(child->getVerticalAlignment() == CEGUI::VerticalAlignment::Top);
 
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 0, 100));
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 0, 50));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 0, 100));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 0, 50));
 
     child->setPosition(CEGUI::UVector2(0.0f * CEGUI::UDim::px(), 5.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 5, 0, 55));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 5, 0, 55));
 
     delete child;
     delete root;
@@ -230,15 +230,15 @@ BOOST_AUTO_TEST_CASE(VerticalCentreAlignment)
     root->addChild(child);
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK_EQUAL(root->getVerticalAlignment(), CEGUI::VerticalAlignment::Top);
+    BOOST_TEST(root->getVerticalAlignment() == CEGUI::VerticalAlignment::Top);
     child->setVerticalAlignment(CEGUI::VerticalAlignment::Centre);
 
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 0, 100));
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 25, 0, 75));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 0, 100));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 25, 0, 75));
 
     child->setPosition(CEGUI::UVector2(0.0f * CEGUI::UDim::px(), 5.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 30, 0, 80));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 30, 0, 80));
 
     delete child;
     delete root;
@@ -253,15 +253,15 @@ BOOST_AUTO_TEST_CASE(VerticalBottomAlignment)
     root->addChild(child);
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK_EQUAL(root->getVerticalAlignment(), CEGUI::VerticalAlignment::Top);
+    BOOST_TEST(root->getVerticalAlignment() == CEGUI::VerticalAlignment::Top);
     child->setVerticalAlignment(CEGUI::VerticalAlignment::Bottom);
 
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 0, 100));
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 50, 0, 100));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 0, 100));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 50, 0, 100));
 
     child->setPosition(CEGUI::UVector2(0.0f * CEGUI::UDim::px(), -5.0f * CEGUI::UDim::px()));
 
-    BOOST_CHECK_EQUAL(child->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 45, 0, 95));
+    BOOST_TEST(child->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 45, 0, 95));
 
     delete child;
     delete root;
@@ -273,28 +273,28 @@ BOOST_AUTO_TEST_CASE(AspectLocking)
     root->setSize(CEGUI::USize(100.0f * CEGUI::UDim::px(), 100 * CEGUI::UDim::px()));
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK_EQUAL(root->getAspectMode(), CEGUI::AspectMode::Ignore);
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(100, 100));
+    BOOST_TEST(root->getAspectMode() == CEGUI::AspectMode::Ignore);
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(100, 100));
 
     root->setAspectMode(CEGUI::AspectMode::Shrink);
     root->setAspectRatio(1.0f / 2.0f);
     // todo: should have tolerances or something, or does boost do that automatically?
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(50, 100));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(50, 100));
 
     root->setAspectMode(CEGUI::AspectMode::Expand);
     root->setAspectRatio(1.0f / 2.0f);
     // todo: should have tolerances or something, or does boost do that automatically?
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(100, 200));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(100, 200));
 
     root->setAspectMode(CEGUI::AspectMode::Shrink);
     root->setAspectRatio(2.0f / 1.0f);
     // todo: should have tolerances or something, or does boost do that automatically?
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(100, 50));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(100, 50));
 
     root->setAspectMode(CEGUI::AspectMode::Expand);
     root->setAspectRatio(2.0f / 1.0f);
     // todo: should have tolerances or something, or does boost do that automatically?
-    BOOST_CHECK_EQUAL(root->getPixelSize(), CEGUI::Sizef(200, 100));
+    BOOST_TEST(root->getPixelSize() == CEGUI::Sizef(200, 100));
 
     delete root;
 }
@@ -306,15 +306,15 @@ BOOST_AUTO_TEST_CASE(PixelAlignment)
     root->setSize(CEGUI::USize(100.0f * CEGUI::UDim::px(), 100.0f * CEGUI::UDim::px()));
 
     // even though it is the default at the point of writing the test, we have to make sure this fact doesn't change!
-    BOOST_CHECK(root->isPixelAligned());
+    BOOST_TEST(root->isPixelAligned());
 
     // todo: should have tolerances or something, or does boost do that automatically?
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0, 0, 100, 100));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0, 0, 100, 100));
 
     root->setPixelAligned(false);
 
     // todo: should have tolerances or something, or does boost do that automatically?
-    BOOST_CHECK_EQUAL(root->getUnclippedOuterRect().get(), CEGUI::Rectf(0.2f, 0.2f, 100.2f, 100.2f));
+    BOOST_TEST(root->getUnclippedOuterRect().get() == CEGUI::Rectf(0.2f, 0.2f, 100.2f, 100.2f));
 
     delete root;
 }
@@ -327,13 +327,13 @@ BOOST_AUTO_TEST_CASE(MoveChildByDelta)
         root.addChild(&child);
 
     root.moveChildByDelta(&children[0], 1);
-    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 1);
+    BOOST_TEST(root.getChildIndex(&children[0]) == 1);
     root.moveChildByDelta(&children[0], 5);
-    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 2);
+    BOOST_TEST(root.getChildIndex(&children[0]) == 2);
     root.moveChildByDelta(&children[0], -1);
-    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 1);
+    BOOST_TEST(root.getChildIndex(&children[0]) == 1);
     root.moveChildByDelta(&children[0], -5);
-    BOOST_CHECK_EQUAL(root.getChildIndex(&children[0]), 0);
+    BOOST_TEST(root.getChildIndex(&children[0]) == 0);
 
     for (CEGUI::Element& child : children)
         root.removeChild(&child);

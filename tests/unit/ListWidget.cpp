@@ -78,11 +78,11 @@ BOOST_AUTO_TEST_CASE(SetIndexSelectionState_ItemWithMultiSelect_ChangesOnlyThatI
 
     view->setIndexSelectionState(view->getItemAtIndex(0), true);
     view->setIndexSelectionState(view->getItemAtIndex(1), true);
-    BOOST_CHECK_EQUAL(2, view->getSelectedItemsCount());
+    BOOST_TEST(2 == view->getSelectedItemsCount());
 
     view->setIndexSelectionState(view->getItemAtIndex(0), false);
-    BOOST_CHECK(!view->isIndexSelected(0));
-    BOOST_CHECK(view->isIndexSelected(1));
+    BOOST_TEST(!view->isIndexSelected(0));
+    BOOST_TEST(view->isIndexSelected(1));
 }
 
 //----------------------------------------------------------------------------//

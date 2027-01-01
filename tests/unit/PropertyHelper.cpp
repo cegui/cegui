@@ -41,52 +41,52 @@ BOOST_AUTO_TEST_SUITE(PropertyHelper)
 BOOST_AUTO_TEST_CASE(Integer)
 {
     // --- toString
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<std::int32_t>::toString(0), "0");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<std::int32_t>::toString(1230), "1230");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<std::int32_t>::toString(-1230), "-1230");
+    BOOST_TEST(CEGUI::PropertyHelper<std::int32_t>::toString(0) == "0");
+    BOOST_TEST(CEGUI::PropertyHelper<std::int32_t>::toString(1230) == "1230");
+    BOOST_TEST(CEGUI::PropertyHelper<std::int32_t>::toString(-1230) == "-1230");
 
     // --- fromString
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<std::int32_t>::fromString("0"), 0);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<std::int32_t>::fromString("1230"), 1230);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<std::int32_t>::fromString("-1230"), -1230);
+    BOOST_TEST(CEGUI::PropertyHelper<std::int32_t>::fromString("0") == 0);
+    BOOST_TEST(CEGUI::PropertyHelper<std::int32_t>::fromString("1230") == 1230);
+    BOOST_TEST(CEGUI::PropertyHelper<std::int32_t>::fromString("-1230") == -1230);
 }
 
 BOOST_AUTO_TEST_CASE(Float)
 {
     // --- toString
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::toString(0), "0");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::toString(123), "123");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::toString(-123), "-123");
+    BOOST_TEST(CEGUI::PropertyHelper<float>::toString(0) == "0");
+    BOOST_TEST(CEGUI::PropertyHelper<float>::toString(123) == "123");
+    BOOST_TEST(CEGUI::PropertyHelper<float>::toString(-123) == "-123");
 
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::toString(123.1f), "123.1");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::toString(-123.1f), "-123.1");
+    BOOST_TEST(CEGUI::PropertyHelper<float>::toString(123.1f) == "123.1");
+    BOOST_TEST(CEGUI::PropertyHelper<float>::toString(-123.1f) == "-123.1");
 
     // --- fromString
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::fromString("0"), 0);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::fromString("123"), 123);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::fromString("-123"), -123);
+    BOOST_TEST(CEGUI::PropertyHelper<float>::fromString("0") == 0);
+    BOOST_TEST(CEGUI::PropertyHelper<float>::fromString("123") == 123);
+    BOOST_TEST(CEGUI::PropertyHelper<float>::fromString("-123") == -123);
 
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::fromString("123.1"), 123.1f);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<float>::fromString("-123.1"), -123.1f);
+    BOOST_TEST(CEGUI::PropertyHelper<float>::fromString("123.1") == 123.1f);
+    BOOST_TEST(CEGUI::PropertyHelper<float>::fromString("-123.1") == -123.1f);
 }
 
 BOOST_AUTO_TEST_CASE(Double)
 {
     // --- toString
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::toString(0), "0");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::toString(123), "123");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::toString(-123), "-123");
+    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(0) == "0");
+    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(123) == "123");
+    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(-123) == "-123");
 
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::toString(123.1), "123.1");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::toString(-123.1), "-123.1");
+    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(123.1) == "123.1");
+    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(-123.1) == "-123.1");
 
     // --- fromString
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::fromString("0"), 0);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::fromString("123"), 123);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::fromString("-123"), -123);
+    BOOST_TEST(CEGUI::PropertyHelper<double>::fromString("0") == 0);
+    BOOST_TEST(CEGUI::PropertyHelper<double>::fromString("123") == 123);
+    BOOST_TEST(CEGUI::PropertyHelper<double>::fromString("-123") == -123);
 
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::fromString("123.1"), 123.1);
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<double>::fromString("-123.1"), -123.1);
+    BOOST_TEST(CEGUI::PropertyHelper<double>::fromString("123.1") == 123.1);
+    BOOST_TEST(CEGUI::PropertyHelper<double>::fromString("-123.1") == -123.1);
 }
 
 BOOST_AUTO_TEST_CASE(NumberLimits)
@@ -95,15 +95,15 @@ BOOST_AUTO_TEST_CASE(NumberLimits)
     using Int64 = CEGUI::PropertyHelper<std::int64_t>;
     using UInt64 = CEGUI::PropertyHelper<std::uint64_t>;
 
-    BOOST_CHECK_EQUAL(Int16::toString(-32768), "-32768");
-    BOOST_CHECK_EQUAL(Int16::fromString("-32768"), -32768);
+    BOOST_TEST(Int16::toString(-32768) == "-32768");
+    BOOST_TEST(Int16::fromString("-32768") == -32768);
     BOOST_CHECK_THROW(Int16::fromString("32768"), CEGUI::InvalidRequestException);
 
-    BOOST_CHECK_EQUAL(Int64::toString(std::numeric_limits<std::int64_t>::min()), "-9223372036854775808");
-    BOOST_CHECK_EQUAL(Int64::fromString("-9223372036854775808"), std::numeric_limits<std::int64_t>::min());
+    BOOST_TEST(Int64::toString(std::numeric_limits<std::int64_t>::min()) == "-9223372036854775808");
+    BOOST_TEST(Int64::fromString("-9223372036854775808") == std::numeric_limits<std::int64_t>::min());
 
-    BOOST_CHECK_EQUAL(UInt64::toString(std::numeric_limits<std::uint64_t>::max()), "18446744073709551615");
-    BOOST_CHECK_EQUAL(UInt64::fromString("18446744073709551615"), std::numeric_limits<std::uint64_t>::max());
+    BOOST_TEST(UInt64::toString(std::numeric_limits<std::uint64_t>::max()) == "18446744073709551615");
+    BOOST_TEST(UInt64::fromString("18446744073709551615") == std::numeric_limits<std::uint64_t>::max());
     BOOST_CHECK_THROW(UInt64::fromString("18446744073709551616"), CEGUI::InvalidRequestException);
 }
 
@@ -114,27 +114,27 @@ BOOST_AUTO_TEST_CASE(NumberFormats)
     using Double = CEGUI::PropertyHelper<double>;
 
     // --- toString writes up to 8 significant digits
-    BOOST_CHECK_EQUAL(Float::toString(0.1f), "0.1");
-    BOOST_CHECK_EQUAL(Float::toString(1.0f / 3.0f), "0.33333334");
-    BOOST_CHECK_EQUAL(Double::toString(1234567890.0), "1.2345679e+09");
-    BOOST_CHECK_EQUAL(Double::toString(0.00001), "1e-05");
+    BOOST_TEST(Float::toString(0.1f) == "0.1");
+    BOOST_TEST(Float::toString(1.0f / 3.0f) == "0.33333334");
+    BOOST_TEST(Double::toString(1234567890.0) == "1.2345679e+09");
+    BOOST_TEST(Double::toString(0.00001) == "1e-05");
 
     // --- fromString ignores spaces, a plus sign and text after the number
-    BOOST_CHECK_EQUAL(Int::fromString(" 12"), 12);
-    BOOST_CHECK_EQUAL(Int::fromString("12 "), 12);
-    BOOST_CHECK_EQUAL(Int::fromString("+12"), 12);
-    BOOST_CHECK_EQUAL(Int::fromString("12.7"), 12);
-    BOOST_CHECK_EQUAL(Float::fromString(" 1.5"), 1.5f);
-    BOOST_CHECK_EQUAL(Float::fromString("+1.5"), 1.5f);
-    BOOST_CHECK_EQUAL(Float::fromString("1.5 2.5"), 1.5f);
-    BOOST_CHECK_EQUAL(Float::fromString(".5"), 0.5f);
-    BOOST_CHECK_EQUAL(Float::fromString("5."), 5.0f);
-    BOOST_CHECK_EQUAL(Float::fromString("1e3"), 1000.0f);
+    BOOST_TEST(Int::fromString(" 12") == 12);
+    BOOST_TEST(Int::fromString("12 ") == 12);
+    BOOST_TEST(Int::fromString("+12") == 12);
+    BOOST_TEST(Int::fromString("12.7") == 12);
+    BOOST_TEST(Float::fromString(" 1.5") == 1.5f);
+    BOOST_TEST(Float::fromString("+1.5") == 1.5f);
+    BOOST_TEST(Float::fromString("1.5 2.5") == 1.5f);
+    BOOST_TEST(Float::fromString(".5") == 0.5f);
+    BOOST_TEST(Float::fromString("5.") == 5.0f);
+    BOOST_TEST(Float::fromString("1e3") == 1000.0f);
 
     // --- empty or incomplete numbers are 0
-    BOOST_CHECK_EQUAL(Int::fromString(""), 0);
-    BOOST_CHECK_EQUAL(Int::fromString("-"), 0);
-    BOOST_CHECK_EQUAL(Float::fromString("."), 0.0f);
+    BOOST_TEST(Int::fromString("") == 0);
+    BOOST_TEST(Int::fromString("-") == 0);
+    BOOST_TEST(Float::fromString(".") == 0.0f);
 
     // --- anything else is an error
     BOOST_CHECK_THROW(Int::fromString("abc"), CEGUI::InvalidRequestException);
@@ -146,176 +146,155 @@ BOOST_AUTO_TEST_CASE(NumberFormats)
 BOOST_AUTO_TEST_CASE(Colour)
 {
     // to string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFAA00C9)), "ffaa00c9");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0x00000000)), "00000000");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFFFFFFF)), "ffffffff");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFAA00C9)) == "ffaa00c9");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0x00000000)) == "00000000");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFFFFFFF)) == "ffffffff");
 
     // from string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::fromString("ffaa00c9"), CEGUI::Colour(0xFFAA00C9));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::fromString("00000000"), CEGUI::Colour(0x00000000));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::fromString("ffffffff"), CEGUI::Colour(0xFFFFFFFF));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::fromString("ffaa00c9") == CEGUI::Colour(0xFFAA00C9));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::fromString("00000000") == CEGUI::Colour(0x00000000));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::fromString("ffffffff") == CEGUI::Colour(0xFFFFFFFF));
 
     // read out and back in
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::fromString(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFAA00C9))), CEGUI::Colour(0xFFAA00C9));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::fromString(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFFFFFFF))), CEGUI::Colour(0xFFFFFFFF));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Colour>::fromString(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0x00000000))), CEGUI::Colour(0x00000000));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::fromString(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFAA00C9))) == CEGUI::Colour(0xFFAA00C9));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::fromString(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0xFFFFFFFF))) == CEGUI::Colour(0xFFFFFFFF));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Colour>::fromString(CEGUI::PropertyHelper<CEGUI::Colour>::toString(CEGUI::Colour(0x00000000))) == CEGUI::Colour(0x00000000));
 }
 
 BOOST_AUTO_TEST_CASE(ColourRect)
 {
     // to string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678))),
-        "tl:ffaa00c9 tr:aac9ff00 bl:00000000 br:12345678");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0x00000000))), "00000000");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0xFFFFFFFF))), "ffffffff");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678))) == "tl:ffaa00c9 tr:aac9ff00 bl:00000000 br:12345678");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0x00000000))) == "00000000");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0xFFFFFFFF))) == "ffffffff");
 
     // from string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString("tl:ffaa00c9 tr:aac9ff00 bl:00000000 br:12345678"),
-        CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString("00000000"), CEGUI::ColourRect(CEGUI::Colour(0x00000000)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString("ffffffff"), CEGUI::ColourRect(CEGUI::Colour(0xFFFFFFFF)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString(""), CEGUI::ColourRect(CEGUI::Colour(0xFF000000)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString("tl:ffaa00c9 tr:aac9ff00 bl:00000000 br:12345678") == CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString("00000000") == CEGUI::ColourRect(CEGUI::Colour(0x00000000)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString("ffffffff") == CEGUI::ColourRect(CEGUI::Colour(0xFFFFFFFF)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString("") == CEGUI::ColourRect(CEGUI::Colour(0xFF000000)));
 
     // read out and back in
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678)))),
-        CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(0xFFFFFFFF))), CEGUI::ColourRect(0xFFFFFFFF));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(0x00000000))), CEGUI::ColourRect(0x00000000));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678)))) == CEGUI::ColourRect(CEGUI::Colour(0xFFAA00C9), CEGUI::Colour(0xAAC9FF00), CEGUI::Colour(0x00000000), CEGUI::Colour(0x12345678)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(0xFFFFFFFF))) == CEGUI::ColourRect(0xFFFFFFFF));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::ColourRect>::fromString(CEGUI::PropertyHelper<CEGUI::ColourRect>::toString(CEGUI::ColourRect(0x00000000))) == CEGUI::ColourRect(0x00000000));
 }
 
 BOOST_AUTO_TEST_CASE(UDim)
 {
     // to string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.25f, 0.0f)), "{0.25,0}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.0078125f, 15)), "{0.0078125,15}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0, 0)), "{0,0}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(-123456.25f, 1234567)),
-        "{-123456.25,1234567}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.25f, 0.0f)) == "{0.25,0}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.0078125f, 15)) == "{0.0078125,15}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0, 0)) == "{0,0}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(-123456.25f, 1234567)) == "{-123456.25,1234567}");
 
     // from string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("{0.25,0}"), CEGUI::UDim(0.25f, 0.0f));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("{0.0078125,15}"), CEGUI::UDim(0.0078125f, 15));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("{0.0,0}"), CEGUI::UDim(0, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("-1234567.25 1234567"),
-        CEGUI::UDim(-1234567.25f, 1234567));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(""), CEGUI::UDim(0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("{0.25,0}") == CEGUI::UDim(0.25f, 0.0f));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("{0.0078125,15}") == CEGUI::UDim(0.0078125f, 15));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("{0.0,0}") == CEGUI::UDim(0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("-1234567.25 1234567") == CEGUI::UDim(-1234567.25f, 1234567));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString("") == CEGUI::UDim(0, 0));
 
 
     // read out and back in
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.75f, 0.0f))),
-        CEGUI::UDim(0.75f, 0.0f));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.0078125f, 15))),
-        CEGUI::UDim(0.0078125f, 15));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0, 0))),
-        CEGUI::UDim(0, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(-123456.25f, 1234567))),
-        CEGUI::UDim(-123456.25f, 1234567));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.75f, 0.0f))) == CEGUI::UDim(0.75f, 0.0f));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0.0078125f, 15))) == CEGUI::UDim(0.0078125f, 15));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(0, 0))) == CEGUI::UDim(0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UDim>::fromString(CEGUI::PropertyHelper<CEGUI::UDim>::toString(CEGUI::UDim(-123456.25f, 1234567))) == CEGUI::UDim(-123456.25f, 1234567));
 }
 
 BOOST_AUTO_TEST_CASE(URect)
 {
     // to string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f))), "{{0.25,0},{0.25,0},{0.75,0},{0.75,0}}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13))), "{{0.25,7},{0.25,222},{0.0078125,15},{1,13}}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0))), "{{0,0},{0,0},{0,0},{0,0}}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567))),
-        "{{-123456.25,1234567},{1234567,1234567},{1234567,1234567},{1234567,1234567}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f))) == "{{0.25,0},{0.25,0},{0.75,0},{0.75,0}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13))) == "{{0.25,7},{0.25,222},{0.0078125,15},{1,13}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0))) == "{{0,0},{0,0},{0,0},{0,0}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567))) == "{{-123456.25,1234567},{1234567,1234567},{1234567,1234567},{1234567,1234567}}");
 
     // from string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{{0.25,0},{0.25,0},{0.75,0},{0.75,0}"), CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{{-0.25,7},{0.25,222},{0.0078125,15},{1,13}}"), CEGUI::URect(CEGUI::UDim(-0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{{0.0,0},{0,0.0},{0,0},{0,0}}"), CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{-1234567.25 1234567} {1234567 1234567} {1234567 1234567} {1234567 1234567}"),
-        CEGUI::URect(CEGUI::UDim(-1234567.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString(""), CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{{0.25,0},{0.25,0},{0.75,0},{0.75,0}") == CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{{-0.25,7},{0.25,222},{0.0078125,15},{1,13}}") == CEGUI::URect(CEGUI::UDim(-0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{{0.0,0},{0,0.0},{0,0},{0,0}}") == CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString("{-1234567.25 1234567} {1234567 1234567} {1234567 1234567} {1234567 1234567}") == CEGUI::URect(CEGUI::UDim(-1234567.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString("") == CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
 
 
     // read out and back in
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f)))), 
-        CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13)))),
-        CEGUI::URect(CEGUI::UDim(0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)))),
-        CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567)))),
-        CEGUI::URect(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f)))) == CEGUI::URect(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13)))) == CEGUI::URect(CEGUI::UDim(0.25f, 7), CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15), CEGUI::UDim(1, 13)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)))) == CEGUI::URect(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(CEGUI::URect(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567)))) == CEGUI::URect(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567), CEGUI::UDim(1234567, 1234567)));
 }
 
 
 BOOST_AUTO_TEST_CASE(USize)
 {
     // to string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f))), "{{0.25,0},{0.75,0}}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15))), "{{0.25,222},{0.0078125,15}}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0))), "{{0,0},{0,0}}");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567))),
-        "{{-123456.25,1234567},{1234567,1234567}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f))) == "{{0.25,0},{0.75,0}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15))) == "{{0.25,222},{0.0078125,15}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0))) == "{{0,0},{0,0}}");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567))) == "{{-123456.25,1234567},{1234567,1234567}}");
 
     // from string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{{0.25,0},{0.75,0}}"), CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{{0.25,222},{0.0078125,15}}"), CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{{0.0,0},{0,0.0}}"), CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{-1234567.25 1234567} {1234567 1234567}"),
-        CEGUI::USize(CEGUI::UDim(-1234567.25f, 1234567), CEGUI::UDim(1234567, 1234567)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString(""), CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{{0.25,0},{0.75,0}}") == CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{{0.25,222},{0.0078125,15}}") == CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{{0.0,0},{0,0.0}}") == CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString("{-1234567.25 1234567} {1234567 1234567}") == CEGUI::USize(CEGUI::UDim(-1234567.25f, 1234567), CEGUI::UDim(1234567, 1234567)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString("") == CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
 
 
     // read out and back in
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f)))),
-        CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15)))),
-        CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)))),
-        CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567)))),
-        CEGUI::USize(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f)))) == CEGUI::USize(CEGUI::UDim(0.25f, 0.0f), CEGUI::UDim(0.75f, 0.0f)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15)))) == CEGUI::USize(CEGUI::UDim(0.25f, 222), CEGUI::UDim(0.0078125f, 15)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)))) == CEGUI::USize(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString(CEGUI::PropertyHelper<CEGUI::USize>::toString(CEGUI::USize(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567)))) == CEGUI::USize(CEGUI::UDim(-123456.25f, 1234567), CEGUI::UDim(1234567, 1234567)));
 }
 
 
 BOOST_AUTO_TEST_CASE(Rectf)
 {
     // to string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f)), "l:0.25 t:0.25 r:0.75 b:0.75");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0.0078125f, 0.75f, 0)), "l:0 t:0.0078125 r:0.75 b:0");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0, 0, 0)), "l:0 t:0 r:0 b:0");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567)), "l:-123456.25 t:1234567 r:1234567 b:1234567");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f)) == "l:0.25 t:0.25 r:0.75 b:0.75");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0.0078125f, 0.75f, 0)) == "l:0 t:0.0078125 r:0.75 b:0");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0, 0, 0)) == "l:0 t:0 r:0 b:0");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567)) == "l:-123456.25 t:1234567 r:1234567 b:1234567");
 
     // from string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:0.25 t:0.25 r:0.75 b:0.75"), CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:0 t:0.0078125 r:0.75 b:0"), CEGUI::Rectf(0, 0.0078125f, 0.75f, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:0 t:0 r:0 b:0"), CEGUI::Rectf(0, 0, 0, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:-123456.25 t:1234567 r:1234567 b:1234567"), CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(""), CEGUI::Rectf(0, 0, 0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:0.25 t:0.25 r:0.75 b:0.75") == CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:0 t:0.0078125 r:0.75 b:0") == CEGUI::Rectf(0, 0.0078125f, 0.75f, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:0 t:0 r:0 b:0") == CEGUI::Rectf(0, 0, 0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("l:-123456.25 t:1234567 r:1234567 b:1234567") == CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString("") == CEGUI::Rectf(0, 0, 0, 0));
 
 
     // read out and back in
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f))), CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0.0078125f, 0.75f, 0))), CEGUI::Rectf(0, 0.0078125f, 0.75f, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0, 0, 0))), CEGUI::Rectf(0, 0, 0, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567))), CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f))) == CEGUI::Rectf(0.25f, 0.25f, 0.75f, 0.75f));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0.0078125f, 0.75f, 0))) == CEGUI::Rectf(0, 0.0078125f, 0.75f, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(0, 0, 0, 0))) == CEGUI::Rectf(0, 0, 0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Rectf>::fromString(CEGUI::PropertyHelper<CEGUI::Rectf>::toString(CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567))) == CEGUI::Rectf(-123456.25f, 1234567, 1234567, 1234567));
 }
 
 BOOST_AUTO_TEST_CASE(Sizef)
 {
     // to string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.25f, 0.75f)), "w:0.25 h:0.75");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.0078125f, 0)), "w:0.0078125 h:0");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0, 0)), "w:0 h:0");
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(-123456.25f, 1234567)), "w:-123456.25 h:1234567");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.25f, 0.75f)) == "w:0.25 h:0.75");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.0078125f, 0)) == "w:0.0078125 h:0");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0, 0)) == "w:0 h:0");
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(-123456.25f, 1234567)) == "w:-123456.25 h:1234567");
 
     // from string
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:0.25 h:0.75"), CEGUI::Sizef(0.25f,0.75f));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:0.0078125 h:0"), CEGUI::Sizef(0.0078125f, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:0 h:0"), CEGUI::Sizef(0, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:-123456.25 h:1234567"), CEGUI::Sizef(-123456.25f, 1234567));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(""), CEGUI::Sizef(0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:0.25 h:0.75") == CEGUI::Sizef(0.25f,0.75f));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:0.0078125 h:0") == CEGUI::Sizef(0.0078125f, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:0 h:0") == CEGUI::Sizef(0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("w:-123456.25 h:1234567") == CEGUI::Sizef(-123456.25f, 1234567));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString("") == CEGUI::Sizef(0, 0));
 
 
     // read out and back in
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.25f, 0.75f))), CEGUI::Sizef(0.25f, 0.75f));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.0078125f, 0))), CEGUI::Sizef(0.0078125f, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0, 0))), CEGUI::Sizef(0, 0));
-    BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(-123456.25f, 1234567))), CEGUI::Sizef(-123456.25f, 1234567));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.25f, 0.75f))) == CEGUI::Sizef(0.25f, 0.75f));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0.0078125f, 0))) == CEGUI::Sizef(0.0078125f, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(0, 0))) == CEGUI::Sizef(0, 0));
+    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(-123456.25f, 1234567))) == CEGUI::Sizef(-123456.25f, 1234567));
 }
 
 BOOST_AUTO_TEST_CASE(UnifiedValuesAreReadLikeAStream)

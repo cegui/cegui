@@ -117,7 +117,7 @@ BOOST_AUTO_TEST_CASE(WidgetsCanBeDrawnAndSaved)
 
             const String xml = windows.getLayoutAsString(*window);
             Window* const copy = windows.loadLayoutFromString(xml);
-            BOOST_CHECK_EQUAL(windows.getLayoutAsString(*copy), xml);
+            BOOST_TEST(windows.getLayoutAsString(*copy) == xml);
             windows.destroyWindow(copy);
             windows.destroyWindow(window);
             windows.cleanDeadPool();
@@ -194,7 +194,7 @@ BOOST_AUTO_TEST_CASE(ClonedWidgetsAreTheSame)
             window->setAlpha(0.5f);
             window->setEnabled(false);
             Window* const copy = window->clone();
-            BOOST_CHECK_EQUAL(windows.getLayoutAsString(*copy), windows.getLayoutAsString(*window));
+            BOOST_TEST(windows.getLayoutAsString(*copy) == windows.getLayoutAsString(*window));
             windows.destroyWindow(copy);
             windows.destroyWindow(window);
             windows.cleanDeadPool();

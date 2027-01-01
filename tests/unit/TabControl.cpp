@@ -68,14 +68,14 @@ struct TabControlFixture
     // Only the contents of the selected tab are visible
     void checkSelected(const CEGUI::Window* selected)
     {
-        BOOST_CHECK_EQUAL(d_tabControl->getTabContentsAtIndex(d_tabControl->getSelectedTabIndex()), selected);
+        BOOST_TEST(d_tabControl->getTabContentsAtIndex(d_tabControl->getSelectedTabIndex()) == selected);
 
         for (size_t i = 0; i < d_tabControl->getTabCount(); ++i)
         {
             CEGUI::Window* contents = d_tabControl->getTabContentsAtIndex(i);
             BOOST_REQUIRE(contents);
-            BOOST_CHECK_EQUAL(contents->isVisible(), contents == selected);
-            BOOST_CHECK_EQUAL(d_tabControl->isTabContentsSelected(contents), contents == selected);
+            BOOST_TEST(contents->isVisible() == (contents == selected));
+            BOOST_TEST(d_tabControl->isTabContentsSelected(contents) == (contents == selected));
         }
     }
 
@@ -96,14 +96,14 @@ BOOST_AUTO_TEST_CASE(SelectTab)
 
     d_tabControl->setSelectedTab("Third");
     checkSelected(d_third);
-    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+    BOOST_TEST(d_selectionChangedCount == 1);
 
     d_tabControl->setSelectedTab("Third");
-    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+    BOOST_TEST(d_selectionChangedCount == 1);
 
     d_tabControl->setSelectedTabAtIndex(3);
     checkSelected(d_third);
-    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+    BOOST_TEST(d_selectionChangedCount == 1);
 }
 
 BOOST_AUTO_TEST_CASE(ContentsDestroyed)
@@ -111,26 +111,26 @@ BOOST_AUTO_TEST_CASE(ContentsDestroyed)
     d_tabControl->setSelectedTab("Second");
 
     destroy(d_second);
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    BOOST_TEST(d_tabControl->getTabCount() == 2);
     checkSelected(d_third);
 
     destroy(d_third);
     checkSelected(d_first);
 
     destroy(d_first);
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 0);
-    BOOST_CHECK(!d_tabControl->getTabContentsAtIndex(0));
+    BOOST_TEST(d_tabControl->getTabCount() == 0);
+    BOOST_TEST(!d_tabControl->getTabContentsAtIndex(0));
 }
 
 BOOST_AUTO_TEST_CASE(ContentsMoved)
 {
     d_root->addChild(d_first);
-    BOOST_CHECK_EQUAL(d_first->getParent(), d_root);
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    BOOST_TEST(d_first->getParent() == d_root);
+    BOOST_TEST(d_tabControl->getTabCount() == 2);
     checkSelected(d_second);
 
     d_tabControl->addChild(d_first);
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 3);
+    BOOST_TEST(d_tabControl->getTabCount() == 3);
     checkSelected(d_second);
 }
 
@@ -139,15 +139,15 @@ BOOST_AUTO_TEST_CASE(ContentsRenamed)
     CEGUI::TabButton* const button = d_tabControl->getButtonForTabContents(d_first);
     d_first->setName("Renamed");
     d_first->setText("Text");
-    BOOST_CHECK_EQUAL(button->getText(), "Text");
+    BOOST_TEST(button->getText() == "Text");
 
     // The old name is free again
     CEGUI::Window* const added = d_tabControl->createChild("DefaultWindow", "First");
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 4);
+    BOOST_TEST(d_tabControl->getTabCount() == 4);
 
     d_tabControl->removeTab("Renamed");
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 3);
-    BOOST_CHECK_EQUAL(d_tabControl->getTabContentsAtIndex(2), added);
+    BOOST_TEST(d_tabControl->getTabCount() == 3);
+    BOOST_TEST(d_tabControl->getTabContentsAtIndex(2) == added);
     checkSelected(d_second);
     CEGUI::WindowManager::getSingleton().destroyWindow(d_first);
 }
@@ -158,7 +158,7 @@ BOOST_AUTO_TEST_CASE(NameAlreadyUsed)
     BOOST_CHECK_THROW(d_tabControl->addTab(duplicate), CEGUI::AlreadyExistsException);
     CEGUI::WindowManager::getSingleton().destroyWindow(duplicate);
 
-    BOOST_CHECK(!d_tabControl->getTabContentsAtIndex(3));
+    BOOST_TEST(!d_tabControl->getTabContentsAtIndex(3));
     d_tabControl->setSelectedTab("Second");
     checkSelected(d_second);
 }
@@ -176,9 +176,9 @@ BOOST_AUTO_TEST_CASE(OldTabDestroyedWhenHidden)
     d_first->subscribeEvent(CEGUI::Window::EventHidden, [&] { destroy(d_first); });
 
     d_tabControl->setSelectedTab("Second");
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    BOOST_TEST(d_tabControl->getTabCount() == 2);
     checkSelected(d_second);
-    BOOST_CHECK_EQUAL(d_selectionChangedCount, 1);
+    BOOST_TEST(d_selectionChangedCount == 1);
 }
 
 BOOST_AUTO_TEST_CASE(NewTabDestroyedWhenSelected)
@@ -186,7 +186,7 @@ BOOST_AUTO_TEST_CASE(NewTabDestroyedWhenSelected)
     d_first->subscribeEvent(CEGUI::Window::EventHidden, [&] { destroy(d_second); });
 
     d_tabControl->setSelectedTab("Second");
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 2);
+    BOOST_TEST(d_tabControl->getTabCount() == 2);
     checkSelected(d_third);
 }
 
@@ -206,7 +206,7 @@ BOOST_AUTO_TEST_CASE(DestroyedBySelection)
     });
 
     d_tabControl->setSelectedTab("Second");
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 0);
+    BOOST_TEST(d_root->getChildCount() == 0);
 }
 
 BOOST_AUTO_TEST_CASE(RemovedByHandlerWhenAdded)
@@ -216,8 +216,8 @@ BOOST_AUTO_TEST_CASE(RemovedByHandlerWhenAdded)
     pane->subscribeEvent(CEGUI::Window::EventChildAdded, [&] { pane->removeChild(added); });
 
     d_tabControl->addTab(added);
-    BOOST_CHECK_EQUAL(d_tabControl->getTabCount(), 3);
-    BOOST_CHECK(!d_tabControl->getTabContentsAtIndex(3));
+    BOOST_TEST(d_tabControl->getTabCount() == 3);
+    BOOST_TEST(!d_tabControl->getTabContentsAtIndex(3));
     checkSelected(d_first);
     CEGUI::WindowManager::getSingleton().destroyWindow(added);
 }

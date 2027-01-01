@@ -149,7 +149,7 @@ BOOST_AUTO_TEST_CASE(DestroyInstanceInEventHandler)
 
             manager.autoStepInstances(0.8f);
             manager.autoStepInstances(0.8f);
-            BOOST_CHECK_EQUAL(manager.getNumAnimationInstances(), instanceCount);
+            BOOST_TEST(manager.getNumAnimationInstances() == instanceCount);
         }
     };
 
@@ -177,7 +177,7 @@ BOOST_AUTO_TEST_CASE(DestroyTargetInPropertyHandler)
     instance->setTargetWindow(window);
     instance->start(false);
     instance->step(0.5f);
-    BOOST_CHECK_EQUAL(manager.getNumAnimationInstances(), instanceCount);
+    BOOST_TEST(manager.getNumAnimationInstances() == instanceCount);
 }
 
 BOOST_AUTO_TEST_CASE(PlayBounceReplayMode)
@@ -251,7 +251,7 @@ BOOST_AUTO_TEST_CASE(StartWithoutTarget)
     CEGUI::AnimationInstance* instance = CEGUI::AnimationManager::getSingleton().instantiateAnimation(d_zeroToOne);
     instance->start(false);
     instance->step(0.5f);
-    BOOST_CHECK(instance->isRunning());
+    BOOST_TEST(instance->isRunning());
 
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
@@ -261,7 +261,7 @@ BOOST_AUTO_TEST_CASE(RemovedTargetDoesNotStart)
     d_zeroToOne->setAutoStart(true);
     CEGUI::AnimationInstance* instance = CEGUI::AnimationManager::getSingleton().instantiateAnimation(d_zeroToOne);
     instance->setTarget(nullptr);
-    BOOST_CHECK(!instance->isRunning());
+    BOOST_TEST(!instance->isRunning());
 
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
@@ -276,7 +276,7 @@ BOOST_AUTO_TEST_CASE(DurationSetToZeroWhileRunning)
         instance->start(false);
         d_zeroToOne->setDuration(0.0f);
         instance->step(0.5f);
-        BOOST_CHECK(!instance->isRunning());
+        BOOST_TEST(!instance->isRunning());
 
         CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
     }
@@ -303,21 +303,21 @@ BOOST_AUTO_TEST_CASE(Progressions)
         const auto progression = static_cast<Progression>(i);
 
         // every progression starts at 0 and ends at 1
-        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, 0.0f), 0.0f);
-        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, 1.0f), 1.0f);
-        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, -1.0f), 0.0f);
-        BOOST_CHECK_EQUAL(KeyFrame::ease(progression, 2.0f), 1.0f);
+        BOOST_TEST(KeyFrame::ease(progression, 0.0f) == 0.0f);
+        BOOST_TEST(KeyFrame::ease(progression, 1.0f) == 1.0f);
+        BOOST_TEST(KeyFrame::ease(progression, -1.0f) == 0.0f);
+        BOOST_TEST(KeyFrame::ease(progression, 2.0f) == 1.0f);
 
-        BOOST_CHECK(KeyFrame::progressionFromString(KeyFrame::progressionToString(progression)) == progression);
+        BOOST_TEST((KeyFrame::progressionFromString(KeyFrame::progressionToString(progression)) == progression));
     }
 
     BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::QuadraticAccelerating, 0.5f), 0.25f, 0.01f);
     BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::QuadraticOut, 0.5f), 0.75f, 0.01f);
     BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::CubicInOut, 0.25f), 0.0625f, 0.01f);
-    BOOST_CHECK_LT(KeyFrame::ease(Progression::BackIn, 0.3f), 0.0f);
-    BOOST_CHECK_GT(KeyFrame::ease(Progression::BackOut, 0.7f), 1.0f);
+    BOOST_TEST(KeyFrame::ease(Progression::BackIn, 0.3f) < 0.0f);
+    BOOST_TEST(KeyFrame::ease(Progression::BackOut, 0.7f) > 1.0f);
 
-    BOOST_CHECK(!KeyFrame::progressionFromString("unknown"));
+    BOOST_TEST(!KeyFrame::progressionFromString("unknown"));
 }
 
 BOOST_AUTO_TEST_CASE(DestroyKeyFrameOfAnotherAffector)
@@ -326,9 +326,9 @@ BOOST_AUTO_TEST_CASE(DestroyKeyFrameOfAnotherAffector)
     CEGUI::Affector* const other = d_zeroToOne->createAffector("Alpha", "float");
     CEGUI::KeyFrame* const keyFrame = other->createKeyFrame(0.0f, "0");
     BOOST_CHECK_THROW(affector->destroyKeyFrame(keyFrame), CEGUI::InvalidRequestException);
-    BOOST_CHECK_EQUAL(affector->getNumKeyFrames(), 2u);
+    BOOST_TEST(affector->getNumKeyFrames() == 2u);
     other->destroyKeyFrame(keyFrame);
-    BOOST_CHECK_EQUAL(other->getNumKeyFrames(), 0u);
+    BOOST_TEST(other->getNumKeyFrames() == 0u);
 }
 
 BOOST_AUTO_TEST_CASE(DestroyedWindowsReceiveNoEvents)
@@ -345,8 +345,8 @@ BOOST_AUTO_TEST_CASE(DestroyedWindowsReceiveNoEvents)
 
     windows.destroyWindow(other);
     windows.cleanDeadPool();
-    BOOST_CHECK(!instance->getEventSender());
-    BOOST_CHECK(!instance->getEventReceiver());
+    BOOST_TEST(!instance->getEventSender());
+    BOOST_TEST(!instance->getEventReceiver());
     instance->step(1.5f);
     BOOST_CHECK_CLOSE(instance->getPosition(), 0.5f, 0.0001f);
 

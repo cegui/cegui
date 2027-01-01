@@ -101,12 +101,12 @@ BOOST_AUTO_TEST_CASE(PasteInsertsWhatFits)
     Clipboard& clipboard = *System::getSingleton().getClipboard();
     clipboard.setText("123");
     BOOST_TEST(d_editbox->performPaste(clipboard));
-    BOOST_CHECK_EQUAL(d_editbox->getText(), "a12b");
+    BOOST_TEST(d_editbox->getText() == "a12b");
     BOOST_TEST(d_editbox->getCaretIndex() == 3u);
     BOOST_TEST(d_fullCount == 1);
 
     BOOST_TEST(!d_editbox->performPaste(clipboard));
-    BOOST_CHECK_EQUAL(d_editbox->getText(), "a12b");
+    BOOST_TEST(d_editbox->getText() == "a12b");
 }
 
 BOOST_AUTO_TEST_CASE(ArrowKeysLeaveSelectionAtItsEnds)
@@ -219,7 +219,7 @@ BOOST_AUTO_TEST_CASE(TextSetByCodeIsValidated)
 
     d_editbox->setText("abc");
     BOOST_TEST((d_editbox->getTextMatchState() == RegexMatchState::Invalid));
-    BOOST_CHECK_EQUAL(d_editbox->getText(), "abc");
+    BOOST_TEST(d_editbox->getText() == "abc");
     BOOST_TEST(changes == 1);
 
     d_editbox->setText("123");

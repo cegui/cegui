@@ -87,9 +87,9 @@ BOOST_AUTO_TEST_CASE(DestroyedWhenLeavingOldParent)
     d_first->subscribeEvent(CEGUI::Window::EventChildRemoved, [&] { destroy(child); });
 
     d_second->addChild(child);
-    BOOST_CHECK(!child);
-    BOOST_CHECK_EQUAL(d_first->getChildCount(), 0);
-    BOOST_CHECK_EQUAL(d_second->getChildCount(), 0);
+    BOOST_TEST(!child);
+    BOOST_TEST(d_first->getChildCount() == 0);
+    BOOST_TEST(d_second->getChildCount() == 0);
 }
 
 BOOST_AUTO_TEST_CASE(MovedWhenLeavingOldParent)
@@ -98,9 +98,9 @@ BOOST_AUTO_TEST_CASE(MovedWhenLeavingOldParent)
     d_first->subscribeEvent(CEGUI::Window::EventChildRemoved, [&] { d_third->addChild(child); });
 
     d_second->addChild(child);
-    BOOST_CHECK_EQUAL(child->getParent(), d_third);
-    BOOST_CHECK_EQUAL(d_second->getChildCount(), 0);
-    BOOST_CHECK_EQUAL(d_third->getChildCount(), 1);
+    BOOST_TEST(child->getParent() == d_third);
+    BOOST_TEST(d_second->getChildCount() == 0);
+    BOOST_TEST(d_third->getChildCount() == 1);
 }
 
 BOOST_AUTO_TEST_CASE(NewParentDestroyedWhenLeavingOldParent)
@@ -109,8 +109,8 @@ BOOST_AUTO_TEST_CASE(NewParentDestroyedWhenLeavingOldParent)
     d_first->subscribeEvent(CEGUI::Window::EventChildRemoved, [&] { destroy(d_second); });
 
     d_second->addChild(child);
-    BOOST_CHECK(!child->getParent());
-    BOOST_CHECK(!child->getGUIContextPtr());
+    BOOST_TEST(!child->getParent());
+    BOOST_TEST(!child->getGUIContextPtr());
     CEGUI::WindowManager::getSingleton().destroyWindow(child);
 }
 
@@ -127,9 +127,9 @@ BOOST_AUTO_TEST_CASE(RemovedByZOrderEventWhenAdded)
     d_root->subscribeEvent(CEGUI::Window::EventChildAdded, [&] { ++addedCount; });
 
     d_root->addChild(child);
-    BOOST_CHECK(!child->getParent());
-    BOOST_CHECK(!child->getGUIContextPtr());
-    BOOST_CHECK_EQUAL(addedCount, 0);
+    BOOST_TEST(!child->getParent());
+    BOOST_TEST(!child->getGUIContextPtr());
+    BOOST_TEST(addedCount == 0);
     CEGUI::WindowManager::getSingleton().destroyWindow(child);
 }
 
@@ -140,8 +140,8 @@ BOOST_AUTO_TEST_CASE(DestroyedBySizedEventWhenAdded)
     child->subscribeEvent(CEGUI::Window::EventSized, [&] { destroy(child); });
 
     d_root->addChild(child);
-    BOOST_CHECK(!child);
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 3);
+    BOOST_TEST(!child);
+    BOOST_TEST(d_root->getChildCount() == 3);
 }
 
 BOOST_AUTO_TEST_CASE(DestroyedBySizedEvent)
@@ -150,9 +150,9 @@ BOOST_AUTO_TEST_CASE(DestroyedBySizedEvent)
 
     // The next sibling must not be skipped
     d_root->setSize(CEGUI::USize(cegui_absdim(400.f), cegui_absdim(300.f)));
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 2);
-    BOOST_CHECK_EQUAL(d_second->getPixelSize(), CEGUI::Sizef(200.f, 150.f));
-    BOOST_CHECK_EQUAL(d_third->getPixelSize(), CEGUI::Sizef(200.f, 150.f));
+    BOOST_TEST(d_root->getChildCount() == 2);
+    BOOST_TEST(d_second->getPixelSize() == CEGUI::Sizef(200.f, 150.f));
+    BOOST_TEST(d_third->getPixelSize() == CEGUI::Sizef(200.f, 150.f));
 }
 
 BOOST_AUTO_TEST_CASE(DestroyedByFontEvent)
@@ -163,8 +163,8 @@ BOOST_AUTO_TEST_CASE(DestroyedByFontEvent)
 
     CEGUI::FontManager::getSingleton().createFromFile("DejaVuSans-14.font");
     d_context.setDefaultFont("DejaVuSans-14");
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 2);
-    BOOST_CHECK_EQUAL(fontChangedCount, 1);
+    BOOST_TEST(d_root->getChildCount() == 2);
+    BOOST_TEST(fontChangedCount == 1);
 }
 
 BOOST_AUTO_TEST_CASE(SiblingsDestroyedByDeactivationWhenRemoved)
@@ -183,8 +183,8 @@ BOOST_AUTO_TEST_CASE(SiblingsDestroyedByDeactivationWhenRemoved)
     });
 
     d_root->removeChild(parent);
-    BOOST_CHECK_EQUAL(parent->getChildCount(), 2);
-    BOOST_CHECK(!last->getGUIContextPtr());
+    BOOST_TEST(parent->getChildCount() == 2);
+    BOOST_TEST(!last->getGUIContextPtr());
     CEGUI::WindowManager::getSingleton().destroyWindow(parent);
 }
 
@@ -196,7 +196,7 @@ BOOST_AUTO_TEST_CASE(DestroyedWhenDrawn)
     d_context.draw();
     d_context.markAsDirty();
     d_context.draw();
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 1);
+    BOOST_TEST(d_root->getChildCount() == 1);
 }
 
 BOOST_AUTO_TEST_CASE(RemovedWhenDrawn)
@@ -207,7 +207,7 @@ BOOST_AUTO_TEST_CASE(RemovedWhenDrawn)
     d_context.draw();
     d_context.markAsDirty();
     d_context.draw();
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 1);
+    BOOST_TEST(d_root->getChildCount() == 1);
     CEGUI::WindowManager::getSingleton().destroyWindow(d_first);
     CEGUI::WindowManager::getSingleton().destroyWindow(d_second);
 }
@@ -221,7 +221,7 @@ BOOST_AUTO_TEST_CASE(SiblingsDestroyedWhenDrawn)
     });
 
     d_context.draw();
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 1);
+    BOOST_TEST(d_root->getChildCount() == 1);
 }
 
 BOOST_AUTO_TEST_CASE(SurfaceOwnerDestroyedWhenDrawn)
@@ -231,8 +231,8 @@ BOOST_AUTO_TEST_CASE(SurfaceOwnerDestroyedWhenDrawn)
     createButton(*d_first)->subscribeEvent(CEGUI::Window::EventRenderingEnded, [&] { destroy(d_first); });
 
     d_context.draw();
-    BOOST_CHECK(!d_first);
-    BOOST_CHECK_EQUAL(d_root->getChildCount(), 2);
+    BOOST_TEST(!d_first);
+    BOOST_TEST(d_root->getChildCount() == 2);
 }
 
 BOOST_AUTO_TEST_CASE(HiddenMenusFireEventsAndLoseTheFocus)
@@ -249,9 +249,9 @@ BOOST_AUTO_TEST_CASE(HiddenMenusFireEventsAndLoseTheFocus)
         BOOST_REQUIRE_EQUAL(d_context.getInputCaptureWindow(), menu);
 
         menu->hide();
-        BOOST_CHECK_EQUAL(hiddenCount, 1);
-        BOOST_CHECK(!menu->isFocused());
-        BOOST_CHECK(!d_context.getInputCaptureWindow());
+        BOOST_TEST(hiddenCount == 1);
+        BOOST_TEST(!menu->isFocused());
+        BOOST_TEST(!d_context.getInputCaptureWindow());
     }
 }
 

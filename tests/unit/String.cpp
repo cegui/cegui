@@ -38,11 +38,11 @@ BOOST_AUTO_TEST_CASE(ConstructionAssignment)
 {
     CEGUI::String a;
 
-    BOOST_CHECK_EQUAL(a, "");
-    BOOST_CHECK_EQUAL(a.length(), 0);
+    BOOST_TEST(a == "");
+    BOOST_TEST(a.length() == 0);
     a = "abc";
-    BOOST_CHECK_EQUAL(a, "abc");
-    BOOST_CHECK_EQUAL(a.length(), 3);
+    BOOST_TEST(a == "abc");
+    BOOST_TEST(a.length() == 3);
 }
 
 BOOST_AUTO_TEST_CASE(Operators)
@@ -50,23 +50,23 @@ BOOST_AUTO_TEST_CASE(Operators)
     CEGUI::String a = "ABC";
     CEGUI::String b = "BCD";
 
-    BOOST_CHECK_EQUAL(a, a);
-    BOOST_CHECK_EQUAL(b, b);
+    BOOST_TEST(a == a);
+    BOOST_TEST(b == b);
 
-    BOOST_CHECK(a != b);
+    BOOST_TEST(a != b);
 }
 
 BOOST_AUTO_TEST_CASE(Equality)
 {
     const CEGUI::String name = "Button";
 
-    BOOST_CHECK(name == CEGUI::String("Button"));
-    BOOST_CHECK(!(name != CEGUI::String("Button")));
+    BOOST_TEST(name == CEGUI::String("Button"));
+    BOOST_TEST(!(name != CEGUI::String("Button")));
 
     for (const CEGUI::String& other : { "", "Butto", "Button1", "Cutton" })
     {
-        BOOST_CHECK(name != other);
-        BOOST_CHECK(!(name == other));
+        BOOST_TEST(name != other);
+        BOOST_TEST(!(name == other));
     }
 }
 

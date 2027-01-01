@@ -79,18 +79,18 @@ BOOST_AUTO_TEST_CASE(SettingGetting)
 {
     TestPropertySet set;
 
-    BOOST_CHECK(!set.isPropertyPresent("BogusValue"));
+    BOOST_TEST(!set.isPropertyPresent("BogusValue"));
 
     BOOST_REQUIRE(set.isPropertyPresent("MemberValue"));
 
     // Value retrieval
-    BOOST_CHECK_EQUAL(set.getProperty<int>("MemberValue"), 0);
-    BOOST_CHECK_EQUAL(set.getProperty<float>("MemberValue"), 0); // this should fallback to string and still work!
-    BOOST_CHECK_EQUAL(set.getProperty("MemberValue"), "0");
+    BOOST_TEST(set.getProperty<int>("MemberValue") == 0);
+    BOOST_TEST(set.getProperty<float>("MemberValue") == 0.f); // this should fallback to string and still work!
+    BOOST_TEST(set.getProperty("MemberValue") == "0");
 
     // Value setting
     BOOST_CHECK_NO_THROW(set.setProperty<int>("MemberValue", 10));
-    BOOST_CHECK_EQUAL(set.getProperty<int>("MemberValue"), 10);
+    BOOST_TEST(set.getProperty<int>("MemberValue") == 10);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -162,12 +162,12 @@ BOOST_AUTO_TEST_CASE(RotatedChildMovesWithItsParent)
     bar->setRotation(QuarterTurn);
     CEGUI::Window* const content = bar->createChild("TaharezLook/Button");
     content->setSize(USize(cegui_reldim(1), cegui_reldim(1)));
-    BOOST_CHECK_EQUAL(d_root->getTargetChildAtPosition(glm::vec2(200, 240)), content);
+    BOOST_TEST(d_root->getTargetChildAtPosition(glm::vec2(200, 240)) == content);
 
     parent->setPosition(UVector2(cegui_absdim(150), cegui_absdim(100)));
 
-    BOOST_CHECK_EQUAL(d_root->getTargetChildAtPosition(glm::vec2(250, 240)), content);
-    BOOST_CHECK_EQUAL(d_root->getTargetChildAtPosition(glm::vec2(200, 240)), parent);
+    BOOST_TEST(d_root->getTargetChildAtPosition(glm::vec2(250, 240)) == content);
+    BOOST_TEST(d_root->getTargetChildAtPosition(glm::vec2(200, 240)) == parent);
 }
 
 BOOST_AUTO_TEST_CASE(MovingRequestsARedraw)

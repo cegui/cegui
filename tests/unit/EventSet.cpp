@@ -50,10 +50,10 @@ BOOST_AUTO_TEST_CASE(AddingAndRemovingEvents)
     const CEGUI::String eventName("ExplicitlyAddedTestEvent");
 
     set.addEvent(eventName);
-    BOOST_CHECK(set.isEventPresent(eventName));
+    BOOST_TEST(set.isEventPresent(eventName));
     BOOST_CHECK_THROW(set.addEvent(eventName), CEGUI::AlreadyExistsException);
     set.removeEvent(eventName);
-    BOOST_CHECK(!set.isEventPresent(eventName));
+    BOOST_TEST(!set.isEventPresent(eventName));
     set.addEvent(eventName);
     // at this point, the EventSet should contain just one event with eventName as it's name
 }
@@ -247,28 +247,28 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &freeFunctionSubscriber);
         args.d_targetValue = 10;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 10);
+        BOOST_TEST(g_GlobalEventValue == 10);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &freeFunctionSubscriberVoid);
         args.d_targetValue = 11;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 11);
+        BOOST_TEST(g_GlobalEventValue == 11);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &freeFunctionSubscriberNoArgs);
         args.d_targetValue = 12;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 12);
+        BOOST_TEST(g_GlobalEventValue == 12);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &freeFunctionSubscriberVoidNoArgs);
         args.d_targetValue = 13;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 13);
+        BOOST_TEST(g_GlobalEventValue == 13);
         connection->disconnect();
     }
 
@@ -281,14 +281,14 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind(&freeFunctionSubscriberOtherArgs, std::placeholders::_1, 14));
         args.d_targetValue = 14;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 14);
+        BOOST_TEST(g_GlobalEventValue == 14);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind<void>(&freeFunctionSubscriberFirstOtherArgs, 15, std::placeholders::_1));
         args.d_targetValue = 15;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 15);
+        BOOST_TEST(g_GlobalEventValue == 15);
         connection->disconnect();
     }
     {
@@ -296,7 +296,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind<bool>(&freeFunctionSubscriberJustOtherArgs, 16));
         args.d_targetValue = 16;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 16);
+        BOOST_TEST(g_GlobalEventValue == 16);
         connection->disconnect();
     }
 #   endif
@@ -310,7 +310,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, boost::bind(&freeFunctionSubscriberOtherArgs, _1, 17));
         args.d_targetValue = 17;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 17);
+        BOOST_TEST(g_GlobalEventValue == 17);
         connection->disconnect();
     }
 #   endif
@@ -320,7 +320,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, boost::bind(&freeFunctionSubscriberFirstOtherArgs, 18, _1));
         args.d_targetValue = 18;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 18);
+        BOOST_TEST(g_GlobalEventValue == 18);
         connection->disconnect();
     }
 #   endif
@@ -328,7 +328,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, boost::bind(&freeFunctionSubscriberJustOtherArgs, 19));
         args.d_targetValue = 19;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 19);
+        BOOST_TEST(g_GlobalEventValue == 19);
         connection->disconnect();
     }
 #   endif
@@ -337,56 +337,56 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriber());
         args.d_targetValue = 20;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 20);
+        BOOST_TEST(g_GlobalEventValue == 20);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriberConst());
         args.d_targetValue = 21;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 21);
+        BOOST_TEST(g_GlobalEventValue == 21);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriberVoid());
         args.d_targetValue = 22;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 22);
+        BOOST_TEST(g_GlobalEventValue == 22);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriberVoidConst());
         args.d_targetValue = 23;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 23);
+        BOOST_TEST(g_GlobalEventValue == 23);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriberNoArgs());
         args.d_targetValue = 24;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 24);
+        BOOST_TEST(g_GlobalEventValue == 24);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriberNoArgsConst());
         args.d_targetValue = 25;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 25);
+        BOOST_TEST(g_GlobalEventValue == 25);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriberVoidNoArgs());
         args.d_targetValue = 26;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 26);
+        BOOST_TEST(g_GlobalEventValue == 26);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, FunctorSubscriberVoidNoArgsConst());
         args.d_targetValue = 27;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 27);
+        BOOST_TEST(g_GlobalEventValue == 27);
         connection->disconnect();
     }
 
@@ -395,7 +395,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &MemberMethodSubscriber::memberMethod, &instance);
         args.d_targetValue = 30;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 30);
+        BOOST_TEST(g_GlobalEventValue == 30);
         connection->disconnect();
     }
     {
@@ -403,7 +403,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &MemberMethodSubscriber::memberMethodVoid, &instance);
         args.d_targetValue = 31;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 31);
+        BOOST_TEST(g_GlobalEventValue == 31);
         connection->disconnect();
     }
     {
@@ -411,7 +411,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &MemberMethodSubscriber::memberMethodNoArgs, &instance);
         args.d_targetValue = 32;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 32);
+        BOOST_TEST(g_GlobalEventValue == 32);
         connection->disconnect();
     }
     {
@@ -419,7 +419,7 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, &MemberMethodSubscriber::memberMethodVoidNoArgs, &instance);
         args.d_targetValue = 33;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 33);
+        BOOST_TEST(g_GlobalEventValue == 33);
         connection->disconnect();
     }
 
@@ -429,28 +429,28 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, [](const CEGUI::EventArgs&) { g_GlobalEventValue = 40; return true; });
         args.d_targetValue = 40;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 40);
+        BOOST_TEST(g_GlobalEventValue == 40);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, [](const CEGUI::EventArgs&) { g_GlobalEventValue = 41; });
         args.d_targetValue = 41;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 41);
+        BOOST_TEST(g_GlobalEventValue == 41);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, []() { g_GlobalEventValue = 42; return true; });
         args.d_targetValue = 42;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 42);
+        BOOST_TEST(g_GlobalEventValue == 42);
         connection->disconnect();
     }
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, []() { g_GlobalEventValue = 43; });
         args.d_targetValue = 43;
         set.fireEvent(eventName, args);
-        BOOST_CHECK_EQUAL(g_GlobalEventValue, 43);
+        BOOST_TEST(g_GlobalEventValue == 43);
         connection->disconnect();
     }
 #endif

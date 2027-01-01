@@ -82,21 +82,21 @@ BOOST_FIXTURE_TEST_SUITE(MultiColumnList, MultiColumnListFixture)
 
 BOOST_AUTO_TEST_CASE(ItemsHaveTheColourOfTheList)
 {
-    BOOST_CHECK_EQUAL(getDrawnColour(), Red);
+    BOOST_TEST(getDrawnColour() == Red);
 
     d_item->setSelected(true);
     d_list->invalidate();
-    BOOST_CHECK_EQUAL(getDrawnColour(), Green);
+    BOOST_TEST(getDrawnColour() == Green);
 }
 
 BOOST_AUTO_TEST_CASE(ItemKeepsItsOwnColour)
 {
     d_item->setTextColours(Blue);
-    BOOST_CHECK_EQUAL(getDrawnColour(), Blue);
+    BOOST_TEST(getDrawnColour() == Blue);
 
     d_item->setSelected(true);
     d_list->invalidate();
-    BOOST_CHECK_EQUAL(getDrawnColour(), Blue);
+    BOOST_TEST(getDrawnColour() == Blue);
 }
 
 BOOST_AUTO_TEST_CASE(AutoSizedColumnCanFitItsTitle)

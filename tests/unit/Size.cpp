@@ -36,9 +36,9 @@ BOOST_AUTO_TEST_CASE(ConstructionAssignment)
     CEGUI::Sizef a(0, 0);
     CEGUI::Sizef b(0, 0);
 
-    BOOST_CHECK_EQUAL(a, b);
-    BOOST_CHECK_EQUAL(a * 1, b);
-    BOOST_CHECK_EQUAL(a * 0, b);
+    BOOST_TEST(a == b);
+    BOOST_TEST(a * 1 == b);
+    BOOST_TEST(a * 0 == b);
 }
 
 BOOST_AUTO_TEST_CASE(Clamping)
@@ -47,19 +47,19 @@ BOOST_AUTO_TEST_CASE(Clamping)
 
     a = CEGUI::Sizef(1, 1);
     a.clamp(CEGUI::Sizef(1, 1), CEGUI::Sizef(2, 2));
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(1, 1));
+    BOOST_TEST(a == CEGUI::Sizef(1, 1));
 
     a = CEGUI::Sizef(1, 1);
     a.clamp(CEGUI::Sizef(0, 0), CEGUI::Sizef(1, 1));
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(1, 1));
+    BOOST_TEST(a == CEGUI::Sizef(1, 1));
 
     a = CEGUI::Sizef(1, 1);
     a.clamp(CEGUI::Sizef(0, 0), CEGUI::Sizef(0.5f, 0.5f));
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(0.5f, 0.5f));
+    BOOST_TEST(a == CEGUI::Sizef(0.5f, 0.5f));
 
     a = CEGUI::Sizef(1, 1);
     a.clamp(CEGUI::Sizef(2, 2), CEGUI::Sizef(2, 2));
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(2, 2));
+    BOOST_TEST(a == CEGUI::Sizef(2, 2));
 }
 
 BOOST_AUTO_TEST_CASE(AspectRatio)
@@ -68,23 +68,23 @@ BOOST_AUTO_TEST_CASE(AspectRatio)
 
     a = CEGUI::Sizef(1, 1);
     a.scaleToAspect(CEGUI::AspectMode::Ignore, 100.0f);
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(1, 1));
+    BOOST_TEST(a == CEGUI::Sizef(1, 1));
 
     a = CEGUI::Sizef(1, 1);
     a.scaleToAspect(CEGUI::AspectMode::Shrink, 1.0f / 2.0f);
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(0.5f, 1.0f));
+    BOOST_TEST(a == CEGUI::Sizef(0.5f, 1.0f));
 
     a = CEGUI::Sizef(1, 1);
     a.scaleToAspect(CEGUI::AspectMode::Expand, 1.0f / 2.0f);
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(1.0f, 2.0f));
+    BOOST_TEST(a == CEGUI::Sizef(1.0f, 2.0f));
 
     a = CEGUI::Sizef(1, 1);
     a.scaleToAspect(CEGUI::AspectMode::Shrink, 2.0f / 1.0f);
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(1.0f, 0.5f));
+    BOOST_TEST(a == CEGUI::Sizef(1.0f, 0.5f));
 
     a = CEGUI::Sizef(1, 1);
     a.scaleToAspect(CEGUI::AspectMode::Expand, 2.0f / 1.0f);
-    BOOST_CHECK_EQUAL(a, CEGUI::Sizef(2.0f, 1.0f));
+    BOOST_TEST(a == CEGUI::Sizef(2.0f, 1.0f));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
