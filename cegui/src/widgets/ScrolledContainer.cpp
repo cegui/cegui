@@ -102,14 +102,11 @@ Rectf ScrolledContainer::getChildExtentsArea() const
 
     Sizef baseSize = d_pixelSize;
 
-    if (d_parent)
-    {
-        const auto& parentRect = d_parent->getChildContentArea().get();
-        if (isWidthAdjustedToContent())
-            baseSize.d_width = parentRect.getWidth();
-        if (isHeightAdjustedToContent())
-            baseSize.d_height = parentRect.getHeight();
-    }
+    const Sizef parentSize = d_parent ? d_parent->getChildContentArea().get().getSize() : Sizef(0.f, 0.f);
+    if (isWidthAdjustedToContent())
+        baseSize.d_width = parentSize.d_width;
+    if (isHeightAdjustedToContent())
+        baseSize.d_height = parentSize.d_height;
 
     for (size_t i = 0; i < childCount; ++i)
     {
@@ -189,17 +186,18 @@ Rectf ScrolledContainer::getUnclippedInnerRect_impl(bool skipAllPixelAlignment) 
     // to the container itself. This allows for example to fill the whole container.
     // Autosized dimensions are calculated relative to container's parent instead.
     // This allows child items to scale with a viewport and make a single scrollbar pane.
+    // Without a parent they are 0, otherwise a relative child would resize the container endlessly.
 
-    if (!d_parent || !isSizeAdjustedToContent())
-        return Window::getUnclippedInnerRect_impl(skipAllPixelAlignment);
+    Rectf result = Window::getUnclippedInnerRect_impl(skipAllPixelAlignment);
+    if (!isSizeAdjustedToContent())
+        return result;
 
-    const auto& parentRect =
+    const Rectf parentRect = !d_parent ? Rectf(result.getPosition(), Sizef(0.f, 0.f)) :
         (skipAllPixelAlignment ? d_parent->getUnclippedInnerRect().getFresh(true) : d_parent->getUnclippedInnerRect().get());
 
     if (isWidthAdjustedToContent() && isHeightAdjustedToContent())
         return parentRect;
 
-    Rectf result = Window::getUnclippedInnerRect_impl(skipAllPixelAlignment);
     if (isWidthAdjustedToContent())
     {
         result.d_min.x = parentRect.d_min.x;

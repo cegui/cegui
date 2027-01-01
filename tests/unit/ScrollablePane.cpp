@@ -120,6 +120,17 @@ BOOST_AUTO_TEST_CASE(ContentOfALoadedLayoutFollowsTheVisibleArea)
     }
 }
 
+// Destroying a pane also leaves its content without a parent for a moment
+BOOST_AUTO_TEST_CASE(ContentWithoutParentHasAFixedSize)
+{
+    Window* const content = WindowManager::getSingleton().createWindow("ScrolledContainer");
+    Window* const child = content->createChild("DefaultWindow");
+    child->setArea(URect(cegui_reldim(1.f), cegui_reldim(1.f), UDim(1.f, 100.f), UDim(2.f, 50.f)));
+    BOOST_TEST(content->getPixelSize().d_width == 100.f);
+    BOOST_TEST(content->getPixelSize().d_height == 50.f);
+    WindowManager::getSingleton().destroyWindow(content);
+}
+
 BOOST_AUTO_TEST_CASE(ChildIsAddedAtTheIndex)
 {
     Window* const first = WindowManager::getSingleton().createWindow("DefaultWindow", "first");
