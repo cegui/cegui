@@ -111,4 +111,16 @@ BOOST_AUTO_TEST_CASE(ThumbFillsTheTrack)
     }
 }
 
+BOOST_AUTO_TEST_CASE(ThumbStaysInsideASliderThatIsTooSmall)
+{
+    CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800.f, 600.f));
+    // The thumb does not fit in the track, so the value should not move it
+    d_slider->setSize(CEGUI::USize(cegui_absdim(4.f), cegui_absdim(4.f)));
+    d_slider->getThumb()->setSize(CEGUI::USize(cegui_absdim(10.f), cegui_absdim(10.f)));
+    d_slider->setCurrentValue(0.f);
+    const CEGUI::UVector2 position = d_slider->getThumb()->getPosition();
+    d_slider->setCurrentValue(10.f);
+    BOOST_TEST(d_slider->getThumb()->getPosition() == position);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

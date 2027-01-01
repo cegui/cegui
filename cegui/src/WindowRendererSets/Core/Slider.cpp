@@ -30,6 +30,8 @@
 #include "CEGUI/widgets/Thumb.h"
 #include "CEGUI/TplWindowRendererProperty.h"
 
+#include <algorithm>
+
 namespace CEGUI
 {
 const String FalagardSlider::TypeName("Core/Slider");
@@ -91,7 +93,7 @@ void FalagardSlider::updateThumb()
     if (d_vertical)
     {
         // pixel extent of total available area the thumb moves in
-        const float slideExtent = area.getHeight() - theThumb->getPixelSize().d_height;
+        const float slideExtent = std::max(0.f, area.getHeight() - theThumb->getPixelSize().d_height);
 
         // Set range of motion for the thumb widget
         if (w_pixel_size.d_height != 0.0f)
@@ -110,7 +112,7 @@ void FalagardSlider::updateThumb()
     else
     {
         // pixel extent of total available area the thumb moves in
-        const float slideExtent = area.getWidth() - theThumb->getPixelSize().d_width;
+        const float slideExtent = std::max(0.f, area.getWidth() - theThumb->getPixelSize().d_width);
 
         // Set range of motion for the thumb widget
         if (w_pixel_size.d_width != 0.0f)
