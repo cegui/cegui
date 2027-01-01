@@ -319,8 +319,9 @@ void GridLayoutContainer::moveChildToIndex(size_t indexFrom, size_t indexTo)
     if (indexFrom >= getChildCount())
         return;
 
+    // Element::moveChildToIndex() decrements the target index when moving forward
     size_t x, y;
-    mapIndexToCell(indexTo, x, y);
+    mapIndexToCell((indexTo > indexFrom) ? (indexTo - 1) : indexTo, x, y);
     validateGridCell(x, y);
 
     LayoutContainer::moveChildToIndex(indexFrom, indexTo);
@@ -365,7 +366,12 @@ void GridLayoutContainer::removeChildFromCell(size_t gridX, size_t gridY)
 //----------------------------------------------------------------------------//
 void GridLayoutContainer::moveChildToCell(Window* wnd, size_t gridX, size_t gridY)
 {
-    moveChildToIndex(getChildIndex(wnd), mapCellToIndex(gridX, gridY));
+    // Call this first because growing the grid changes the indices
+    validateGridCell(gridX, gridY);
+
+    const size_t indexFrom = getChildIndex(wnd);
+    const size_t indexTo = mapCellToIndex(gridX, gridY);
+    moveChildToIndex(indexFrom, (indexTo > indexFrom) ? (indexTo + 1) : indexTo);
 }
 
 //----------------------------------------------------------------------------//

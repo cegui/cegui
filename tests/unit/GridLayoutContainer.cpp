@@ -41,6 +41,13 @@ struct GridLayoutContainerFixture : TestContext
         d_context.setRootWindow(d_grid);
     }
 
+    Window* addButton(size_t x, size_t y)
+    {
+        Window* const button = WindowManager::getSingleton().createWindow("TaharezLook/Button");
+        d_grid->addChildToCell(button, x, y);
+        return button;
+    }
+
     GridLayoutContainer* const d_grid;
 };
 
@@ -71,6 +78,29 @@ BOOST_DATA_TEST_CASE(EmptyGridRejectsAnIndex, bdata::make({true, false}), rowMaj
     Window* const button = WindowManager::getSingleton().createWindow("TaharezLook/Button");
     BOOST_CHECK_THROW(d_grid->addChildAtIndex(button, 0), InvalidRequestException);
     WindowManager::getSingleton().destroyWindow(button);
+}
+
+BOOST_AUTO_TEST_CASE(MoveChildToCell)
+{
+    d_grid->setGridDimensions(3, 2);
+    Window* const button = addButton(0, 0);
+    d_grid->moveChildToCell(button, 2, 0);
+    BOOST_TEST(d_grid->getChildAtCell(2, 0) == button);
+    d_grid->moveChildToCell(button, 2, 1);
+    BOOST_TEST(d_grid->getChildAtCell(2, 1) == button);
+    d_grid->moveChildToCell(button, 1, 0);
+    BOOST_TEST(d_grid->getChildAtCell(1, 0) == button);
+}
+
+BOOST_AUTO_TEST_CASE(MoveChildToCellGrowsTheGrid)
+{
+    d_grid->setGridDimensions(2, 2);
+    d_grid->setAutoGrowing(true);
+    Window* const button = addButton(1, 1);
+    d_grid->moveChildToCell(button, 3, 2);
+    BOOST_TEST(d_grid->getGridWidth() == 4u);
+    BOOST_TEST(d_grid->getGridHeight() == 3u);
+    BOOST_TEST(d_grid->getChildAtCell(3, 2) == button);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
