@@ -627,6 +627,14 @@ public:
         assert(false && "Invalid sort mode");
         return "Ascending";
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            ItemListBase::SortMode::Ascending, ItemListBase::SortMode::Descending,
+            ItemListBase::SortMode::UserSort });
+        return values;
+    }
 };
 
 

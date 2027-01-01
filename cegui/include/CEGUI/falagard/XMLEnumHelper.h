@@ -27,6 +27,7 @@
 #ifndef _CEGUIFalXMLEnumHelper_h_
 #define _CEGUIFalXMLEnumHelper_h_
 
+#include "../PropertyHelper.h"
 #include "../VerticalAlignment.h"
 #include "../HorizontalAlignment.h"
 #include "../text/DefaultParagraphDirection.h"
@@ -733,6 +734,15 @@ public:
     {
         return FalagardXMLHelper<return_type>::toString(val);
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            VerticalImageFormatting::TopAligned, VerticalImageFormatting::CentreAligned,
+            VerticalImageFormatting::BottomAligned, VerticalImageFormatting::Stretched,
+            VerticalImageFormatting::Tiled });
+        return values;
+    }
 };
 
 template<>
@@ -759,6 +769,15 @@ public:
     static string_return_type toString(pass_type val)
     {
         return FalagardXMLHelper<return_type>::toString(val);
+    }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            HorizontalFormatting::LeftAligned, HorizontalFormatting::CentreAligned,
+            HorizontalFormatting::RightAligned, HorizontalFormatting::Stretched,
+            HorizontalFormatting::Tiled });
+        return values;
     }
 };
 
@@ -787,6 +806,14 @@ public:
     {
         return FalagardXMLHelper<return_type>::toString(val);
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            VerticalTextFormatting::TopAligned, VerticalTextFormatting::CentreAligned,
+            VerticalTextFormatting::BottomAligned });
+        return values;
+    }
 };
 
 template<>
@@ -813,6 +840,17 @@ public:
     {
         return FalagardXMLHelper<return_type>::toString(val);
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            HorizontalTextFormatting::LeftAligned, HorizontalTextFormatting::RightAligned,
+            HorizontalTextFormatting::CentreAligned, HorizontalTextFormatting::Justified,
+            HorizontalTextFormatting::Bidi, HorizontalTextFormatting::WordWrapLeftAligned,
+            HorizontalTextFormatting::WordWrapRightAligned, HorizontalTextFormatting::WordWrapCentreAligned,
+            HorizontalTextFormatting::WordWrapJustified });
+        return values;
+    }
 };
 
 template<>
@@ -838,6 +876,14 @@ public:
     static string_return_type toString(pass_type val)
     {
         return FalagardXMLHelper<return_type>::toString(val);
+    }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            DefaultParagraphDirection::LeftToRight, DefaultParagraphDirection::RightToLeft,
+            DefaultParagraphDirection::Automatic });
+        return values;
     }
 };
 

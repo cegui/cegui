@@ -35,6 +35,7 @@
 #include "CEGUI/PropertyHelper.h"
 #include "CEGUI/Exceptions.h"
 
+#include <algorithm>
 #include <type_traits>
 #include <utility>
 
@@ -46,6 +47,18 @@ template<typename T, typename = void>
 struct HasEqualityOperator : std::false_type {};
 template<typename T>
 struct HasEqualityOperator<T, std::void_t<decltype(std::declval<const T&>() == std::declval<const T&>())>> : std::true_type {};
+
+//! Checks whether a PropertyHelper has the function getAllowedValues()
+template<typename Helper, typename = void>
+struct HasAllowedPropertyValues : std::false_type {};
+template<typename Helper>
+struct HasAllowedPropertyValues<Helper, std::void_t<decltype(Helper::getAllowedValues())>> : std::true_type {};
+
+//! Checks whether a PropertyHelper has the function isValidString()
+template<typename Helper, typename = void>
+struct HasIsValidString : std::false_type {};
+template<typename Helper>
+struct HasIsValidString<Helper, std::void_t<decltype(Helper::isValidString(String()))>> : std::true_type {};
 
 /*!
 \brief base class for properties able to do native set/get
@@ -91,6 +104,42 @@ public:
                 return;
 
         setNative(target, value);
+    }
+
+    //! \copydoc Property::isValidValue
+    bool isValidValue(const String& value) const override
+    {
+        if constexpr (HasIsValidString<Helper>::value)
+        {
+            return Helper::isValidString(value);
+        }
+        else if constexpr (HasAllowedPropertyValues<Helper>::value)
+        {
+            const auto& values = Helper::getAllowedValues();
+            return std::any_of(values.begin(), values.end(),
+                [&value](const PropertyEnumValue& allowed) { return allowed.name == value; });
+        }
+        else
+        {
+            try
+            {
+                Helper::fromString(value);
+                return true;
+            }
+            catch (const Exception&)
+            {
+                return false;
+            }
+        }
+    }
+
+    //! \copydoc Property::getAllowedValues
+    const std::vector<PropertyEnumValue>& getAllowedValues() const override
+    {
+        if constexpr (HasAllowedPropertyValues<Helper>::value)
+            return Helper::getAllowedValues();
+        else
+            return Property::getAllowedValues();
     }
 
     /*!

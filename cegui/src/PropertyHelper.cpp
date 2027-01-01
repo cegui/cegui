@@ -68,9 +68,9 @@ namespace
             "\"");
     }
 
-    //! Reads the number at the start of \a str, throws if there is none
+    //! Reads the number at the start of \a str, returns false if there is none
     template <typename T>
-    T numberFromString(const String& str)
+    bool parseNumber(const String& str, T& val)
     {
 #if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
         const std::string chars = String::convertUtf32ToUtf8(str.getString());
@@ -80,7 +80,7 @@ namespace
         const std::string& chars = str;
 #endif
 
-        T val{};
+        val = T{};
 
 // libc++ (macOS, Android), GCC 10 and Visual Studio 2017 do not fully support floats in <charconv>
 #ifndef __cpp_lib_to_chars
@@ -93,19 +93,16 @@ namespace
             {
                 // "inf" and "nan" are not allowed
                 if constexpr (std::is_integral_v<T>)
-                    return val;
+                    return true;
                 else if (std::isfinite(val))
-                    return val;
+                    return true;
             }
         }
 
         // The stream also accepts spaces, a plus sign and text after the number
         std::stringstream& sstream = SharedStringstream::GetPreparedStream(chars);
         sstream >> val;
-        if (sstream.fail())
-            throwParsingException(PropertyHelper<T>::getDataTypeName(), str);
-
-        return val;
+        return !sstream.fail();
     }
 
     //! Writes a number, floating point values with up to 8 significant digits
@@ -275,20 +272,20 @@ namespace
         return String(buffer, sizeof(buffer));
     }
 
-    //! Reads a value, returns \a defaultValue if the text is empty and throws if it is invalid
+    //! Reads a value, returns false if the text is invalid. An empty text leaves the default in \a val.
     template <typename T>
-    T valueFromString(const String& str, const T& defaultValue)
+    bool parseValue(const String& str, T& val)
     {
         if constexpr (std::is_arithmetic_v<T>)
         {
             const bool isZero = std::is_integral_v<T> ?
                 ParserHelper::IsEmptyOrContainingSign(str) : ParserHelper::IsEmptyOrContainingOnlyDecimalPointOrSign(str);
-            return isZero ? defaultValue : numberFromString<T>(str);
+            return isZero || parseNumber(str, val);
         }
         else
         {
             if (str.empty())
-                return defaultValue;
+                return true;
 
 #ifdef __cpp_lib_to_chars
             if constexpr (std::is_same_v<T, UDim> || std::is_same_v<T, UVector2> || std::is_same_v<T, USize> || std::is_same_v<T, URect>)
@@ -303,24 +300,67 @@ namespace
                 T result;
                 ValueReader reader(chars);
                 if (reader.value(result).finished())
-                    return result;
+                {
+                    val = result;
+                    return true;
+                }
             }
 #endif
 
-            T val = defaultValue;
             if constexpr (std::is_same_v<T, Colour>)
             {
                 if (readHexColour(str, val))
-                    return val;
+                    return true;
             }
 
             std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
             readValue(sstream, val);
-            if (sstream.fail())
-                throwParsingException(PropertyHelper<T>::getDataTypeName(), str);
-
-            return val;
+            return !sstream.fail();
         }
+    }
+
+    bool parseValue(const String& str, ColourRect& val)
+    {
+        if (str.length() == 8)
+        {
+            Colour colour(0xFF000000);
+            if (!parseValue(str, colour))
+                return false;
+            val = ColourRect(colour);
+            return true;
+        }
+
+        return parseValue<ColourRect>(str, val);
+    }
+
+    bool parseValue(const String& str, glm::quat& val)
+    {
+        if (str.empty() || str.find('w') != String::npos || str.find('W') != String::npos)
+            return parseValue<glm::quat>(str, val);
+
+        // CEGUI takes degrees because it's easier to work with
+        glm::vec3 angles(0, 0, 0);
+        if (!parseValue(str, angles))
+            return false;
+
+        // Angles are negated to be consistent with pre-GLM rotation directions
+        val = glm::quat(glm::radians(-angles));
+        return true;
+    }
+
+    //! Reads a value, throws if the text is invalid
+    template <typename T>
+    T valueFromString(const String& str, T val)
+    {
+        if (!parseValue(str, val))
+            throwParsingException(PropertyHelper<T>::getDataTypeName(), str);
+        return val;
+    }
+
+    template <typename T>
+    bool isValidValue(const String& str, T val)
+    {
+        return parseValue(str, val);
     }
 
     template <typename T>
@@ -388,6 +428,11 @@ const String& PropertyHelper<bool>::getDataTypeName()
 PropertyHelper<bool>::return_type PropertyHelper<bool>::fromString(const String& str)
 {
     return (str == ValueTrue || str == "True");
+}
+
+bool PropertyHelper<bool>::isValidString(const String& str)
+{
+    return str == ValueTrue || str == ValueFalse || str == "True" || str == "False";
 }
 
 PropertyHelper<bool>::string_return_type PropertyHelper<bool>::toString(pass_type val)
@@ -485,6 +530,11 @@ PropertyHelper<Image*>::fromString(const String& str)
     return image;
 }
 
+bool PropertyHelper<Image*>::isValidString(const String& str)
+{
+    return str.empty() || ImageManager::getSingleton().isDefined(str);
+}
+
 PropertyHelper<Image*>::string_return_type PropertyHelper<Image*>::toString(
     PropertyHelper<Image*>::pass_type val)
 {
@@ -519,6 +569,11 @@ PropertyHelper<Font*>::fromString(const String& str)
     return value;
 }
 
+bool PropertyHelper<Font*>::isValidString(const String& str)
+{
+    return str.empty() || FontManager::getSingleton().isDefined(str);
+}
+
 PropertyHelper<Font*>::string_return_type PropertyHelper<Font*>::toString(
     PropertyHelper<Font*>::pass_type val)
 {
@@ -536,6 +591,11 @@ PropertyHelper<float>::return_type
 PropertyHelper<float>::fromString(const String& str)
 {
     return valueFromString(str, 0.0f);
+}
+
+bool PropertyHelper<float>::isValidString(const String& str)
+{
+    return isValidValue(str, 0.0f);
 }
 
 PropertyHelper<float>::string_return_type PropertyHelper<float>::toString(
@@ -557,6 +617,11 @@ PropertyHelper<UDim>::fromString(const String& str)
     return valueFromString(str, UDim(0.0f, 0.0f));
 }
 
+bool PropertyHelper<UDim>::isValidString(const String& str)
+{
+    return isValidValue(str, UDim(0.0f, 0.0f));
+}
+
 PropertyHelper<UDim>::string_return_type PropertyHelper<UDim>::toString(
     PropertyHelper<UDim>::pass_type val)
 {
@@ -576,6 +641,11 @@ PropertyHelper<UVector2>::fromString(const String& str)
     return valueFromString(str, UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
+bool PropertyHelper<UVector2>::isValidString(const String& str)
+{
+    return isValidValue(str, UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
+}
+
 PropertyHelper<UVector2>::string_return_type PropertyHelper<UVector2>::toString(
     PropertyHelper<UVector2>::pass_type val)
 {
@@ -593,6 +663,11 @@ PropertyHelper<UVector3>::return_type
 PropertyHelper<UVector3>::fromString(const String& str)
 {
     return valueFromString(str, UVector3(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
+}
+
+bool PropertyHelper<UVector3>::isValidString(const String& str)
+{
+    return isValidValue(str, UVector3(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
 PropertyHelper<UVector3>::string_return_type PropertyHelper<UVector3>::toString(
@@ -617,6 +692,11 @@ PropertyHelper<USize>::fromString(const String& str)
     return valueFromString(str, USize(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
+bool PropertyHelper<USize>::isValidString(const String& str)
+{
+    return isValidValue(str, USize(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
+}
+
 PropertyHelper<USize>::string_return_type PropertyHelper<USize>::toString(
     pass_type val)
 {
@@ -634,6 +714,11 @@ PropertyHelper<URect>::return_type
 PropertyHelper<URect>::fromString(const String& str)
 {
     return valueFromString(str, URect(UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)), UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f))));
+}
+
+bool PropertyHelper<URect>::isValidString(const String& str)
+{
+    return isValidValue(str, URect(UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)), UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f))));
 }
 
 PropertyHelper<URect>::string_return_type PropertyHelper<URect>::toString(
@@ -655,6 +740,11 @@ PropertyHelper<UBox>::fromString(const String& str)
     return valueFromString(str, UBox(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
+bool PropertyHelper<UBox>::isValidString(const String& str)
+{
+    return isValidValue(str, UBox(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
+}
+
 PropertyHelper<UBox>::string_return_type PropertyHelper<UBox>::toString(
     PropertyHelper<UBox>::pass_type val)
 {
@@ -674,10 +764,12 @@ const String& PropertyHelper<ColourRect>::getDataTypeName()
 PropertyHelper<ColourRect>::return_type
 PropertyHelper<ColourRect>::fromString(const String& str)
 {
-    if (str.length() == 8)
-        return ColourRect(valueFromString(str, Colour(0xFF000000)));
-
     return valueFromString(str, ColourRect(Colour(0xFF000000)));
+}
+
+bool PropertyHelper<ColourRect>::isValidString(const String& str)
+{
+    return isValidValue(str, ColourRect(Colour(0xFF000000)));
 }
 
 PropertyHelper<ColourRect>::string_return_type PropertyHelper<ColourRect>::toString(
@@ -704,6 +796,11 @@ PropertyHelper<Colour>::fromString(const String& str)
     return valueFromString(str, Colour(0xFF000000));
 }
 
+bool PropertyHelper<Colour>::isValidString(const String& str)
+{
+    return isValidValue(str, Colour(0xFF000000));
+}
+
 PropertyHelper<Colour>::string_return_type PropertyHelper<Colour>::toString(
     PropertyHelper<Colour>::pass_type val)
 {
@@ -721,6 +818,11 @@ PropertyHelper<Rectf>::return_type
 PropertyHelper<Rectf>::fromString(const String& str)
 {
     return valueFromString(str, Rectf(0.0f, 0.0f, 0.0f, 0.0f));
+}
+
+bool PropertyHelper<Rectf>::isValidString(const String& str)
+{
+    return isValidValue(str, Rectf(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
 PropertyHelper<Rectf>::string_return_type PropertyHelper<Rectf>::toString(
@@ -745,6 +847,11 @@ PropertyHelper<Sizef>::fromString(const String& str)
     return valueFromString(str, Sizef(0.0f, 0.0f));
 }
 
+bool PropertyHelper<Sizef>::isValidString(const String& str)
+{
+    return isValidValue(str, Sizef(0.0f, 0.0f));
+}
+
 PropertyHelper<Sizef>::string_return_type PropertyHelper<Sizef>::toString(
     PropertyHelper<Sizef>::pass_type val)
 {
@@ -765,6 +872,11 @@ PropertyHelper<double>::return_type
 PropertyHelper<double>::fromString(const String& str)
 {
     return valueFromString(str, 0.0);
+}
+
+bool PropertyHelper<double>::isValidString(const String& str)
+{
+    return isValidValue(str, 0.0);
 }
 
 
@@ -788,6 +900,11 @@ PropertyHelper<std::int16_t>::fromString(const String& str)
     return valueFromString(str, std::int16_t(0));
 }
 
+bool PropertyHelper<std::int16_t>::isValidString(const String& str)
+{
+    return isValidValue(str, std::int16_t(0));
+}
+
 
 PropertyHelper<std::int16_t>::string_return_type PropertyHelper<std::int16_t>::toString(
     pass_type val)
@@ -809,6 +926,11 @@ PropertyHelper<std::int32_t>::fromString(const String& str)
     return valueFromString(str, std::int32_t(0));
 }
 
+bool PropertyHelper<std::int32_t>::isValidString(const String& str)
+{
+    return isValidValue(str, std::int32_t(0));
+}
+
 
 PropertyHelper<std::int32_t>::string_return_type PropertyHelper<std::int32_t>::toString(
     PropertyHelper<std::int32_t>::pass_type val)
@@ -827,6 +949,11 @@ PropertyHelper<std::int64_t>::return_type
 PropertyHelper<std::int64_t>::fromString(const String& str)
 {
     return valueFromString(str, std::int64_t(0));
+}
+
+bool PropertyHelper<std::int64_t>::isValidString(const String& str)
+{
+    return isValidValue(str, std::int64_t(0));
 }
 
 
@@ -850,6 +977,11 @@ PropertyHelper<std::uint32_t>::fromString(const String& str)
     return valueFromString(str, std::uint32_t(0));
 }
 
+bool PropertyHelper<std::uint32_t>::isValidString(const String& str)
+{
+    return isValidValue(str, std::uint32_t(0));
+}
+
 
 PropertyHelper<std::uint32_t>::string_return_type PropertyHelper<std::uint32_t>::toString(
     PropertyHelper<std::uint32_t>::pass_type val)
@@ -870,6 +1002,11 @@ PropertyHelper<std::uint64_t>::fromString(const String& str)
     return valueFromString(str, std::uint64_t(0));
 }
 
+bool PropertyHelper<std::uint64_t>::isValidString(const String& str)
+{
+    return isValidValue(str, std::uint64_t(0));
+}
+
 
 PropertyHelper<std::uint64_t>::string_return_type PropertyHelper<std::uint64_t>::toString(
     PropertyHelper<std::uint64_t>::pass_type val)
@@ -888,6 +1025,11 @@ PropertyHelper<glm::vec2>::return_type
 PropertyHelper<glm::vec2>::fromString(const String& str)
 {
     return valueFromString(str, glm::vec2(0, 0));
+}
+
+bool PropertyHelper<glm::vec2>::isValidString(const String& str)
+{
+    return isValidValue(str, glm::vec2(0, 0));
 }
 
 PropertyHelper<glm::vec2>::string_return_type PropertyHelper<glm::vec2>::toString(
@@ -912,6 +1054,11 @@ PropertyHelper<glm::vec3>::fromString(const String& str)
     return valueFromString(str, glm::vec3(0, 0, 0));
 }
 
+bool PropertyHelper<glm::vec3>::isValidString(const String& str)
+{
+    return isValidValue(str, glm::vec3(0, 0, 0));
+}
+
 PropertyHelper<glm::vec3>::string_return_type PropertyHelper<glm::vec3>::toString(
     PropertyHelper<glm::vec3>::pass_type val)
 {
@@ -931,12 +1078,12 @@ const String& PropertyHelper<glm::quat>::getDataTypeName()
 PropertyHelper<glm::quat>::return_type
 PropertyHelper<glm::quat>::fromString(const String& str)
 {
-    if (str.empty() || str.find('w') != String::npos || str.find('W') != String::npos)
-        return valueFromString(str, glm::quat(1, 0, 0, 0));
+    return valueFromString(str, glm::quat(1, 0, 0, 0));
+}
 
-    // CEGUI takes degrees because it's easier to work with
-    // Angles are negated to be consistent with pre-GLM rotation directions
-    return glm::quat(glm::radians(-valueFromString(str, glm::vec3(0, 0, 0))));
+bool PropertyHelper<glm::quat>::isValidString(const String& str)
+{
+    return isValidValue(str, glm::quat(1, 0, 0, 0));
 }
 
 PropertyHelper<glm::quat>::string_return_type PropertyHelper<glm::quat>::toString(

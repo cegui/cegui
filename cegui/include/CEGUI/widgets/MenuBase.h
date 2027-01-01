@@ -67,6 +67,12 @@ public:
         assert(false && "Invalid Menubar Direction Mode");
         return "Down";
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({ MenubarDirection::Down, MenubarDirection::Up });
+        return values;
+    }
 };
 
 //! Abstract base class for menus.

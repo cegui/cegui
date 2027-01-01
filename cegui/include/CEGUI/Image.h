@@ -27,6 +27,7 @@
 #ifndef _CEGUIImage_h_
 #define _CEGUIImage_h_
 
+#include "CEGUI/PropertyHelper.h"
 #include "CEGUI/ChainedXMLHandler.h"
 #include "CEGUI/String.h"
 #include "CEGUI/ColourRect.h"
@@ -150,6 +151,19 @@ public:
             assert(false && "Invalid auto scaled mode");
             return "false";
         }
+    }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            AutoScaledMode::Disabled, AutoScaledMode::Vertical, AutoScaledMode::Horizontal,
+            AutoScaledMode::Min, AutoScaledMode::Max, AutoScaledMode::Both });
+        return values;
+    }
+
+    static bool isValidString(const String& str)
+    {
+        return fromString(str) != AutoScaledMode::Disabled || str == "false" || str == "False";
     }
 };
 

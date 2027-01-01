@@ -115,6 +115,13 @@ public:
 
     static return_type fromString(const String& str);
     static string_return_type toString(pass_type val);
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            ScrollbarDisplayMode::Shown, ScrollbarDisplayMode::Hidden, ScrollbarDisplayMode::WhenNeeded });
+        return values;
+    }
 };
 
 template<>
@@ -130,6 +137,12 @@ public:
 
     static return_type fromString(const String& str);
     static string_return_type toString(pass_type val);
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({ ViewSortMode::NoSorting, ViewSortMode::Ascending, ViewSortMode::Descending });
+        return values;
+    }
 };
 
 /*!

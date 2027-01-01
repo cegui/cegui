@@ -4,6 +4,7 @@
  *************************************************************************/
 /***************************************************************************
  *   Copyright (C) 2004 - 2012 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
  *
  *   Permission is hereby granted, free of charge, to any person obtaining
  *   a copy of this software and associated documentation files (the
@@ -30,14 +31,25 @@
 #include "CEGUI/Colour.h"
 #include "CEGUI/ColourRect.h"
 #include "CEGUI/Exceptions.h"
+#include "CEGUI/falagard/XMLEnumHelper.h"
+#include "CEGUI/Image.h"
 #include "CEGUI/Rectf.h"
 #include "CEGUI/Sizef.h"
+#include "CEGUI/TypedProperty.h"
+#include "CEGUI/views/ItemView.h"
+#include "CEGUI/widgets/ListHeaderSegment.h"
+#include "CEGUI/widgets/MenuBase.h"
+#include "CEGUI/widgets/MultiColumnList.h"
+#include "CEGUI/widgets/Spinner.h"
+#include "CEGUI/widgets/TabControl.h"
 
 #include <boost/test/data/monomorphic.hpp>
 #include <boost/test/data/test_case.hpp>
+#include <boost/mpl/list.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <limits>
+#include <set>
 
 using namespace CEGUI;
 namespace bdata = boost::unit_test::data;
@@ -212,6 +224,80 @@ BOOST_AUTO_TEST_CASE(NumberLimits)
     BOOST_TEST(UInt64::toString(std::numeric_limits<std::uint64_t>::max()) == "18446744073709551615");
     BOOST_TEST(UInt64::fromString("18446744073709551615") == std::numeric_limits<std::uint64_t>::max());
     BOOST_CHECK_THROW(UInt64::fromString("18446744073709551616"), CEGUI::InvalidRequestException);
+}
+
+using EnumTypes = boost::mpl::list<CEGUI::HorizontalAlignment, CEGUI::VerticalAlignment, CEGUI::AspectMode,
+    CEGUI::DefaultParagraphDirection, CEGUI::WindowUpdateMode, CEGUI::HorizontalFormatting, CEGUI::VerticalImageFormatting,
+    CEGUI::HorizontalTextFormatting, CEGUI::VerticalTextFormatting, CEGUI::ItemListBase::SortMode, CEGUI::ViewSortMode,
+    CEGUI::ScrollbarDisplayMode, CEGUI::TabControl::TabPanePosition, CEGUI::Spinner::TextInputMode,
+    CEGUI::MultiColumnList::SelectionMode, CEGUI::ListHeaderSegment::SortDirection, CEGUI::MenubarDirection,
+    CEGUI::FontSizeUnit, CEGUI::AutoScaledMode>;
+
+//! A property without a receiver
+template <typename T>
+struct DetachedProperty : CEGUI::TypedProperty<T>
+{
+    DetachedProperty() : CEGUI::TypedProperty<T>("Test", "") {}
+    CEGUI::Property* clone() const override { return new DetachedProperty; }
+    void setNative_impl(CEGUI::PropertyReceiver*, typename CEGUI::PropertyHelper<T>::pass_type) override { BOOST_ERROR("set"); }
+    typename CEGUI::PropertyHelper<T>::safe_method_return_type getNative_impl(const CEGUI::PropertyReceiver*) const override { return T(); }
+};
+
+BOOST_AUTO_TEST_CASE_TEMPLATE(EnumValuesAreListed, T, EnumTypes)
+{
+    using Helper = CEGUI::PropertyHelper<T>;
+    const DetachedProperty<T> property;
+    const auto& values = property.getAllowedValues();
+    BOOST_TEST(values.size() >= 2u);
+
+    std::set<CEGUI::String> names;
+    for (const CEGUI::PropertyEnumValue& value : values)
+    {
+        BOOST_TEST(names.insert(value.name).second);
+        BOOST_TEST(property.isValidValue(value.name));
+        BOOST_TEST(CEGUI::String(Helper::toString(Helper::fromString(value.name))) == value.name);
+    }
+    BOOST_TEST(!property.isValidValue("__invalid__"));
+    BOOST_TEST(!property.isValidValue(""));
+}
+
+template <typename T>
+void checkValidity(std::initializer_list<const char*> valid, std::initializer_list<const char*> invalid)
+{
+    const DetachedProperty<T> property;
+    BOOST_TEST(property.getAllowedValues().empty());
+    for (const char* const text : valid)
+    {
+        BOOST_TEST(property.isValidValue(text), text);
+        BOOST_CHECK_NO_THROW(CEGUI::PropertyHelper<T>::fromString(text));
+    }
+    for (const char* const text : invalid)
+        BOOST_TEST(!property.isValidValue(text), text);
+}
+
+BOOST_AUTO_TEST_CASE(ValidityOfValues)
+{
+    checkValidity<bool>({"true", "false", "True", "False"}, {"", "yes", "1"});
+    checkValidity<std::int32_t>({"", "-", "-5", " 7"}, {"abc", "99999999999"});
+    checkValidity<std::uint32_t>({"", "5"}, {"abc"});
+    checkValidity<float>({"", ".", "-0.5", "1e3"}, {"abc", "inf", "nan"});
+    checkValidity<double>({"", "0.5"}, {"x"});
+    checkValidity<CEGUI::UDim>({"", "{0,1}"}, {"x", "{a,b}"});
+    checkValidity<CEGUI::UVector2>({"{{0,1},{1,0}}"}, {"x"});
+    checkValidity<CEGUI::UVector3>({"{{0,1},{1,0},{0,0}}"}, {"x"});
+    checkValidity<CEGUI::USize>({"{{0,1},{1,0}}"}, {"x"});
+    checkValidity<CEGUI::URect>({"{{0,1},{1,0},{1,0},{1,0}}"}, {"x"});
+    checkValidity<CEGUI::UBox>({"{top:{0,1},left:{0,1},bottom:{0,1},right:{0,1}}"}, {"x"});
+    checkValidity<CEGUI::Colour>({"", "FF00FF00"}, {"notacolour"});
+    checkValidity<CEGUI::ColourRect>({"FF00FF00", "tl:FF00FF00 tr:FF00FF00 bl:FF00FF00 br:FF00FF00"}, {"xyz", "tl:x"});
+    checkValidity<CEGUI::Sizef>({"w:1 h:2"}, {"1 2"});
+    checkValidity<CEGUI::Rectf>({"l:1 t:2 r:3 b:4"}, {"l:1"});
+    checkValidity<glm::vec2>({"x:1 y:2"}, {"1"});
+    checkValidity<glm::vec3>({"x:1 y:2 z:3"}, {"x:1 y:2"});
+    checkValidity<glm::quat>({"w:1 x:0 y:0 z:0", "x:0 y:0 z:90"}, {"w:1", "z:90"});
+    checkValidity<CEGUI::Image*>({"", "TaharezLook/MouseArrow"}, {"missing"});
+    checkValidity<CEGUI::Font*>({"", "DejaVuSans-12"}, {"missing"});
+    checkValidity<CEGUI::String>({"", "anything"}, {});
 }
 
 BOOST_AUTO_TEST_CASE(NumbersAreWrittenWith8Digits)

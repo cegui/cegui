@@ -29,6 +29,7 @@
 #ifndef _CEGUIPropertyHelper_h_
 #define _CEGUIPropertyHelper_h_
 
+#include "CEGUI/Property.h"
 #include "CEGUI/String.h"
 #include "CEGUI/UVector.h"
 #include "CEGUI/URect.h"
@@ -38,6 +39,9 @@
 #include "CEGUI/VerticalAlignment.h"
 #include "CEGUI/text/DefaultParagraphDirection.h"
 #include <glm/gtc/quaternion.hpp>
+
+#include <initializer_list>
+#include <vector>
 
 namespace CEGUI
 {
@@ -66,6 +70,17 @@ namespace ParserHelper
 */
 template<typename T>
 class PropertyHelper;
+
+//! Returns the given values of an enum with the names that PropertyHelper::toString() writes
+template<typename T>
+std::vector<PropertyEnumValue> makePropertyEnumValues(std::initializer_list<T> values)
+{
+    std::vector<PropertyEnumValue> result;
+    result.reserve(values.size());
+    for (const T value : values)
+        result.push_back({ PropertyHelper<T>::toString(value), String() });
+    return result;
+}
 
 // this redirects PropertyHelper<const T> to PropertyHelper<T>
 template<typename T>
@@ -171,6 +186,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -185,6 +201,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -199,6 +216,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -213,6 +231,7 @@ public:
 
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -227,6 +246,7 @@ public:
 
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -241,6 +261,7 @@ public:
 
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -255,6 +276,7 @@ public:
 
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -269,6 +291,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 
     /*! Definitions of the possible values represented as Strings
@@ -294,6 +317,14 @@ public:
     static return_type fromString(const String& str);
     static string_return_type toString(pass_type val);
 
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            AspectMode::Ignore, AspectMode::Shrink, AspectMode::Expand, AspectMode::AdjustHeight,
+            AspectMode::AdjustWidth });
+        return values;
+    }
+
     //! Definitions of the possible values represented as Strings
     static const String Shrink;
     static const String Expand;
@@ -313,6 +344,7 @@ public:
 
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -327,6 +359,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -341,6 +374,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -355,6 +389,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -369,6 +404,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -383,6 +419,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -397,6 +434,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -411,6 +449,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -425,6 +464,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -439,6 +479,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -453,6 +494,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -467,6 +509,7 @@ public:
 
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -481,6 +524,7 @@ public:
 
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -496,6 +540,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -511,6 +556,12 @@ public:
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
     static string_return_type toString(pass_type val);
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({ FontSizeUnit::Pixels, FontSizeUnit::Points });
+        return values;
+    }
 
     static const String Points;
     static const String Pixels;
@@ -528,6 +579,7 @@ public:
     
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
+    static bool isValidString(const String& str);
     static string_return_type toString(pass_type val);
 };
 
@@ -544,6 +596,12 @@ public:
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
     static string_return_type toString(pass_type val);
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({ HorizontalAlignment::Left, HorizontalAlignment::Centre, HorizontalAlignment::Right });
+        return values;
+    }
 };
 
 
@@ -559,6 +617,12 @@ public:
     static const String& getDataTypeName();
     static return_type fromString(const String& str);
     static string_return_type toString(pass_type val);
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({ VerticalAlignment::Top, VerticalAlignment::Centre, VerticalAlignment::Bottom });
+        return values;
+    }
 };
 
 // Explicit instantiation declarations

@@ -521,6 +521,14 @@ public:
             return "Ascending";
         }
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            ListHeaderSegment::SortDirection::NoSorting, ListHeaderSegment::SortDirection::Ascending,
+            ListHeaderSegment::SortDirection::Descending });
+        return values;
+    }
 };
 
 } // End of  CEGUI namespace section

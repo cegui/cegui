@@ -32,6 +32,8 @@
 
 #include "CEGUI/String.h"
 
+#include <vector>
+
 namespace CEGUI
 {
 class XMLSerializer;
@@ -46,6 +48,13 @@ public:
     virtual ~PropertyReceiver() = default;
 };
 
+
+//! One of the values that a property with a fixed set of values accepts
+struct PropertyEnumValue
+{
+    String name;        //!< Text for Property::set() and XML files
+    String displayName; //!< Text for the user, empty if the name is used
+};
 
 /*!
 \brief
@@ -230,6 +239,12 @@ public:
     	Returns whether the property writes to XML streams.
     */
     virtual bool doesWriteXML() const;
+
+    //! Returns whether set() can read \a value, without changing anything. A setter can still reject the value.
+    virtual bool isValidValue(const String& value) const { (void)value; return true; }
+
+    //! Returns all values of an enum property, empty for properties with other values
+    virtual const std::vector<PropertyEnumValue>& getAllowedValues() const;
 
     //! Copies the value from \a source to \a target, both need to have this property.
     virtual void copyValue(const PropertyReceiver* source, PropertyReceiver* target) { set(target, get(source)); }

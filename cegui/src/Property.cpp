@@ -88,4 +88,11 @@ bool Property::doesWriteXML() const
     return d_writeXML;
 }
 
+//----------------------------------------------------------------------------//
+const std::vector<PropertyEnumValue>& Property::getAllowedValues() const
+{
+    static const std::vector<PropertyEnumValue> noValues;
+    return noValues;
+}
+
 } // End of  CEGUI namespace section

@@ -375,6 +375,15 @@ public:
             }
         }
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            Spinner::TextInputMode::FloatingPoint, Spinner::TextInputMode::Integer,
+            Spinner::TextInputMode::Hexadecimal, Spinner::TextInputMode::Octal,
+            Spinner::TextInputMode::Invalid });
+        return values;
+    }
 };
 
 } // End of  CEGUI namespace section

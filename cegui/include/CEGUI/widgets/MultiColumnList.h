@@ -1891,6 +1891,19 @@ public:
             break;
         }
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({
+            MultiColumnList::SelectionMode::RowSingle, MultiColumnList::SelectionMode::RowMultiple,
+            MultiColumnList::SelectionMode::CellSingle, MultiColumnList::SelectionMode::CellMultiple,
+            MultiColumnList::SelectionMode::NominatedColumnSingle,
+            MultiColumnList::SelectionMode::NominatedColumnMultiple,
+            MultiColumnList::SelectionMode::ColumnSingle, MultiColumnList::SelectionMode::ColumnMultiple,
+            MultiColumnList::SelectionMode::NominatedRowSingle,
+            MultiColumnList::SelectionMode::NominatedRowMultiple });
+        return values;
+    }
 };
 
 

@@ -599,6 +599,12 @@ public:
             return "Top";
         }
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({ TabControl::TabPanePosition::Top, TabControl::TabPanePosition::Bottom });
+        return values;
+    }
 };
 } // End of  CEGUI namespace section
 

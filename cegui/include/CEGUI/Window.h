@@ -96,6 +96,12 @@ public:
         assert(false && "Invalid Window Update Mode");
         return "Always";
     }
+
+    static const std::vector<PropertyEnumValue>& getAllowedValues()
+    {
+        static const std::vector<PropertyEnumValue> values = makePropertyEnumValues({ WindowUpdateMode::Always, WindowUpdateMode::Never, WindowUpdateMode::Visible });
+        return values;
+    }
 };
 
 
