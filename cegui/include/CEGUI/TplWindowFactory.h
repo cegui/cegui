@@ -27,6 +27,7 @@
 #ifndef _CEGUITplWindowFactory_h_
 #define _CEGUITplWindowFactory_h_
 
+#include "CEGUI/Window.h"
 #include "CEGUI/WindowFactory.h"
 
 namespace CEGUI
