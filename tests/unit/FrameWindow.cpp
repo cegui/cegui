@@ -21,34 +21,23 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
-#include "CEGUI/WindowManager.h"
+#include "TestContext.h"
 #include "CEGUI/widgets/FrameWindow.h"
 #include "CEGUI/widgets/Titlebar.h"
 
 #include <boost/test/unit_test.hpp>
 
-struct FrameWindowFixture
+struct FrameWindowFixture : TestContext
 {
     FrameWindowFixture() :
-        d_context(CEGUI::System::getSingleton().createGUIContext(
-            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget())),
+        TestContext(CEGUI::Sizef(800.f, 600.f)),
         d_root(CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow"))
     {
-        CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800.f, 600.f));
         d_context.setRootWindow(d_root);
 
         d_window = createFrameWindow(100.f);
         d_window->subscribeEvent(CEGUI::FrameWindow::EventDragSizingStarted, [this]() { ++d_sizingStartedCount; });
         d_window->subscribeEvent(CEGUI::FrameWindow::EventDragSizingEnded, [this]() { ++d_sizingEndedCount; });
-    }
-
-    ~FrameWindowFixture()
-    {
-        CEGUI::WindowManager::getSingleton().destroyWindow(d_root);
-        CEGUI::System::getSingleton().destroyGUIContext(d_context);
     }
 
     CEGUI::FrameWindow* createFrameWindow(float position)
@@ -66,7 +55,6 @@ struct FrameWindowFixture
         d_context.injectMouseButtonUp(CEGUI::MouseButton::Left);
     }
 
-    CEGUI::GUIContext& d_context;
     CEGUI::Window* d_root;
     CEGUI::FrameWindow* d_window;
     int d_sizingStartedCount = 0;

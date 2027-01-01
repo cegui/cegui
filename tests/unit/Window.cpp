@@ -25,13 +25,9 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "TestContext.h"
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/GeometryBuffer.h"
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
-#include "CEGUI/Window.h"
-#include "CEGUI/WindowManager.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -43,11 +39,10 @@
  * This is for exception safety, no matter what happens in the tests,
  * its destructor will be called
  */
-struct LayoutSetupFixture
+struct LayoutSetupFixture : TestContext
 {
     LayoutSetupFixture() :
-        d_context(CEGUI::System::getSingleton().createGUIContext(
-            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget()))
+        TestContext(CEGUI::Sizef(800.f, 600.f))
     {
         d_root = CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow");
         d_root->setPosition(CEGUI::UVector2(CEGUI::UDim(0, 0), CEGUI::UDim(0, 0)));
@@ -64,16 +59,8 @@ struct LayoutSetupFixture
         d_insideRoot->addChild(d_insideInsideRoot);
 
         d_context.setRootWindow(d_root);
-        CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800, 600));
     }
 
-    ~LayoutSetupFixture()
-    {
-        CEGUI::WindowManager::getSingleton().destroyWindow(d_root);
-        CEGUI::System::getSingleton().destroyGUIContext(d_context);
-    }
-
-    CEGUI::GUIContext& d_context;
     CEGUI::Window* d_root;
     CEGUI::Window* d_insideRoot;
     CEGUI::Window* d_insideInsideRoot;

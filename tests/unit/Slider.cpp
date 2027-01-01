@@ -21,10 +21,7 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
-#include "CEGUI/WindowManager.h"
+#include "TestContext.h"
 #include "CEGUI/widgets/Slider.h"
 #include "CEGUI/widgets/Thumb.h"
 
@@ -32,11 +29,10 @@
 
 namespace tt = boost::test_tools;
 
-struct SliderFixture
+struct SliderFixture : TestContext
 {
     SliderFixture() :
-        d_context(CEGUI::System::getSingleton().createGUIContext(
-            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget())),
+        TestContext(CEGUI::Sizef(800.f, 600.f)),
         d_slider(static_cast<CEGUI::Slider*>(CEGUI::WindowManager::getSingleton().createWindow("TaharezLook/Slider")))
     {
         // The range is not a multiple of the step size: 0, 4, 8, 10
@@ -49,19 +45,12 @@ struct SliderFixture
         d_slider->activate();
     }
 
-    ~SliderFixture()
-    {
-        CEGUI::WindowManager::getSingleton().destroyWindow(d_slider);
-        CEGUI::System::getSingleton().destroyGUIContext(d_context);
-    }
-
     void checkScroll(float delta, double expectedValue)
     {
         d_context.injectMouseWheelChange(delta);
         BOOST_TEST(d_slider->getCurrentValue() == expectedValue, tt::tolerance(1e-6));
     }
 
-    CEGUI::GUIContext& d_context;
     CEGUI::Slider* d_slider;
 };
 
@@ -115,7 +104,6 @@ BOOST_AUTO_TEST_CASE(ThumbFillsTheTrack)
 
 BOOST_AUTO_TEST_CASE(ThumbStaysInsideASliderThatIsTooSmall)
 {
-    CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800.f, 600.f));
     // The thumb does not fit in the track, so the value should not move it
     d_slider->setSize(CEGUI::USize(cegui_absdim(4.f), cegui_absdim(4.f)));
     d_slider->getThumb()->setSize(CEGUI::USize(cegui_absdim(10.f), cegui_absdim(10.f)));

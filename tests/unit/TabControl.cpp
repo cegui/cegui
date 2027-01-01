@@ -22,10 +22,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
-#include "CEGUI/WindowManager.h"
+#include "TestContext.h"
 #include "CEGUI/widgets/TabButton.h"
 #include "CEGUI/widgets/TabControl.h"
 
@@ -33,14 +30,12 @@
 
 #include <utility>
 
-struct TabControlFixture
+struct TabControlFixture : TestContext
 {
     TabControlFixture() :
-        d_context(CEGUI::System::getSingleton().createGUIContext(
-            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget())),
+        TestContext(CEGUI::Sizef(800.f, 600.f)),
         d_root(CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow"))
     {
-        CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800.f, 600.f));
         d_context.setRootWindow(d_root);
 
         d_tabControl = static_cast<CEGUI::TabControl*>(d_root->createChild("TaharezLook/TabControl"));
@@ -51,12 +46,6 @@ struct TabControlFixture
         d_third = d_tabControl->createChild("DefaultWindow", "Third");
 
         d_tabControl->subscribeEvent(CEGUI::TabControl::EventSelectionChanged, [this] { ++d_selectionChangedCount; });
-    }
-
-    ~TabControlFixture()
-    {
-        CEGUI::WindowManager::getSingleton().destroyWindow(d_root);
-        CEGUI::System::getSingleton().destroyGUIContext(d_context);
     }
 
     static void destroy(CEGUI::Window*& window)
@@ -79,7 +68,6 @@ struct TabControlFixture
         }
     }
 
-    CEGUI::GUIContext& d_context;
     CEGUI::Window* d_root;
     CEGUI::TabControl* d_tabControl;
     CEGUI::Window* d_first;

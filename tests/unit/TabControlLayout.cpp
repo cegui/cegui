@@ -22,12 +22,9 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "TestContext.h"
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/FontManager.h"
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
-#include "CEGUI/WindowManager.h"
 #include "CEGUI/widgets/TabButton.h"
 #include "CEGUI/widgets/TabControl.h"
 
@@ -36,25 +33,17 @@
 #include <cmath>
 #include <string>
 
-struct TabControlLayoutFixture
+struct TabControlLayoutFixture : TestContext
 {
     TabControlLayoutFixture() :
-        d_context(CEGUI::System::getSingleton().createGUIContext(
-            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget())),
+        TestContext(CEGUI::Sizef(800.f, 600.f)),
         d_root(CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow"))
     {
-        CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800.f, 600.f));
         d_context.setRootWindow(d_root);
 
         d_tabControl = static_cast<CEGUI::TabControl*>(d_root->createChild("TaharezLook/TabControl"));
         d_tabControl->setSize(CEGUI::USize(cegui_absdim(400.f), cegui_absdim(300.f)));
         d_tabControl->setTabHeight(cegui_absdim(30.f));
-    }
-
-    ~TabControlLayoutFixture()
-    {
-        CEGUI::WindowManager::getSingleton().destroyWindow(d_root);
-        CEGUI::System::getSingleton().destroyGUIContext(d_context);
     }
 
     void addTabs(size_t count)
@@ -89,7 +78,6 @@ struct TabControlLayoutFixture
         return d_tabControl->getChild(name)->isVisible();
     }
 
-    CEGUI::GUIContext& d_context;
     CEGUI::Window* d_root;
     CEGUI::TabControl* d_tabControl;
 };

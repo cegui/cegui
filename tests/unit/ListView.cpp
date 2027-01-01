@@ -26,12 +26,9 @@
 ***************************************************************************/
 #include <boost/test/unit_test.hpp>
 
+#include "TestContext.h"
 #include "ItemModelStub.h"
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
 #include "CEGUI/text/Font.h"
-#include "CEGUI/WindowManager.h"
 #include "CEGUI/widgets/Scrollbar.h"
 
 // Yup. We need this in order to easily inject/call event handlers without having
@@ -50,12 +47,8 @@ static const String ITEM_WITH_6LINES = "THIS\nIS\nA\nMULTILINE\nLINE\n";
 //----------------------------------------------------------------------------//
 struct ListViewFixture
 {
-    ListViewFixture() :
-        context(System::getSingleton().createGUIContext(
-            System::getSingleton().getRenderer()->getDefaultRenderTarget()))
+    ListViewFixture()
     {
-        System::getSingleton().notifyDisplaySizeChanged(Sizef(100, 100));
-
         view = static_cast<ListView*>(WindowManager::getSingleton().createWindow("TaharezLook/ListView", "lv"));
         view->setWindowRenderer("Core/ListView");
         view->setModel(&model);
@@ -65,17 +58,14 @@ struct ListViewFixture
         items_pos = view->getViewRenderer()->getViewRenderArea().d_min;
     }
 
-    ~ListViewFixture()
-    {
-        WindowManager::getSingleton().destroyWindow(view);
-        System::getSingleton().destroyGUIContext(context);
-    }
-
-    GUIContext& context;
     ListView* view;
     ItemModelStub model;
     float font_height;
     glm::vec2 items_pos;
+
+    // The context has to be destroyed before the model because it destroys the view
+    TestContext testContext{Sizef(100, 100)};
+    GUIContext& context = testContext.d_context;
 };
 
 BOOST_FIXTURE_TEST_SUITE(ListViewTestSuite, ListViewFixture)

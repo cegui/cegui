@@ -26,13 +26,10 @@
 ***************************************************************************/
 #include <boost/test/unit_test.hpp>
 
+#include "TestContext.h"
 #include "InventoryModel.h"
 #include "CEGUI/Event.h"
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
 #include "CEGUI/text/Font.h"
-#include "CEGUI/WindowManager.h"
 
 // Yup. We need this in order to easily inject/call event handlers without having
 // to go through GUIContext, or inherit from widgets in order to test them.
@@ -46,12 +43,8 @@ namespace tt = boost::test_tools;
 //----------------------------------------------------------------------------//
 struct TreeViewFixture
 {
-    TreeViewFixture() :
-        context(System::getSingleton().createGUIContext(
-            System::getSingleton().getRenderer()->getDefaultRenderTarget()))
+    TreeViewFixture()
     {
-        System::getSingleton().notifyDisplaySizeChanged(Sizef(100, 100));
-
         view = static_cast<TreeView*>(
             WindowManager::getSingleton().createWindow("TaharezLook/TreeView", "tv"));
         view->setModel(&model);
@@ -66,12 +59,6 @@ struct TreeViewFixture
             Event::Subscriber(&TreeViewFixture::onSubtreeExpanded, this));
         view->subscribeEvent(TreeView::EventSubtreeCollapsed,
             Event::Subscriber(&TreeViewFixture::onSubtreeCollapsed, this));
-    }
-
-    ~TreeViewFixture()
-    {
-        WindowManager::getSingleton().destroyWindow(view);
-        System::getSingleton().destroyGUIContext(context);
     }
 
     bool onSubtreeExpanded(const EventArgs& args)
@@ -89,7 +76,6 @@ struct TreeViewFixture
     }
 
 
-    GUIContext& context;
     TreeView* view;
     InventoryModel model;
     float font_height;
@@ -98,6 +84,10 @@ struct TreeViewFixture
 
     std::vector<ModelIndex> expanded_nodes;
     std::vector<ModelIndex> collapsed_nodes;
+
+    // The context has to be destroyed before the model because it destroys the view
+    TestContext testContext{Sizef(100, 100)};
+    GUIContext& context = testContext.d_context;
 };
 
 //----------------------------------------------------------------------------//

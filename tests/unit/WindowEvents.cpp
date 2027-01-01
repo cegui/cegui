@@ -22,12 +22,8 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 
+#include "TestContext.h"
 #include "CEGUI/FontManager.h"
-#include "CEGUI/GUIContext.h"
-#include "CEGUI/Renderer.h"
-#include "CEGUI/System.h"
-#include "CEGUI/Window.h"
-#include "CEGUI/WindowManager.h"
 
 #include <boost/test/data/monomorphic.hpp>
 #include <boost/test/data/test_case.hpp>
@@ -41,25 +37,17 @@ namespace bdata = boost::unit_test::data;
  * Event handlers can remove, move and destroy the windows that are just being
  * added, attached, resized or drawn.
  */
-struct WindowEventsFixture
+struct WindowEventsFixture : TestContext
 {
     WindowEventsFixture() :
-        d_context(CEGUI::System::getSingleton().createGUIContext(
-            CEGUI::System::getSingleton().getRenderer()->getDefaultRenderTarget())),
+        TestContext(CEGUI::Sizef(800.f, 600.f)),
         d_root(CEGUI::WindowManager::getSingleton().createWindow("DefaultWindow"))
     {
-        CEGUI::System::getSingleton().notifyDisplaySizeChanged(CEGUI::Sizef(800.f, 600.f));
         d_context.setRootWindow(d_root);
 
         d_first = createButton(*d_root);
         d_second = createButton(*d_root);
         d_third = createButton(*d_root);
-    }
-
-    ~WindowEventsFixture()
-    {
-        CEGUI::WindowManager::getSingleton().destroyWindow(d_root);
-        CEGUI::System::getSingleton().destroyGUIContext(d_context);
     }
 
     static CEGUI::Window* createButton(CEGUI::Window& parent)
@@ -76,7 +64,6 @@ struct WindowEventsFixture
             CEGUI::WindowManager::getSingleton().destroyWindow(destroyed);
     }
 
-    CEGUI::GUIContext& d_context;
     CEGUI::Window* d_root;
     CEGUI::Window* d_first;
     CEGUI::Window* d_second;

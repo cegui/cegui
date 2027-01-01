@@ -27,6 +27,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "TestContext.h"
 #include <vector>
 #include <iostream>
 
@@ -34,17 +35,15 @@
 
 using namespace CEGUI;
 
-struct InputInjectionFixture
+struct InputInjectionFixture : TestContext
 {
     InputInjectionFixture() :
+        TestContext(Sizef(100, 100)),
         d_buttonHandledCount(0),
         d_windowHandledCount(0),
-        d_guiContext(&System::getSingleton().createGUIContext(
-            System::getSingleton().getRenderer()->getDefaultRenderTarget()))
+        d_guiContext(&d_context)
     {
-        System::getSingleton().notifyDisplaySizeChanged(Sizef(100, 100));
         d_guiContext->setDefaultFont("DejaVuSans-12");
-        d_guiContext->initDefaultInputSemantics();
 
         d_window = WindowManager::getSingleton().createWindow("DefaultWindow");
         d_window->setPosition(UVector2(cegui_reldim(0.0f), cegui_reldim(0.0f)));
@@ -77,9 +76,6 @@ struct InputInjectionFixture
     {
         disconnectConnections(d_windowConnections);
         disconnectConnections(d_buttonConnections);
-
-        WindowManager::getSingleton().destroyWindow(d_window);
-        System::getSingleton().destroyGUIContext(*d_guiContext);
     }
 
     bool handleButtonEvent(const EventArgs&)
