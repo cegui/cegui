@@ -164,6 +164,20 @@ BOOST_AUTO_TEST_CASE(NameAlreadyUsed)
     checkSelected(d_second);
 }
 
+// WindowManager::destroyAllWindows() destroys the buttons before the tabs
+BOOST_AUTO_TEST_CASE(ButtonDestroyedFirst)
+{
+    CEGUI::WindowManager& windows = CEGUI::WindowManager::getSingleton();
+    windows.destroyWindow(d_tabControl->getChild("__auto_TabPane__Buttons/__auto_btnSecond"));
+    windows.cleanDeadPool();
+    BOOST_TEST(d_tabControl->getTabCount() == 2u);
+
+    destroy(d_second);
+    destroy(d_first);
+    BOOST_TEST(d_tabControl->getTabCount() == 1u);
+    checkSelected(d_third);
+}
+
 BOOST_AUTO_TEST_CASE(SelectedTabRemovedWhileHidden)
 {
     d_tabControl->hide();

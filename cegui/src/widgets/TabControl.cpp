@@ -122,13 +122,15 @@ void TabControl::initialiseComponents()
     // Contents can also leave the pane without removeTab(), for example when they are destroyed
     getTabPane()->subscribeEvent(Window::EventChildRemoved,
         Event::Subscriber(&TabControl::handleContentWindowRemoved, this));
+    getTabButtonPane()->subscribeEvent(Window::EventChildRemoved,
+        Event::Subscriber(&TabControl::handleTabButtonRemoved, this));
 }
 /*************************************************************************
 Get the number of tabs
 *************************************************************************/
 size_t TabControl::getTabCount(void) const
 {
-    return getTabPane()->getChildCount();
+    return d_tabButtonVector.size();
 }
 /*************************************************************************
 Get the tab with a given name
@@ -677,6 +679,21 @@ bool TabControl::handleContentWindowNameChanged(const EventArgs& args)
     Window* const wnd = static_cast<const WindowEventArgs&>(args).window;
     getButtonForTabContents(wnd)->setName(makeButtonName(wnd));
 
+    return true;
+}
+/*************************************************************************
+Stops using a tab button that is destroyed before its tab, as WindowManager::destroyAllWindows() does
+*************************************************************************/
+bool TabControl::handleTabButtonRemoved(const EventArgs& args)
+{
+    const Element* const removed = static_cast<const ElementEventArgs&>(args).element;
+    const auto it = std::find_if(d_tabButtonVector.cbegin(), d_tabButtonVector.cend(),
+        [removed](const TabButton* button) { return button == removed; });
+    if (it == d_tabButtonVector.cend())
+        return false;
+
+    d_eventConnections.erase((*it)->getTargetWindow());
+    d_tabButtonVector.erase(it);
     return true;
 }
 /*************************************************************************

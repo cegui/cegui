@@ -507,6 +507,7 @@ protected:
     *************************************************************************/
     bool handleContentWindowTextChanged(const EventArgs& args);
     bool handleContentWindowNameChanged(const EventArgs& args);
+    bool handleTabButtonRemoved(const EventArgs& args);
     bool handleContentWindowRemoved(const EventArgs& args);
     bool handleTabButtonClicked(const EventArgs& args);
     bool handleScrollPane(const EventArgs& e);
