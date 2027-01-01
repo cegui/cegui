@@ -2353,32 +2353,28 @@ bool Window::isPropertyAtDefault(const Property* property) const
     // if we have a looknfeel we examine it for defaults
     if (!d_lookName.empty())
     {
-        if (d_parent && !getParent()->getLookNFeel().empty())
+        // Only auto-windows are defined by the look of the parent
+        if (d_autoWindow && d_parent && !getParent()->getLookNFeel().empty())
         {
             const WidgetLookFeel& wlf =
                 WidgetLookManager::getSingleton().
                     getWidgetLook(getParent()->getLookNFeel());
 
-            // Only auto-windows are defined by the look of the parent
-            if (d_autoWindow)
+            // If this property is a target of a PropertyLink, we always report it as being at default.
+            if (wlf.isPropertyLinkDefinitionPresent(property->getName()))
+                return true;
+
+            // see if the property is set via a Property tag within
+            // the WidgetComponent that defines it.
+            // Check if a widget component with the name was added to the look
+            if(wlf.isWidgetComponentPresent(getName()))
             {
-                // If this property is a target of a PropertyLink, we always report it as being at default.
-                WidgetLookFeel::StringSet propLinkDefNames = wlf.getPropertyLinkDefinitionNames(true);
-                if(propLinkDefNames.find(property->getName()) != propLinkDefNames.end())
-                    return true;
+                const WidgetComponent& widgetComp = wlf.getWidgetComponent(getName());
 
-                // see if the property is set via a Property tag within
-                // the WidgetComponent that defines it.
-                // Check if a widget component with the name was added to the look
-                if(wlf.isWidgetComponentPresent(getName()))
-                {
-                    const WidgetComponent& widgetComp = wlf.getWidgetComponent(getName());
+                const PropertyInitialiser* const propInitialiser = widgetComp.findPropertyInitialiser(property->getName());
 
-                    const PropertyInitialiser* const propInitialiser = widgetComp.findPropertyInitialiser(property->getName());
-
-                    if (propInitialiser)
-                        return (getProperty(property->getName()) == propInitialiser->getInitialiserValue());
-                }
+                if (propInitialiser)
+                    return (getProperty(property->getName()) == propInitialiser->getInitialiserValue());
             }
         }
 

@@ -848,15 +848,14 @@ void WidgetLookFeel::writeXMLToStream(XMLSerializer& xml_stream) const
 //---------------------------------------------------------------------------//
 const PropertyInitialiser* WidgetLookFeel::findPropertyInitialiser(const String& propertyName) const
 {
-    PropertyInitialiserCollator pic;
-    appendPropertyInitialisers(pic);
+    const auto it = findInitialiser(d_propertyInitialisers, propertyName);
+    if (it != d_propertyInitialisers.end())
+        return &*it;
 
-    PropertyInitialiserCollator::const_iterator i = pic.find(propertyName);
-
-    if (i == pic.end())
+    if (d_inheritedLookName.empty())
         return nullptr;
 
-    return *i;
+    return WidgetLookManager::getSingleton().getWidgetLook(d_inheritedLookName).findPropertyInitialiser(propertyName);
 }
 
 //---------------------------------------------------------------------------//
