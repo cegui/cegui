@@ -71,6 +71,9 @@ void DefaultLogger::logEvent(const String& message,
 {
     using namespace std;
 
+    if (!d_caching && level > d_level)
+        return;
+
     time_t et;
     time(&et);
     tm* etm = localtime(&et);
