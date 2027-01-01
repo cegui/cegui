@@ -231,6 +231,9 @@ public:
     */
     virtual bool doesWriteXML() const;
 
+    //! Copies the value from \a source to \a target, both need to have this property.
+    virtual void copyValue(const PropertyReceiver* source, PropertyReceiver* target) { set(target, get(source)); }
+
     //! function to allow initialisation of a PropertyReceiver.
     virtual void initialisePropertyReceiver(PropertyReceiver* /*receiver*/) const {}
 

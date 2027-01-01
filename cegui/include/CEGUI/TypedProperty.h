@@ -35,8 +35,17 @@
 #include "CEGUI/PropertyHelper.h"
 #include "CEGUI/Exceptions.h"
 
+#include <type_traits>
+#include <utility>
+
 namespace CEGUI
 {
+
+//! Checks whether values of a type can be compared
+template<typename T, typename = void>
+struct HasEqualityOperator : std::false_type {};
+template<typename T>
+struct HasEqualityOperator<T, std::void_t<decltype(std::declval<const T&>() == std::declval<const T&>())>> : std::true_type {};
 
 /*!
 \brief base class for properties able to do native set/get
@@ -71,6 +80,17 @@ public:
     void set(PropertyReceiver* receiver, const String& value) override
     {
         setNative(receiver, Helper::fromString(value));
+    }
+
+    //! Copies the value without a conversion to text, equal values are not set again.
+    void copyValue(const PropertyReceiver* source, PropertyReceiver* target) override
+    {
+        const typename Helper::safe_method_return_type value = getNative(source);
+        if constexpr (HasEqualityOperator<typename Helper::safe_method_return_type>::value)
+            if (value == getNative(target))
+                return;
+
+        setNative(target, value);
     }
 
     /*!

@@ -66,6 +66,19 @@ public:
         return new PropertyDefinition<T>(*this);
     }
 
+    //------------------------------------------------------------------------//
+    void copyValue(const PropertyReceiver* source, PropertyReceiver* target) override
+    {
+        // The values are saved as texts, so equal texts do not need to be parsed
+        const auto* const from = static_cast<const Window*>(source);
+        const auto* const to = static_cast<const Window*>(target);
+        if (from->isUserStringDefined(d_userStringName) && to->isUserStringDefined(d_userStringName) &&
+            from->getUserString(d_userStringName) == to->getUserString(d_userStringName))
+            return;
+
+        FalagardPropertyBase<T>::copyValue(source, target);
+    }
+
 protected:
     //------------------------------------------------------------------------//
     typename Helper::safe_method_return_type

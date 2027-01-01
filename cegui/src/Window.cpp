@@ -2968,16 +2968,20 @@ void Window::clonePropertiesTo(Window& target) const
          ++propertyIt)
     {
         const String& name = propertyIt.getCurrentKey();
+        Property* const property = propertyIt.getCurrentValue();
 
         // we never copy stuff that doesn't get written into XML
-        if (isPropertyBannedFromXML(propertyIt.getCurrentValue()) || name == "WindowRenderer" || name == "LookNFeel")
+        if (isPropertyBannedFromXML(property) || name == "WindowRenderer" || name == "LookNFeel")
             continue;
 
         // Setting the same visibility again would start the show animation of the target
         if (name == "Visible" && target.isVisible() == isVisible())
             continue;
 
-        target.setProperty(name, propertyIt.getCurrentValue()->get(this));
+        if (target.getPropertyInstance(name) == property)
+            property->copyValue(this, &target);
+        else
+            target.setProperty(name, property->get(this));
     }
 
     // Same rules as in writeXMLToStream()
