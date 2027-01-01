@@ -229,15 +229,23 @@ BaseDim* OperatorDim::clone() const
 //----------------------------------------------------------------------------//
 UDim OperatorDim::getLowerBoundAsUDim(const Window& wnd, DimensionType type) const
 {
-    return getBoundAsUDim(d_left->getLowerBoundAsUDim(wnd, type),
-                          d_right->getLowerBoundAsUDim(wnd, type));
+    const UDim lval = d_left ? d_left->getLowerBoundAsUDim(wnd, type) : UDim::zero();
+    if (!d_right)
+        return getBoundAsUDim(lval, UDim::zero());
+
+    return getBoundAsUDim(lval, d_op == DimensionOperator::Subtract ?
+        d_right->getUpperBoundAsUDim(wnd, type) : d_right->getLowerBoundAsUDim(wnd, type));
 }
 
 //----------------------------------------------------------------------------//
 UDim OperatorDim::getUpperBoundAsUDim(const Window& wnd, DimensionType type) const
 {
-    return getBoundAsUDim(d_left->getUpperBoundAsUDim(wnd, type),
-                          d_right->getUpperBoundAsUDim(wnd, type));
+    const UDim lval = d_left ? d_left->getUpperBoundAsUDim(wnd, type) : UDim::zero();
+    if (!d_right)
+        return getBoundAsUDim(lval, UDim::zero());
+
+    return getBoundAsUDim(lval, d_op == DimensionOperator::Subtract ?
+        d_right->getLowerBoundAsUDim(wnd, type) : d_right->getUpperBoundAsUDim(wnd, type));
 }
 
 //----------------------------------------------------------------------------//
@@ -295,32 +303,21 @@ UDim OperatorDim::getBoundAsUDim(const UDim& lval, const UDim& rval) const
             else
                 throw InvalidRequestException("Multiplication gives a non-affine function");
         case DimensionOperator::Divide:
-            if(rval.d_scale == 0.f)
-            {
-                if (rval.d_offset == 0.f)
-                    throw InvalidRequestException("Division by 0.");
-                return lval /rval.d_offset;
-            }
-            else if (lval.d_scale == 0.f)
-            {
-                if (lval.d_offset == 0.f)
-                    throw InvalidRequestException("Division by 0.");
-                return rval /lval.d_offset;
-            }
-            else
+            if (rval.d_scale != 0.f)
                 throw InvalidRequestException("Division gives a non-affine function");
+            return rval.d_offset == 0.f ? UDim::zero() : lval / rval.d_offset; // Same result as in getValueImpl()
         case DimensionOperator::Max:
-            if (lval.d_scale > rval.d_scale && lval.d_offset > rval.d_offset)
+            if (lval.d_scale >= rval.d_scale && lval.d_offset >= rval.d_offset)
                 return lval;
-            else if (lval.d_scale < rval.d_scale && lval.d_offset < rval.d_offset)
+            else if (lval.d_scale <= rval.d_scale && lval.d_offset <= rval.d_offset)
                 return rval;
             else
                 throw InvalidRequestException("Non comparable UDim values in Max function");
 
         case DimensionOperator::Min:
-            if (lval.d_scale > rval.d_scale && lval.d_offset > rval.d_offset)
+            if (lval.d_scale >= rval.d_scale && lval.d_offset >= rval.d_offset)
                 return rval;
-            else if (lval.d_scale < rval.d_scale && lval.d_offset < rval.d_offset)
+            else if (lval.d_scale <= rval.d_scale && lval.d_offset <= rval.d_offset)
                 return lval;
             else
                 throw InvalidRequestException("Non comparable UDim values in Min function");

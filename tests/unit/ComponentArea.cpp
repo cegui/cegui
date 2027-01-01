@@ -20,6 +20,7 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/Exceptions.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/falagard/Dimensions.h"
 
@@ -55,6 +56,35 @@ BOOST_AUTO_TEST_CASE(DimensionCanBeAssignedToItself)
     BOOST_TEST_REQUIRE(value);
     BOOST_TEST(value->getBaseValue() == 5.f);
     BOOST_TEST((dimension.getDimensionType() == DimensionType::Width));
+}
+
+BOOST_AUTO_TEST_CASE(BoundsOfOperators)
+{
+    Window* const window = WindowManager::getSingleton().createWindow("DefaultWindow");
+    AbsoluteDim small(4.f);
+    AbsoluteDim large(20.f);
+    AbsoluteDim zero(0.f);
+    UnifiedDim relative(UDim(0.5f, 0.f), DimensionType::Width);
+    const auto getBound = [&](DimensionOperator op, BaseDim* left, BaseDim* right)
+    {
+        return OperatorDim(op, left, right).getLowerBoundAsUDim(*window, DimensionType::Width);
+    };
+
+    BOOST_TEST(getBound(DimensionOperator::Max, &small, &large) == UDim(0.f, 20.f));
+    BOOST_TEST(getBound(DimensionOperator::Min, &small, &large) == UDim(0.f, 4.f));
+    BOOST_TEST(getBound(DimensionOperator::Max, &small, &small) == UDim(0.f, 4.f));
+    BOOST_TEST(getBound(DimensionOperator::Divide, &large, &small) == UDim(0.f, 5.f));
+    BOOST_TEST(getBound(DimensionOperator::Divide, &large, &zero) == UDim(0.f, 0.f));
+    BOOST_CHECK_THROW(getBound(DimensionOperator::Divide, &large, &relative), InvalidRequestException);
+
+    // Half a pixel is subtracted because the relative size may be rounded
+    BOOST_TEST(getBound(DimensionOperator::Subtract, &relative, &small) == UDim(0.5f, -4.5f));
+    BOOST_TEST(getBound(DimensionOperator::Subtract, &large, &relative) == UDim(-0.5f, 19.5f));
+
+    // A missing operand counts as 0
+    BOOST_TEST(getBound(DimensionOperator::Add, &small, nullptr) == UDim(0.f, 4.f));
+    BOOST_TEST(getBound(DimensionOperator::Add, nullptr, nullptr) == UDim(0.f, 0.f));
+    WindowManager::getSingleton().destroyWindow(window);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
