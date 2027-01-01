@@ -91,6 +91,35 @@ BOOST_AUTO_TEST_CASE(HiddenChildrenDoNotExtendTheContent)
     BOOST_TEST(d_pane->getVertScrollbar()->isVisible());
 }
 
+// The size of the child decides if scrollbars are needed, and they change its size
+BOOST_AUTO_TEST_CASE(ContentOfALoadedLayoutFollowsTheVisibleArea)
+{
+    const auto check = [](const ScrollablePane& pane)
+    {
+        const Sizef view = pane.getViewableArea().getSize();
+        const ScrolledContainer* const content = pane.getContentPane();
+        BOOST_TEST(pane.getVertScrollbar()->isVisible());
+        BOOST_TEST(content->getChildAtIndex(0)->getPixelSize().d_width == std::round(0.04f * view.d_width + 169.4f));
+        BOOST_TEST(content->getPixelSize().d_width == content->getChildAtIndex(0)->getPixelSize().d_width);
+        BOOST_TEST(content->getPixelSize().d_height == content->getChildExtentsArea().getHeight());
+    };
+
+    WindowManager& winMgr = WindowManager::getSingleton();
+    for (int width = 180; width <= 190; ++width)
+    {
+        Window* const loaded = winMgr.loadLayoutFromString(
+            "<GUILayout version='4'><Window type='TaharezLook/ScrollablePane' name='loaded'>"
+            "<Property name='Size' value='{{0," + String(std::to_string(width)) + "},{0,310}}'/>"
+            "<Window type='DefaultWindow' name='child'>"
+            "<Property name='Area' value='{{0,0},{1.13,-31},{0.04,169.4},{1.13,-31}}'/>"
+            "</Window></Window></GUILayout>");
+        d_context.setRootWindow(loaded);
+        check(static_cast<ScrollablePane&>(*loaded));
+        d_context.setRootWindow(d_pane);
+        winMgr.destroyWindow(loaded);
+    }
+}
+
 BOOST_AUTO_TEST_CASE(ChildIsAddedAtTheIndex)
 {
     Window* const first = WindowManager::getSingleton().createWindow("DefaultWindow", "first");

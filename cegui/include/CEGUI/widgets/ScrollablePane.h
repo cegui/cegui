@@ -411,6 +411,7 @@ public:
 
     // Overridden from Window
     void initialiseComponents() override;
+    void endInitialisation() override;
     void destroy() override;
 
 protected:

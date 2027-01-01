@@ -282,9 +282,20 @@ void ScrollablePane::initialiseComponents()
 }
 
 //----------------------------------------------------------------------------//
+void ScrollablePane::endInitialisation()
+{
+    Window::endInitialisation();
+
+    // The visible area and the content could change while a layout was loaded
+    getScrolledContainer()->notifyScreenAreaChanged();
+    handleContentAreaChange(EventArgs());
+}
+
+//----------------------------------------------------------------------------//
 void ScrollablePane::configureScrollbars()
 {
-    if (isDestructionStarted())
+    // The content does not follow the visible area until the end of the initialisation
+    if (isDestructionStarted() || isInitializing())
         return;
 
     // controls should all be valid by this stage
@@ -457,7 +468,7 @@ bool ScrollablePane::handleContentAreaChange(const EventArgs&)
     // prevent recursion due to shown/hidden scrollbars
     // FIXME: can't unsubscribe inside a handler! add a method to connection for temporary disabling?
     //d_contentChangedConn->disconnect();
-    if (d_suspendContentChangedConn)
+    if (d_suspendContentChangedConn || isInitializing())
         return false;
     d_suspendContentChangedConn = true;
     
