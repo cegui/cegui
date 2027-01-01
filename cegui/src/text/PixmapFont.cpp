@@ -57,6 +57,8 @@ PixmapFont::PixmapFont(const String& font_name, const String& imageset_filename,
 //----------------------------------------------------------------------------//
 PixmapFont::~PixmapFont()
 {
+    ++s_globalRevision;
+
     if (d_imagesetOwner)
         ImageManager::getSingleton().destroyImageCollection(d_imageNamePrefix);
 }
@@ -104,6 +106,8 @@ void PixmapFont::reinit()
 //----------------------------------------------------------------------------//
 void PixmapFont::updateFont()
 {
+    ++s_globalRevision;
+
     const float factor = (d_autoScaled != AutoScaledMode::Disabled ? d_horzScaling : 1.0f) / d_origHorzScaling;
 
     d_ascender = 0;
@@ -186,6 +190,7 @@ void PixmapFont::defineMapping(char32_t codePoint, const String& imageName, floa
         adv *= d_origHorzScaling;
 
     d_glyphs.emplace_back(codePoint, adv, &image);
+    ++s_globalRevision;
 
     if (image.getRenderedOffset().y < -d_ascender)
         d_ascender = -image.getRenderedOffset().y;

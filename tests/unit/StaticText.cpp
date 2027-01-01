@@ -23,6 +23,8 @@
 #include "CEGUI/text/Font.h"
 #include "CEGUI/FontManager.h"
 #include "CEGUI/GeometryBuffer.h"
+#include "CEGUI/falagard/WidgetLookFeel.h"
+#include "CEGUI/falagard/WidgetLookManager.h"
 #include "TestContext.h"
 
 #include <boost/test/data/monomorphic.hpp>
@@ -131,6 +133,39 @@ BOOST_AUTO_TEST_CASE(ExtentFollowsAFontInATag)
 
     d_window->setText("");
     fonts.destroy("TagFont");
+}
+
+BOOST_AUTO_TEST_CASE(WindowsOfALookKeepTheirOwnText)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    Font& font = fonts.createFreeTypeFont("LabelFont", 12.f, FontSizeUnit::Pixels, true, "DejaVuSans.ttf");
+    Window* const root = d_context.getRootWindow();
+    Window* const shortLabel = root->createChild("TaharezLook/Label");
+    Window* const longLabel = root->createChild("TaharezLook/Label");
+    shortLabel->setFont(&font);
+    longLabel->setFont(&font);
+    shortLabel->setText("Text");
+    longLabel->setText("A much longer text");
+
+    const TextComponent& component =
+        WidgetLookManager::getSingleton().getWidgetLook("TaharezLook/Label").getImagerySection("Label").getTextComponents().front();
+    const Sizef& shortExtent = component.getTextExtent(*shortLabel);
+    const Sizef& longExtent = component.getTextExtent(*longLabel);
+    const float width = shortExtent.d_width;
+    BOOST_TEST(longExtent.d_width > width * 2.f);
+
+    font.setProperty("Size", "24");
+    BOOST_TEST(component.getTextExtent(*shortLabel).d_width > width * 1.5f);
+
+    shortLabel->setText("A much longer text");
+    BOOST_TEST(component.getTextExtent(*shortLabel).d_width == component.getTextExtent(*longLabel).d_width);
+
+    WindowManager::getSingleton().destroyWindow(longLabel);
+    shortLabel->setText("");
+    BOOST_TEST(component.getTextExtent(*shortLabel).d_width == 0.f);
+
+    WindowManager::getSingleton().destroyWindow(shortLabel);
+    fonts.destroy("LabelFont");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

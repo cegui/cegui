@@ -30,6 +30,7 @@
 #include "./ComponentBase.h"
 #include "CEGUI/text/RenderedText.h"
 #include "CEGUI/falagard/FormattingSetting.h"
+#include <memory>
 
 #if defined(_MSC_VER)
 #  pragma warning(push)
@@ -298,24 +299,19 @@ protected:
 
     Font* getFontObject(const Window& window) const;
     TextParser* getTextParser(const Window& window) const;
-    void updateRenderedText(const Window& srcWindow, const Sizef& size) const;
+    //! Returns the text of srcWindow, parses it again only if the text, its font or its parser has changed.
+    RenderedText& updateRenderedText(const Window& srcWindow, const Sizef& size) const;
 
 private:
 
-    mutable RenderedText d_renderedText;
-
-    // Cache for avoiding redundant calulations
-    mutable const Font* d_lastFont = nullptr;
-    mutable const TextParser* d_lastParser = nullptr;
-    mutable String d_lastText;
+    struct WindowCache;
+    //! Rendered texts of all windows that use this component, created by the first one
+    mutable std::unique_ptr<WindowCache> d_windowCache;
 
     String d_text; //!< text rendered by this component, either string or property name.
     String d_font; //!< font to use, either font name or property name.
 
     String d_wordWrapProperty;
-
-    // Cache for avoiding redundant calulations
-    mutable DefaultParagraphDirection d_lastBidiDir = DefaultParagraphDirection::Automatic;
 
     FormattingSetting<VerticalTextFormatting> d_vertFormatting = VerticalTextFormatting::TopAligned;
     FormattingSetting<HorizontalTextFormatting> d_horzFormatting = HorizontalTextFormatting::LeftAligned;

@@ -136,6 +136,8 @@ FreeTypeFont::FreeTypeFont(
 //----------------------------------------------------------------------------//
 FreeTypeFont::~FreeTypeFont()
 {
+    ++s_globalRevision;
+
     free();
 
     d_fontFace.reset(); // needs the data of the font file
@@ -459,6 +461,7 @@ void FreeTypeFont::tryToCreateFontWithClosestFontHeight(
 void FreeTypeFont::updateFont()
 {
     free();
+    ++s_globalRevision;
 
     float fontScaleFactor = System::getSingleton().getRenderer()->getFontScale();
     if (d_autoScaled != AutoScaledMode::Disabled)

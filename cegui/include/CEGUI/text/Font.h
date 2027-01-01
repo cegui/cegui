@@ -213,6 +213,10 @@ public:
     uint32_t getGlyphIndexForCodepoint(char32_t codePoint) const;
     //! \brief Returns whether this Font can draw the specified code-point
     bool isCodepointAvailable(char32_t codePoint) const;
+
+    //! Returns a number that changes when glyphs of any font change, so that cached texts know that they are outdated.
+    static std::uint32_t getGlobalRevision() { return s_globalRevision; }
+
     //! Returns cached index of the glyph used for replacing unknown glyphs
     uint32_t getReplacementGlyphIndex() const { return d_replacementGlyphIdx; }
 
@@ -398,6 +402,7 @@ protected:
     String d_resourceGroup;
     //! Holds default resource group for font loading.
     static String d_defaultResourceGroup;
+    static std::uint32_t s_globalRevision; //!< see getGlobalRevision()
 
     uint32_t d_replacementGlyphIdx = std::numeric_limits<uint32_t>().max();
 

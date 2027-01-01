@@ -30,9 +30,28 @@
 #include "CEGUI/System.h"
 #include "CEGUI/FontManager.h"
 #include "CEGUI/CoordConverter.h"
+#include "CEGUI/text/Font.h"
+#include <unordered_map>
 
 namespace CEGUI
 {
+
+struct TextComponent::WindowCache
+{
+    struct Entry
+    {
+        RenderedText renderedText;
+        String lastText;
+        const Font* lastFont = nullptr;
+        const TextParser* lastParser = nullptr;
+        std::uint32_t lastFontRevision = 0;
+        DefaultParagraphDirection lastBidiDir = DefaultParagraphDirection::Automatic;
+        //! Removes this entry when its window is destroyed
+        Event::ScopedConnection destructionConnection;
+    };
+
+    std::unordered_map<const Window*, Entry> entries;
+};
 
 //----------------------------------------------------------------------------//
 TextComponent::TextComponent() = default;
@@ -70,10 +89,10 @@ void TextComponent::setFontPropertySource(const String& property)
 void TextComponent::addImageRenderGeometryToWindow_impl(Window& srcWindow, Rectf& destRect,
     const ColourRect* modColours, const Rectf* clipper) const
 {
-    updateRenderedText(srcWindow, destRect.getSize());
+    const RenderedText& renderedText = updateRenderedText(srcWindow, destRect.getSize());
 
     // Get total formatted height.
-    const float textHeight = d_renderedText.getExtents().d_height;
+    const float textHeight = renderedText.getExtents().d_height;
 
     // Handle dest area adjustments for vertical formatting.
     // Default is VerticalTextFormatting::TopAligned, for which we take no action.
@@ -93,7 +112,7 @@ void TextComponent::addImageRenderGeometryToWindow_impl(Window& srcWindow, Rectf
     initColoursRect(srcWindow, modColours, finalColours);
 
     // add geometry for text to the target window.
-    d_renderedText.createRenderGeometry(srcWindow.getGeometryBuffers(), destRect.getPosition(), &finalColours, clipper);
+    renderedText.createRenderGeometry(srcWindow.getGeometryBuffers(), destRect.getPosition(), &finalColours, clipper);
 }
 
 //----------------------------------------------------------------------------//
@@ -174,8 +193,7 @@ void TextComponent::writeXMLToStream(XMLSerializer& xml_stream) const
 //----------------------------------------------------------------------------//
 const Sizef& TextComponent::getTextExtent(const Window& window) const
 {
-    updateRenderedText(window, d_area.getPixelRect(window).getSize());
-    return d_renderedText.getExtents();
+    return updateRenderedText(window, d_area.getPixelRect(window).getSize()).getExtents();
 }
 
 //----------------------------------------------------------------------------//
@@ -212,25 +230,41 @@ TextParser* TextComponent::getTextParser(const Window& window) const
 }
 
 //------------------------------------------------------------------------//
-void TextComponent::updateRenderedText(const Window& srcWindow, const Sizef& size) const
+RenderedText& TextComponent::updateRenderedText(const Window& srcWindow, const Sizef& size) const
 {
     Font* font = getFontObject(srcWindow);
     if (!font)
         throw InvalidRequestException("TextComponent > Window doesn't have a font.");
 
+    if (!d_windowCache)
+        d_windowCache = std::make_unique<WindowCache>();
+
+    const auto [it, inserted] = d_windowCache->entries.try_emplace(&srcWindow);
+    WindowCache::Entry& entry = it->second;
+    if (inserted)
+    {
+        entry.destructionConnection = const_cast<Window&>(srcWindow).subscribeEvent(Window::EventDestructionStarted,
+            [cache = d_windowCache.get(), window = &srcWindow] { cache->entries.erase(window); });
+    }
+
     // TODO: get const String& for string properties!
-    //???TODO TEXT: detect text change in the window?! Can avoid copying and comparison here!
-    String text = getEffectiveText(srcWindow);
+    String propertyText;
+    if (d_textFromProperty)
+        propertyText = srcWindow.getProperty(d_text);
+    const String& text = d_textFromProperty ? propertyText : d_text.empty() ? srcWindow.getText() : d_text;
+
     TextParser* parser = getTextParser(srcWindow);
     auto bidiDir = d_paragraphDir.get(srcWindow);
-    if (d_lastFont != font || d_lastParser != parser || d_lastBidiDir != bidiDir || d_lastText != text)
+    if (entry.lastFont != font || entry.lastFontRevision != Font::getGlobalRevision() || entry.lastParser != parser ||
+        entry.lastBidiDir != bidiDir || entry.lastText != text)
     {
-        d_renderedText.renderText(text, parser, font, bidiDir);
+        entry.renderedText.renderText(text, parser, font, bidiDir);
 
-        d_lastFont = font;
-        d_lastParser = parser;
-        d_lastBidiDir = bidiDir;
-        d_lastText = std::move(text);
+        entry.lastFont = font;
+        entry.lastFontRevision = Font::getGlobalRevision();
+        entry.lastParser = parser;
+        entry.lastBidiDir = bidiDir;
+        entry.lastText = text;
     }
 
     bool wordWrap = false;
@@ -243,10 +277,11 @@ void TextComponent::updateRenderedText(const Window& srcWindow, const Sizef& siz
             wordWrap = srcWindow.getProperty<bool>(d_wordWrapProperty);
     }
 
-    d_renderedText.setHorizontalFormatting(hfmt);
-    d_renderedText.setWordWrapEnabled(wordWrap);
-    d_renderedText.updateDynamicObjectExtents(&srcWindow);
-    d_renderedText.updateFormatting(size.d_width);
+    entry.renderedText.setHorizontalFormatting(hfmt);
+    entry.renderedText.setWordWrapEnabled(wordWrap);
+    entry.renderedText.updateDynamicObjectExtents(&srcWindow);
+    entry.renderedText.updateFormatting(size.d_width);
+    return entry.renderedText;
 }
 
 }

@@ -36,6 +36,7 @@ namespace CEGUI
 {
 //----------------------------------------------------------------------------//
 String Font::d_defaultResourceGroup;
+std::uint32_t Font::s_globalRevision = 1;
 const String Font::EventNamespace("Font");
 const String Font::EventRenderSizeChanged("RenderSizeChanged");
 const char32_t Font::UnicodeReplacementCharacter = 0xFFFD;

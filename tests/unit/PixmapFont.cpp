@@ -52,7 +52,9 @@ BOOST_FIXTURE_TEST_SUITE(PixmapFontTests, PixmapFontFixture)
 BOOST_AUTO_TEST_CASE(MappingProperty)
 {
     BOOST_TEST(!d_font.isCodepointAvailable('A'));
+    const std::uint32_t revision = Font::getGlobalRevision();
     d_font.setProperty("Mapping", "65,12.5,A");
+    BOOST_TEST(Font::getGlobalRevision() != revision);
     BOOST_TEST(d_font.isCodepointAvailable('A'));
 }
 
