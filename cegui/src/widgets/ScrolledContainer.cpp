@@ -162,6 +162,12 @@ void ScrolledContainer::subscribeOnChildAreaEvents(Window* child)
 //----------------------------------------------------------------------------//
 void ScrolledContainer::onIsSizeAdjustedToContentChanged(ElementEventArgs& e)
 {
+    // A fixed dimension starts at 0
+    if (!isWidthAdjustedToContent())
+        d_contentOffset.x = 0.f;
+    if (!isHeightAdjustedToContent())
+        d_contentOffset.y = 0.f;
+
     // Listen to child area changes only when auto-sizing is required
     const bool autoSize = isSizeAdjustedToContent();
     if (autoSize && d_childAreaChangeConnections.empty())

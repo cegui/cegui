@@ -154,4 +154,16 @@ BOOST_AUTO_TEST_CASE(ChildIsPlacedInTheFixedContentWidth)
     BOOST_TEST(left == 400.f);
 }
 
+BOOST_AUTO_TEST_CASE(FixedContentStartsAtZero)
+{
+    auto* const content = static_cast<ScrolledContainer*>(d_child->getParent());
+    d_child->setPosition(UVector2(cegui_absdim(-30.f), cegui_absdim(-20.f)));
+    BOOST_TEST((content->getContentPixelRect().getPosition() == glm::vec2(-30.f, -20.f)));
+
+    content->setAdjustWidthToContent(false);
+    BOOST_TEST((content->getContentPixelRect().getPosition() == glm::vec2(0.f, -20.f)));
+    content->setAdjustHeightToContent(false);
+    BOOST_TEST((content->getContentPixelRect().getPosition() == glm::vec2(0.f, 0.f)));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
