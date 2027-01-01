@@ -35,6 +35,7 @@
 namespace CEGUI
 {
     // forward refs
+    class ImagerySection;
     class WidgetLookFeel;
 
     /*!
@@ -175,6 +176,10 @@ namespace CEGUI
             String object holding the name of the target ImagerySection.
         */
         const String& getSectionName() const;
+
+        //! Returns the target section, throws UnknownObjectException if the look or the section does not exist.
+        const ImagerySection& getImagerySection() const;
+
         /*!
         \brief
             Return the name of the target ImagerySection.

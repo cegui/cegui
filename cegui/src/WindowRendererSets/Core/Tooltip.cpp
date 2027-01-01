@@ -61,7 +61,7 @@ Sizef FalagardTooltip::getTextComponentExtents(const WidgetLookFeel& lnf) const
         const auto& sectionSpecs = layerSpec.getSectionSpecifications();
         for (auto& sectionSpec : sectionSpecs)
         {
-            const auto& texts = lnf.getImagerySection(sectionSpec.getSectionName()).getTextComponents();
+            const auto& texts = sectionSpec.getImagerySection().getTextComponents();
             if (!texts.empty())
                 return texts.front().getTextExtent(*d_window);
         }

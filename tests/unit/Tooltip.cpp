@@ -20,6 +20,8 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/WindowFactoryManager.h"
+#include "CEGUI/falagard/WidgetLookManager.h"
 #include "CEGUI/Window.h"
 #include "CEGUI/WindowManager.h"
 #include "TestContext.h"
@@ -54,6 +56,49 @@ BOOST_AUTO_TEST_CASE(IsPlacedNextToACursorWithoutAnImage)
     const CEGUI::Window* const tooltip = root->getChildAtIndex(1);
     BOOST_TEST(tooltip->getUnclippedOuterRect().get().left() == 120.f);
     BOOST_TEST(tooltip->getUnclippedOuterRect().get().top() == 130.f);
+}
+
+BOOST_AUTO_TEST_CASE(TextOfAnotherLookIsMeasured)
+{
+    WidgetLookManager::getSingleton().parseLookNFeelSpecificationFromString(R"(<Falagard version="7">
+        <WidgetLook name="Test/Text">
+            <NamedArea name="TextArea">
+                <Area>
+                    <Dim type="LeftEdge"><AbsoluteDim value="0" /></Dim>
+                    <Dim type="TopEdge"><AbsoluteDim value="0" /></Dim>
+                    <Dim type="Width"><UnifiedDim scale="1" type="Width" /></Dim>
+                    <Dim type="Height"><UnifiedDim scale="1" type="Height" /></Dim>
+                </Area>
+            </NamedArea>
+            <StateImagery name="Enabled">
+                <Layer><Section look="TaharezLook/Tooltip" section="label" /></Layer>
+            </StateImagery>
+            <StateImagery name="Normal">
+                <Layer><Section look="TaharezLook/TabButton" section="label" /></Layer>
+            </StateImagery>
+        </WidgetLook>
+    </Falagard>)");
+    WindowFactoryManager::getSingleton().addFalagardWindowMapping("Test/Tooltip", "CEGUI/Tooltip", "Test/Text", "Core/Tooltip");
+    WindowFactoryManager::getSingleton().addFalagardWindowMapping("Test/TabButton", "CEGUI/TabButton", "Test/Text", "Core/TabButton");
+
+    {
+        TestContext context(Sizef(800, 600));
+        CEGUI::Window* const tabControl = WindowManager::getSingleton().createWindow("TaharezLook/TabControl");
+        context.d_context.setRootWindow(tabControl);
+        for (CEGUI::Window* const window : {tabControl->createChild("Test/Tooltip"),
+            tabControl->getChild("__auto_TabPane__Buttons")->createChild("Test/TabButton")})
+        {
+            window->setText("Short");
+            const float width = window->getContentSize().d_width;
+            BOOST_TEST(width > 0.f);
+            window->setText("A much longer text");
+            BOOST_TEST(window->getContentSize().d_width > width);
+        }
+    }
+
+    WindowFactoryManager::getSingleton().removeFalagardWindowMapping("Test/Tooltip");
+    WindowFactoryManager::getSingleton().removeFalagardWindowMapping("Test/TabButton");
+    WidgetLookManager::getSingleton().eraseWidgetLook("Test/Text");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

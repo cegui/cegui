@@ -78,9 +78,7 @@ namespace CEGUI
 
         try
         {
-            // get the imagery section object with the name we're set up to use
-            const ImagerySection* sect =
-                &WidgetLookManager::getSingleton().getWidgetLook(d_owner).getImagerySection(d_sectionName);
+            const ImagerySection& section = getImagerySection();
 
             // decide what colours are to be used
             ColourRect finalColours;
@@ -90,7 +88,7 @@ namespace CEGUI
                 finalColours *= *modcols;
 
             // render the imagery section
-            sect->render(srcWindow, &finalColours, clipper);
+            section.render(srcWindow, &finalColours, clipper);
         }
         // do nothing here, errors are non-faltal and are logged for debugging purposes.
         catch (Exception&)
@@ -107,9 +105,7 @@ namespace CEGUI
 
         try
         {
-            // get the imagery section object with the name we're set up to use
-            const ImagerySection* sect =
-                &WidgetLookManager::getSingleton().getWidgetLook(d_owner).getImagerySection(d_sectionName);
+            const ImagerySection& section = getImagerySection();
 
             // decide what colours are to be used
             ColourRect finalColours;
@@ -119,7 +115,7 @@ namespace CEGUI
                 finalColours *= *modcols;
 
             // render the imagery section
-            sect->render(srcWindow, baseRect, &finalColours, clipper);
+            section.render(srcWindow, baseRect, &finalColours, clipper);
         }
         // do nothing here, errors are non-faltal and are logged for debugging purposes.
         catch (Exception&)
@@ -134,6 +130,11 @@ namespace CEGUI
     const String& SectionSpecification::getSectionName() const
     {
         return d_sectionName;
+    }
+
+    const ImagerySection& SectionSpecification::getImagerySection() const
+    {
+        return WidgetLookManager::getSingleton().getWidgetLook(d_owner).getImagerySection(d_sectionName);
     }
 
 
