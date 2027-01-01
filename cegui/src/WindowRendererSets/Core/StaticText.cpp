@@ -668,7 +668,8 @@ bool FalagardStaticText::handleFontRenderSizeChange(const Font* const font)
 {
     const bool res = WindowRenderer::handleFontRenderSizeChange(font);
 
-    if (d_window->getEffectiveFont() == font)
+    // The text can use other fonts than the window ("[font='...']")
+    if (d_window->getEffectiveFont() == font || d_window->getText().find("[font") != String::npos)
     {
         invalidateFormatting();
         d_window->adjustSizeToContent();

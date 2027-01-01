@@ -20,12 +20,17 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/text/Font.h"
+#include "CEGUI/FontManager.h"
 #include "CEGUI/GeometryBuffer.h"
 #include "TestContext.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 struct StaticTextFixture : TestContext
 {
@@ -94,6 +99,38 @@ BOOST_AUTO_TEST_CASE(AlignmentAfterTheSizeWasAdjusted)
     d_window->setAdjustWidthToContent(false);
     d_window->setWidth(cegui_absdim(100.f));
     BOOST_TEST(getTextLeft() == left);
+}
+
+BOOST_DATA_TEST_CASE(SizeOfAFontInATagChanges, bdata::make({"TaharezLook/StaticText", "TaharezLook/Label"}), type)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    Font& font = fonts.createFreeTypeFont("TagFont", 12.f, FontSizeUnit::Pixels, true, "DejaVuSans.ttf");
+    Window* const window = d_context.getRootWindow()->createChild(type);
+    window->setFont("DejaVuSans-12");
+    window->setText("[font='TagFont']Text");
+    d_context.draw();
+
+    bool isInvalidated = false;
+    window->subscribeEvent(Window::EventInvalidated, [&](const EventArgs&) { isInvalidated = true; return true; });
+    font.setProperty("Size", "24");
+    BOOST_TEST(isInvalidated);
+
+    WindowManager::getSingleton().destroyWindow(window);
+    fonts.destroy("TagFont");
+}
+
+BOOST_AUTO_TEST_CASE(ExtentFollowsAFontInATag)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    Font& font = fonts.createFreeTypeFont("TagFont", 12.f, FontSizeUnit::Pixels, true, "DejaVuSans.ttf");
+    d_window->setFont("DejaVuSans-12");
+    d_window->setText("[font='TagFont']Text");
+    const float width = d_window->getProperty<float>("HorzExtent");
+    font.setProperty("Size", "24");
+    BOOST_TEST(d_window->getProperty<float>("HorzExtent") > width * 1.5f);
+
+    d_window->setText("");
+    fonts.destroy("TagFont");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

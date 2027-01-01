@@ -183,7 +183,8 @@ bool TextComponent::handleFontRenderSizeChange(Window& window, const Font* font)
 {
     const bool res = FalagardComponentBase::handleFontRenderSizeChange(window, font);
 
-    if (font == getFontObject(window))
+    // The text can use other fonts than the window ("[font='...']")
+    if (font == getFontObject(window) || getEffectiveText(window).find("[font") != String::npos)
     {
         window.invalidate();
         return true;
