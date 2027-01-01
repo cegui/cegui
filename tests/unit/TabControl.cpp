@@ -110,6 +110,19 @@ BOOST_AUTO_TEST_CASE(ContentsDestroyed)
     BOOST_TEST(!d_tabControl->getTabContentsAtIndex(0));
 }
 
+BOOST_AUTO_TEST_CASE(ButtonCanNotBeCreated)
+{
+    CEGUI::WindowManager& windows = CEGUI::WindowManager::getSingleton();
+    d_tabControl->setProperty("TabButtonType", "Missing");
+    CEGUI::Window* const window = windows.createWindow("DefaultWindow");
+    BOOST_CHECK_THROW(d_tabControl->addTab(window), CEGUI::UnknownObjectException);
+
+    BOOST_TEST(!window->getParent());
+    BOOST_TEST(d_tabControl->getTabCount() == 3u);
+    BOOST_TEST(!windows.getLayoutAsString(*d_root).empty());
+    windows.destroyWindow(window);
+}
+
 BOOST_AUTO_TEST_CASE(ContentsMoved)
 {
     d_root->addChild(d_first);

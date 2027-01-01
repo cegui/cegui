@@ -261,8 +261,16 @@ void TabControl::addTab(Window* wnd)
     if (wnd->getParent() != contentPane)
         return;
 
-    // Create a new TabButton
-    addButtonForTabContent(wnd);
+    try
+    {
+        addButtonForTabContent(wnd);
+    }
+    catch (...)
+    {
+        // Every window in the pane needs a button
+        contentPane->removeChild(wnd);
+        throw;
+    }
 
     // Subscribe to changes of the text and the name to update the button
     d_eventConnections.emplace(wnd, wnd->subscribeEvent(Window::EventTextChanged,
