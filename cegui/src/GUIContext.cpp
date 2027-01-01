@@ -1530,7 +1530,7 @@ void GUIContext::initDefaultInputSemantics()
     d_keySemantics.push_back({ SemanticValue::GoToNextCharacter, Key::Scan::ArrowRight, ModifierKeyRule::None() });
     d_keySemantics.push_back({ SemanticValue::NavigateToNext, Key::Scan::Tab, ModifierKeyRule::None() });
     d_keySemantics.push_back({ SemanticValue::NavigateToPrevious, Key::Scan::Tab, ModifierKeyRule().ctrl() });
-    d_keySemantics.push_back({ SemanticValue::DeletePreviousCharacter, Key::Scan::Backspace, ModifierKeyRule::None() });
+    d_keySemantics.push_back({ SemanticValue::DeletePreviousCharacter, Key::Scan::Backspace, ModifierKeyRule().noCtrl().noAlt() }); // Shift can be held for capital letters
     d_keySemantics.push_back({ SemanticValue::DeleteNextCharacter, Key::Scan::DeleteKey, ModifierKeyRule::None() });
     d_keySemantics.push_back({ SemanticValue::Confirm, Key::Scan::NumpadEnter, ModifierKeyRule::None() });
     d_keySemantics.push_back({ SemanticValue::Confirm, Key::Scan::Return, ModifierKeyRule::None() });

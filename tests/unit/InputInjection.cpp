@@ -373,4 +373,16 @@ BOOST_AUTO_TEST_CASE(WindowIsRedrawnIfItsChildTakesTheFocus)
     BOOST_TEST(invalidatedCount > 0);
 }
 
+BOOST_AUTO_TEST_CASE(BackspaceWhileShiftIsHeld)
+{
+    doClick(d_guiContext, 91.0f, 91.0f);
+
+    BOOST_TEST_REQUIRE(d_guiContext->injectChar('W'));
+    d_guiContext->injectKeyDown(Key::Scan::LeftShift);
+    pressKey(d_guiContext, Key::Scan::Backspace);
+    d_guiContext->injectKeyUp(Key::Scan::LeftShift);
+
+    BOOST_TEST(d_editbox->getText().empty());
+}
+
 BOOST_AUTO_TEST_SUITE_END()
