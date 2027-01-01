@@ -168,4 +168,12 @@ BOOST_AUTO_TEST_CASE(BackslashAtTheEndIsShown)
     BOOST_TEST(getWidth("a\\", &d_parser) == getWidth("a\\\\", &d_parser));
 }
 
+BOOST_AUTO_TEST_CASE(BackgroundStartsAtItsText)
+{
+    const Rectf firstHalf(0.f, 0.f, getWidth("aaaa", &d_parser) - 1.f, 100.f);
+    const size_t count = countVertices("aaaab", &firstHalf);
+    BOOST_TEST(countVertices("aaaa[bg-colour='FF0000FF']b", &firstHalf) == count);
+    BOOST_TEST(countVertices("[bg-colour='FF0000FF']aaaa[bg-colour='00000000']b", &firstHalf) > count);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -180,6 +180,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
         for (auto i = line.glyphStartIdx; i < line.glyphEndIdx; /**/)
         {
             const auto startElementIdx = d_glyphs[i].elementIndex;
+            rect.d_min.x = penPos.x;
             do
             {
                 penPos.x += d_glyphs[i].advance;
