@@ -229,8 +229,8 @@ BOOST_AUTO_TEST_CASE(EnsureItemIsVisible_ScrollsHorizontallyAndVertically)
 
     view->ensureIndexIsVisible(model.makeIndex(0, model.getRootIndex()));
 
-    BOOST_REQUIRE_CLOSE(0.0f, view->getVertScrollbar()->getScrollPosition(), 1.0f);
-    BOOST_REQUIRE_CLOSE(0.0f, view->getHorzScrollbar()->getScrollPosition(), 1.0f);
+    BOOST_TEST_REQUIRE(view->getVertScrollbar()->getScrollPosition() == 0.0f);
+    BOOST_TEST_REQUIRE(view->getHorzScrollbar()->getScrollPosition() == 0.0f);
 }
 
 //----------------------------------------------------------------------------//

@@ -39,6 +39,8 @@
 
 #include <limits>
 
+namespace tt = boost::test_tools;
+
 struct SampleAnimationSetupFixture
 {
     SampleAnimationSetupFixture()
@@ -75,9 +77,9 @@ BOOST_AUTO_TEST_CASE(SkipFirstStep)
     d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::PlayOnce);
 
     instance->start(true);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.0f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.0f);
     instance->step(123.0f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.0f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.0f);
 
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
@@ -88,15 +90,15 @@ BOOST_AUTO_TEST_CASE(PlayOnceReplayMode)
     d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::PlayOnce);
 
     instance->start(false);
-    BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
     instance->step(0.0f);
-    BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
     instance->step(0.5f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.5f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.5f, tt::tolerance(1e-6f));
     instance->step(0.5f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 1.0f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 1.0f, tt::tolerance(1e-6f));
     instance->step(1.0f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 1.0f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 1.0f, tt::tolerance(1e-6f));
 
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
@@ -107,17 +109,17 @@ BOOST_AUTO_TEST_CASE(PlayLoopReplayMode)
     d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::Loop);
 
     instance->start(false);
-    BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
     instance->step(0.0f);
-    BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
     instance->step(0.5f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.5f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.5f, tt::tolerance(1e-6f));
     instance->step(0.5f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 1.0f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 1.0f, tt::tolerance(1e-6f));
     instance->step(0.3f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.3f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.3f, tt::tolerance(1e-6f));
     instance->step(0.7f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 1.0f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 1.0f, tt::tolerance(1e-6f));
 
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
@@ -186,17 +188,17 @@ BOOST_AUTO_TEST_CASE(PlayBounceReplayMode)
     d_zeroToOne->setReplayMode(CEGUI::Animation::ReplayMode::Bounce);
 
     instance->start(false);
-    BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
     instance->step(0.0f);
-    BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
     instance->step(0.5f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.5f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.5f, tt::tolerance(1e-6f));
     instance->step(0.5f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 1.0f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 1.0f, tt::tolerance(1e-6f));
     instance->step(0.3f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.7f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.7f, tt::tolerance(1e-6f));
     instance->step(0.7f);
-    BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
 
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
@@ -208,11 +210,11 @@ BOOST_AUTO_TEST_CASE(ZeroDurationReplayModes)
         d_zeroDuration->setReplayMode(CEGUI::Animation::ReplayMode::PlayOnce);
 
         instance->start(false);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
         instance->step(0.0f);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
         instance->step(0.5f);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
 
         CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
     }
@@ -221,11 +223,11 @@ BOOST_AUTO_TEST_CASE(ZeroDurationReplayModes)
         d_zeroDuration->setReplayMode(CEGUI::Animation::ReplayMode::Loop);
 
         instance->start(false);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
         instance->step(0.0f);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
         instance->step(0.5f);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
 
         CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
     }
@@ -234,11 +236,11 @@ BOOST_AUTO_TEST_CASE(ZeroDurationReplayModes)
         d_zeroDuration->setReplayMode(CEGUI::Animation::ReplayMode::Bounce);
 
         instance->start(false);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
         instance->step(0.0f);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
         instance->step(0.5f);
-        BOOST_CHECK_SMALL(instance->getPosition(), 0.0001f);
+        BOOST_TEST(instance->getPosition() == 0.f, tt::tolerance(0.0001f));
 
         CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
     }
@@ -311,9 +313,9 @@ BOOST_AUTO_TEST_CASE(Progressions)
         BOOST_TEST((KeyFrame::progressionFromString(KeyFrame::progressionToString(progression)) == progression));
     }
 
-    BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::QuadraticAccelerating, 0.5f), 0.25f, 0.01f);
-    BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::QuadraticOut, 0.5f), 0.75f, 0.01f);
-    BOOST_CHECK_CLOSE(KeyFrame::ease(Progression::CubicInOut, 0.25f), 0.0625f, 0.01f);
+    BOOST_TEST(KeyFrame::ease(Progression::QuadraticAccelerating, 0.5f) == 0.25f, tt::tolerance(0.0001f));
+    BOOST_TEST(KeyFrame::ease(Progression::QuadraticOut, 0.5f) == 0.75f, tt::tolerance(0.0001f));
+    BOOST_TEST(KeyFrame::ease(Progression::CubicInOut, 0.25f) == 0.0625f, tt::tolerance(0.0001f));
     BOOST_TEST(KeyFrame::ease(Progression::BackIn, 0.3f) < 0.0f);
     BOOST_TEST(KeyFrame::ease(Progression::BackOut, 0.7f) > 1.0f);
 
@@ -348,7 +350,7 @@ BOOST_AUTO_TEST_CASE(DestroyedWindowsReceiveNoEvents)
     BOOST_TEST(!instance->getEventSender());
     BOOST_TEST(!instance->getEventReceiver());
     instance->step(1.5f);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.5f, 0.0001f);
+    BOOST_TEST(instance->getPosition() == 0.5f, tt::tolerance(1e-6f));
 
     windows.destroyWindow(target);
 }
@@ -370,7 +372,7 @@ BOOST_AUTO_TEST_CASE(RestartedBounceRunsForwards)
     instance->start(false);
     instance->step(0.2f);
     BOOST_TEST(loopCount == 1);
-    BOOST_CHECK_CLOSE(instance->getPosition(), 0.2f, 0.001f);
+    BOOST_TEST(instance->getPosition() == 0.2f, tt::tolerance(1e-5f));
 
     manager.destroyAnimationInstance(instance);
 }

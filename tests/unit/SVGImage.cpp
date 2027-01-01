@@ -33,6 +33,7 @@
 #include <cmath>
 
 using namespace CEGUI;
+namespace tt = boost::test_tools;
 
 namespace
 {
@@ -108,7 +109,7 @@ BOOST_AUTO_TEST_CASE(FilledRectangle)
 {
     const DrawnShape shape = drawXML("<rect x=\"10\" y=\"20\" width=\"30\" height=\"40\" fill=\"#ff0000\" fill-opacity=\"0.5\"/>", 2.f);
     checkBounds(shape, 20.f, 40.f, 80.f, 120.f);
-    BOOST_CHECK_CLOSE(shape.area, 60.f * 80.f, 0.1f);
+    BOOST_TEST(shape.area == 60.f * 80.f, tt::tolerance(0.001f));
     BOOST_TEST((shape.colour == glm::vec4(1.f, 0.f, 0.f, 0.5f)));
 }
 
@@ -123,15 +124,15 @@ BOOST_AUTO_TEST_CASE(CircleAndEllipse)
     const float pi = 3.14159265f;
     const DrawnShape circle = drawXML("<circle cx=\"50\" cy=\"40\" r=\"20\"/>", 4.f);
     checkBounds(circle, 120.f, 80.f, 280.f, 240.f, 1.f);
-    BOOST_CHECK_CLOSE(circle.area, pi * 80.f * 80.f, 2.f);
+    BOOST_TEST(circle.area == pi * 80.f * 80.f, tt::tolerance(0.02f));
 
     const DrawnShape ellipse = drawXML("<ellipse cx=\"50\" cy=\"40\" rx=\"20\" ry=\"10\"/>", 4.f);
     checkBounds(ellipse, 120.f, 120.f, 280.f, 200.f, 1.f);
-    BOOST_CHECK_CLOSE(ellipse.area, pi * 80.f * 40.f, 2.f);
+    BOOST_TEST(ellipse.area == pi * 80.f * 40.f, tt::tolerance(0.02f));
 
     const DrawnShape ring = drawXML("<circle cx=\"50\" cy=\"50\" r=\"20\" fill=\"none\" stroke=\"black\" stroke-width=\"4\"/>", 4.f);
     checkBounds(ring, 112.f, 112.f, 288.f, 288.f, 1.f);
-    BOOST_CHECK_CLOSE(ring.area, 2.f * pi * 80.f * 16.f, 2.f);
+    BOOST_TEST(ring.area == 2.f * pi * 80.f * 16.f, tt::tolerance(0.02f));
 }
 
 BOOST_AUTO_TEST_CASE(LineCaps)

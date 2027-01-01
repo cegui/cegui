@@ -30,6 +30,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+namespace tt = boost::test_tools;
+
 struct SliderFixture
 {
     SliderFixture() :
@@ -56,7 +58,7 @@ struct SliderFixture
     void checkScroll(float delta, double expectedValue)
     {
         d_context.injectMouseWheelChange(delta);
-        BOOST_CHECK_CLOSE(d_slider->getCurrentValue(), expectedValue, 0.0001);
+        BOOST_TEST(d_slider->getCurrentValue() == expectedValue, tt::tolerance(1e-6));
     }
 
     CEGUI::GUIContext& d_context;
@@ -107,7 +109,7 @@ BOOST_AUTO_TEST_CASE(ThumbFillsTheTrack)
     for (const float height : {d_slider->getThumb()->getPixelSize().d_height, 5.f})
     {
         d_slider->setSize(CEGUI::USize(cegui_absdim(16.f), cegui_absdim(height)));
-        BOOST_CHECK_CLOSE(renderer->getValueFromThumb(), 4.0, 0.0001);
+        BOOST_TEST(renderer->getValueFromThumb() == 4.0, tt::tolerance(1e-6));
     }
 }
 

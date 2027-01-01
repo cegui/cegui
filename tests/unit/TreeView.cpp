@@ -40,6 +40,7 @@
 #include "CEGUI/views/TreeView.h"
 
 using namespace CEGUI;
+namespace tt = boost::test_tools;
 #define BOOST_REQUIRE_INDICES_EQUAL(i1, i2) BOOST_REQUIRE_EQUAL(i1.d_modelData, i2.d_modelData)
 
 //----------------------------------------------------------------------------//
@@ -619,11 +620,11 @@ BOOST_AUTO_TEST_CASE(SubtreeCollapsed_RenderedHeightIsRestored)
     const glm::vec2 expanderPos = items_pos + glm::vec2(expander_width / 2, font_height / 2);
     pressMouseButton(expanderPos, view);
     BOOST_REQUIRE_EQUAL(1, expanded_nodes.size());
-    BOOST_REQUIRE_CLOSE(view->getRenderedTotalHeight(), height * 4.f, 1.f);
+    BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() == height * 4.f, tt::tolerance(0.01f));
 
     pressMouseButton(expanderPos, view);
     BOOST_REQUIRE_EQUAL(1, collapsed_nodes.size());
-    BOOST_REQUIRE_CLOSE(view->getRenderedTotalHeight(), height, 0.1f);
+    BOOST_TEST_REQUIRE(view->getRenderedTotalHeight() == height, tt::tolerance(0.001f));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -29,6 +29,7 @@
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace tt = boost::test_tools;
 
 struct ItemViewKeyboardFixture : TestContext
 {
@@ -101,7 +102,7 @@ BOOST_AUTO_TEST_CASE(ArrowKeysScrollToTheItem)
             BOOST_REQUIRE(maxPosition > 0.f);
 
             pressKey(view, Key::Scan::ArrowDown);
-            BOOST_TEST(scrollbar.getScrollPosition() == maxPosition, boost::test_tools::tolerance(0.01f));
+            BOOST_TEST(scrollbar.getScrollPosition() == maxPosition, tt::tolerance(0.01f));
             pressKey(view, Key::Scan::ArrowUp);
             BOOST_TEST(scrollbar.getScrollPosition() == 0.f);
         }
@@ -122,12 +123,12 @@ BOOST_AUTO_TEST_CASE(TreeViewScrollsToSubtreeItems)
     // A closed subtree scrolls to its parent, which is the last of the 4 items
     view.ensureIndexIsVisible(child);
     const float closedPosition = scrollbar.getScrollPosition();
-    BOOST_TEST(closedPosition == scrollbar.getDocumentSize() - scrollbar.getPageSize(), boost::test_tools::tolerance(0.01f));
+    BOOST_TEST(closedPosition == scrollbar.getDocumentSize() - scrollbar.getPageSize(), tt::tolerance(0.01f));
 
     view.expandAllSubtrees();
     view.ensureIndexIsVisible(child);
     BOOST_TEST(scrollbar.getScrollPosition() > closedPosition);
-    BOOST_TEST(scrollbar.getScrollPosition() == scrollbar.getDocumentSize() - scrollbar.getPageSize(), boost::test_tools::tolerance(0.01f));
+    BOOST_TEST(scrollbar.getScrollPosition() == scrollbar.getDocumentSize() - scrollbar.getPageSize(), tt::tolerance(0.01f));
 }
 
 BOOST_AUTO_TEST_CASE(TreeViewIsRedrawnIfTheExpanderMarginChanges)

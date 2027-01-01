@@ -32,6 +32,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 using namespace CEGUI;
+namespace tt = boost::test_tools;
 
 namespace
 {
@@ -144,8 +145,8 @@ BOOST_AUTO_TEST_CASE(RotatedFrameFollowsTheCursor)
     d_gui.injectMouseButtonUp(MouseButton::Left);
 
     const glm::vec2 position = frame->getUnclippedOuterRect().get().getPosition();
-    BOOST_CHECK_SMALL(position.x - 330, 1.f);
-    BOOST_CHECK_SMALL(position.y - 220, 1.f);
+    BOOST_TEST(position.x - 330 == 0.f, tt::tolerance(1.f));
+    BOOST_TEST(position.y - 220 == 0.f, tt::tolerance(1.f));
 }
 
 BOOST_AUTO_TEST_CASE(RotatedChildMovesWithItsParent)
