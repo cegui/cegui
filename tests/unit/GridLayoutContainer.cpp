@@ -103,4 +103,39 @@ BOOST_AUTO_TEST_CASE(MoveChildToCellGrowsTheGrid)
     BOOST_TEST(d_grid->getChildAtCell(3, 2) == button);
 }
 
+BOOST_AUTO_TEST_CASE(AddExistingChildToCell)
+{
+    d_grid->setGridDimensions(2, 2);
+    Window* const first = addButton(0, 0);
+    Window* const second = addButton(1, 0);
+
+    d_grid->addChildToCell(first, 1, 1);
+    BOOST_TEST(d_grid->getChildAtCell(1, 1) == first);
+    BOOST_TEST(d_grid->getChildAtCell(1, 0) == second);
+
+    BOOST_CHECK_THROW(d_grid->addChildToCell(first, 1, 0), InvalidRequestException);
+    d_grid->addChildToCell(first, 1, 0, true);
+    BOOST_TEST(d_grid->getChildAtCell(1, 0) == first);
+    BOOST_TEST(!WindowManager::getSingleton().isAlive(second));
+    BOOST_TEST(d_grid->getActualChildCount() == 1u);
+    BOOST_TEST(d_grid->getChildCount() == 4u);
+
+    d_grid->addChildToCell(first, 1, 0);
+    BOOST_TEST(d_grid->getChildAtCell(1, 0) == first);
+}
+
+BOOST_AUTO_TEST_CASE(AddExistingChildAtIndex)
+{
+    d_grid->setGridDimensions(2, 2);
+    Window* const first = addButton(0, 0);
+    Window* const second = addButton(1, 0);
+    d_grid->addChildAtIndex(second, 0);
+    BOOST_TEST(d_grid->getChildAtIndex(0) == second);
+    BOOST_TEST(d_grid->getChildAtIndex(1) == first);
+
+    Window* const third = WindowManager::getSingleton().createWindow("TaharezLook/Button");
+    d_grid->addChild(third);
+    BOOST_TEST(d_grid->getActualChildCount() == 3u);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

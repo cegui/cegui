@@ -271,6 +271,12 @@ void GridLayoutContainer::addChildAtIndex(Element* element, size_t index)
     // children are shifted until an empty cell or the end of the grid reached.
     // If the end was reached, exception is thrown because of insufficient space.
 
+    if (isChild(element))
+    {
+        LayoutContainer::moveChildToIndex(element, index);
+        return;
+    }
+
     size_t x, y;
     mapIndexToCell(index, x, y);
     validateGridCell(x, y);
@@ -333,8 +339,26 @@ void GridLayoutContainer::addChildToCell(Window* window, size_t gridX, size_t gr
     validateGridCell(gridX, gridY);
 
     const auto index = mapCellToIndex(gridX, gridY);
+    const bool alreadyChild = isChild(window);
+    if (alreadyChild && getChildAtIndex(index) == window)
+        return;
+
     if (!replace && !isDummy(*getChildAtIndex(index)))
         throw InvalidRequestException("Target cell is busy, set replace to true to replace existing item.");
+
+    // Move an existing child because addChild() ignores it
+    if (alreadyChild)
+    {
+        Window* const replaced = getChildAtIndex(index);
+        if (!isDummy(*replaced))
+        {
+            removeChild(replaced);
+            if (replaced->isDestroyedByParent())
+                WindowManager::getSingleton().destroyWindow(replaced);
+        }
+        swapChildren(getChildIndex(window), index);
+        return;
+    }
 
     d_requestedChildIdx = index;
     addChild(window);
