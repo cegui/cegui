@@ -1043,7 +1043,8 @@ bool GUIContext::injectMouseMove(float dx, float dy)
         if (args.handled && !window->isCursorInputPropagationEnabled())
             return true;
 
-        if (window == modalWindow)
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow)
             break;
 
         window = window->getParent();
@@ -1070,7 +1071,8 @@ bool GUIContext::sendScrollEvent(float delta, Window* window)
         if (args.handled)
             return true;
 
-        if (window == modalWindow)
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow)
             break;
 
         window = window->getParent();
@@ -1232,7 +1234,8 @@ bool GUIContext::injectMouseButtonDown(MouseButton button)
             consumed = true;
         }
 
-        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1346,7 +1349,8 @@ bool GUIContext::injectMouseButtonUp(MouseButton button)
             consumed = true;
         }
 
-        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1370,7 +1374,8 @@ bool GUIContext::injectMouseButtonClick(MouseButton button)
         if (args.handled)
             return true;
 
-        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1391,7 +1396,8 @@ bool GUIContext::injectMouseButtonDoubleClick(MouseButton button)
         if (args.handled)
             return true;
 
-        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1412,7 +1418,8 @@ bool GUIContext::injectMouseButtonTripleClick(MouseButton button)
         if (args.handled)
             return true;
 
-        if (window == modalWindow || !window->isCursorInputPropagationEnabled())
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow || !window->isCursorInputPropagationEnabled())
             break;
 
         window = window->getParent();
@@ -1435,7 +1442,8 @@ bool GUIContext::injectKeyDown(Key::Scan scanCode)
         if (args.handled)
             return true;
 
-        if (window == modalWindow)
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow)
             break;
 
         window = window->getParent();
@@ -1467,7 +1475,8 @@ bool GUIContext::injectKeyUp(Key::Scan scanCode)
         if (args.handled)
             return true;
 
-        if (window == modalWindow)
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow)
             break;
 
         window = window->getParent();
@@ -1497,7 +1506,8 @@ bool GUIContext::injectChar(char32_t codePoint)
         if (args.handled)
             return true;
 
-        if (window == modalWindow)
+        // Stop if an event handler removed or destroyed the window
+        if (window->getGUIContextPtr() != this || window == modalWindow)
             break;
 
         window = window->getParent();

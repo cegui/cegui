@@ -307,4 +307,56 @@ BOOST_AUTO_TEST_CASE(CheckboxOfADisabledParentIgnoresKeys)
     BOOST_TEST_REQUIRE(checkbox->isSelected());
 }
 
+BOOST_AUTO_TEST_CASE(RemovedWindowDoesNotSendTheInputToItsParent)
+{
+    struct Input
+    {
+        const String& event;
+        void (*inject)(GUIContext&);
+    };
+    const Input inputs[] = {
+        { Window::EventCursorMove, [](GUIContext& context) { context.injectMousePosition(60.f, 60.f); } },
+        { Window::EventScroll, [](GUIContext& context) { context.injectMouseWheelChange(1.f); } },
+        { Window::EventClick, [](GUIContext& context) { context.injectMouseButtonClick(MouseButton::Left); } },
+        { Window::EventDoubleClick, [](GUIContext& context) { context.injectMouseButtonDoubleClick(MouseButton::Left); } },
+        { Window::EventTripleClick, [](GUIContext& context) { context.injectMouseButtonTripleClick(MouseButton::Left); } },
+        { Window::EventMouseButtonDown, [](GUIContext& context) { context.injectMouseButtonDown(MouseButton::Right); } },
+        { Window::EventMouseButtonUp, [](GUIContext& context) { context.injectMouseButtonUp(MouseButton::Right); } },
+        { Window::EventKeyDown, [](GUIContext& context) { context.injectKeyDown(Key::Scan::F5); } },
+        { Window::EventKeyUp, [](GUIContext& context) { context.injectKeyUp(Key::Scan::F5); } },
+        { Window::EventCharacterKey, [](GUIContext& context) { context.injectChar('a'); } }
+    };
+
+    GUIContext& context = d_window->getGUIContext();
+    for (const Input& input : inputs)
+    {
+        BOOST_TEST_CONTEXT(input.event)
+        {
+            Window* const parent = d_window->createChild("TaharezLook/FrameWindow");
+            Window* const child = parent->createChild("TaharezLook/FrameWindow");
+            for (Window* const window : { parent, child })
+            {
+                window->setSize(USize(cegui_absdim(100.f), cegui_absdim(100.f)));
+                window->setCursorInputPropagationEnabled(true);
+            }
+            context.injectMousePosition(50.f, 50.f);
+            child->activate();
+
+            int parentCount = 0;
+            int childCount = 0;
+            parent->subscribeEvent(input.event, [&]() { ++parentCount; });
+            child->subscribeEvent(input.event, [&](const EventArgs&)
+            {
+                ++childCount;
+                d_window->removeChild(parent);
+                return false;
+            });
+            input.inject(context);
+            BOOST_TEST(childCount == 1);
+            BOOST_TEST(parentCount == 0);
+            WindowManager::getSingleton().destroyWindow(parent);
+        }
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
