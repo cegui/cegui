@@ -313,21 +313,15 @@ void MenuItem::closePopupMenu(bool notify)
     // should we notify the parent menu base?
     // if we are attached to a menu base, we let it handle the "deactivation"
     auto menu = dynamic_cast<MenuBase*>(d_ownerList);
-    if (notify && menu)
+    // only if the menu base does not allow multiple popups
+    if (notify && menu && !menu->isMultiplePopupsAllowed())
     {
-        // only if the menu base does not allow multiple popups
-        if (!menu->isMultiplePopupsAllowed())
-        {
-            menu->changePopupMenuItem(nullptr);
-            return; // the rest is handled when the menu base eventually call us again itself
-        }
+        menu->changePopupMenuItem(nullptr);
+        return; // the rest is handled when the menu base eventually call us again itself
     }
-    // otherwise we do ourselves
-    else
-    {
-        // match up with Menubar::changePopupMenu
-        d_popup->closePopupMenu(false);
-    }
+
+    // otherwise we do ourselves, match up with Menubar::changePopupMenu
+    d_popup->closePopupMenu(false);
 
     d_opened = false;
     invalidate();
@@ -484,7 +478,11 @@ void MenuItem::onTextChanged(WindowEventArgs& e)
 void MenuItem::onDeactivated(ActivationEventArgs& e)
 {
     ItemEntry::onDeactivated(e);
-    closePopupMenu();
+
+    // Keep the popup open if multiple are allowed because opening another one takes the focus
+    auto menu = dynamic_cast<MenuBase*>(d_ownerList);
+    if (!menu || !menu->isMultiplePopupsAllowed())
+        closePopupMenu();
 }
 
 //----------------------------------------------------------------------------//
