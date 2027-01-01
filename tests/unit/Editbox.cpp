@@ -28,11 +28,14 @@
 #include "CEGUI/System.h"
 #include "CEGUI/text/TextUtils.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <vector>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 struct EditboxFixture : TestContext
 {
@@ -154,7 +157,7 @@ BOOST_AUTO_TEST_CASE(DoubleClickAtWordStartSelectsThatWord)
     BOOST_TEST(d_editbox->getSelectionEnd() == 7u);
 }
 
-BOOST_AUTO_TEST_CASE(ClickAboveOrBelowTextMovesCaret)
+BOOST_DATA_TEST_CASE(ClickAboveOrBelowTextMovesCaret, bdata::make({20.f, 180.f}), y)
 {
     setSize(300.f, 200.f);
     d_editbox->setText("abcdefghijklmnop");
@@ -164,12 +167,9 @@ BOOST_AUTO_TEST_CASE(ClickAboveOrBelowTextMovesCaret)
     BOOST_TEST_REQUIRE(index > 0u);
     BOOST_TEST_REQUIRE(index < 16u);
 
-    for (const float y : { 20.f, 180.f })
-    {
-        d_editbox->setCaretIndex(0);
-        click(60.f, y);
-        BOOST_TEST(d_editbox->getCaretIndex() == index);
-    }
+    d_editbox->setCaretIndex(0);
+    click(60.f, y);
+    BOOST_TEST(d_editbox->getCaretIndex() == index);
 }
 
 BOOST_AUTO_TEST_CASE(UndoScrollsToCaret)

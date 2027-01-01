@@ -25,9 +25,12 @@
 #include "TestContext.h"
 #include "CEGUI/widgets/GridLayoutContainer.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 struct GridLayoutContainerFixture : TestContext
 {
@@ -61,16 +64,13 @@ BOOST_AUTO_TEST_CASE(ShrinkingKeepsTheWindowsOfTheCells)
     BOOST_TEST(d_grid->getChildAtIndex(0) == button);
 }
 
-BOOST_AUTO_TEST_CASE(EmptyGridRejectsAnIndex)
+BOOST_DATA_TEST_CASE(EmptyGridRejectsAnIndex, bdata::make({true, false}), rowMajor)
 {
-    for (const bool rowMajor : {true, false})
-    {
-        d_grid->setGridDimensions(0, 0);
-        d_grid->setRowMajor(rowMajor);
-        Window* const button = WindowManager::getSingleton().createWindow("TaharezLook/Button");
-        BOOST_CHECK_THROW(d_grid->addChildAtIndex(button, 0), InvalidRequestException);
-        WindowManager::getSingleton().destroyWindow(button);
-    }
+    d_grid->setGridDimensions(0, 0);
+    d_grid->setRowMajor(rowMajor);
+    Window* const button = WindowManager::getSingleton().createWindow("TaharezLook/Button");
+    BOOST_CHECK_THROW(d_grid->addChildAtIndex(button, 0), InvalidRequestException);
+    WindowManager::getSingleton().destroyWindow(button);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

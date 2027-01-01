@@ -26,9 +26,12 @@
 #include "CEGUI/views/TreeView.h"
 #include "CEGUI/widgets/Scrollbar.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 namespace tt = boost::test_tools;
 
 struct ItemViewKeyboardFixture : TestContext
@@ -70,43 +73,31 @@ struct ItemViewKeyboardFixture : TestContext
 
 BOOST_FIXTURE_TEST_SUITE(ItemViewKeyboard, ItemViewKeyboardFixture)
 
-BOOST_AUTO_TEST_CASE(ArrowKeysFollowTheSortOrder)
+BOOST_DATA_TEST_CASE(ArrowKeysFollowTheSortOrder, bdata::make({"TaharezLook/ListView", "TaharezLook/TreeView"}), type)
 {
-    for (const char* type : {"TaharezLook/ListView", "TaharezLook/TreeView"})
-    {
-        BOOST_TEST_CONTEXT(type)
-        {
-            const ItemView& ascending = createView(type, ViewSortMode::Ascending);
-            BOOST_TEST(pressKey(ascending, Key::Scan::ArrowDown) == "abc");
-            BOOST_TEST(pressKey(ascending, Key::Scan::ArrowUp) == "baa");
+    const ItemView& ascending = createView(type, ViewSortMode::Ascending);
+    BOOST_TEST(pressKey(ascending, Key::Scan::ArrowDown) == "abc");
+    BOOST_TEST(pressKey(ascending, Key::Scan::ArrowUp) == "baa");
 
-            const ItemView& descending = createView(type, ViewSortMode::Descending);
-            BOOST_TEST(pressKey(descending, Key::Scan::ArrowDown) == "cba");
+    const ItemView& descending = createView(type, ViewSortMode::Descending);
+    BOOST_TEST(pressKey(descending, Key::Scan::ArrowDown) == "cba");
 
-            const ItemView& unsorted = createView(type, ViewSortMode::NoSorting);
-            BOOST_TEST(pressKey(unsorted, Key::Scan::ArrowDown) == "bca");
-        }
-    }
+    const ItemView& unsorted = createView(type, ViewSortMode::NoSorting);
+    BOOST_TEST(pressKey(unsorted, Key::Scan::ArrowDown) == "bca");
 }
 
-BOOST_AUTO_TEST_CASE(ArrowKeysScrollToTheItem)
+BOOST_DATA_TEST_CASE(ArrowKeysScrollToTheItem, bdata::make({"TaharezLook/ListView", "TaharezLook/TreeView"}), type)
 {
-    for (const char* type : {"TaharezLook/ListView", "TaharezLook/TreeView"})
-    {
-        BOOST_TEST_CONTEXT(type)
-        {
-            ItemView& view = createView(type, ViewSortMode::NoSorting);
-            d_context.draw();
-            const Scrollbar& scrollbar = *view.getVertScrollbar();
-            const float maxPosition = scrollbar.getDocumentSize() - scrollbar.getPageSize();
-            BOOST_TEST_REQUIRE(maxPosition > 0.f);
+    ItemView& view = createView(type, ViewSortMode::NoSorting);
+    d_context.draw();
+    const Scrollbar& scrollbar = *view.getVertScrollbar();
+    const float maxPosition = scrollbar.getDocumentSize() - scrollbar.getPageSize();
+    BOOST_TEST_REQUIRE(maxPosition > 0.f);
 
-            pressKey(view, Key::Scan::ArrowDown);
-            BOOST_TEST(scrollbar.getScrollPosition() == maxPosition, tt::tolerance(0.01f));
-            pressKey(view, Key::Scan::ArrowUp);
-            BOOST_TEST(scrollbar.getScrollPosition() == 0.f);
-        }
-    }
+    pressKey(view, Key::Scan::ArrowDown);
+    BOOST_TEST(scrollbar.getScrollPosition() == maxPosition, tt::tolerance(0.01f));
+    pressKey(view, Key::Scan::ArrowUp);
+    BOOST_TEST(scrollbar.getScrollPosition() == 0.f);
 }
 
 BOOST_AUTO_TEST_CASE(TreeViewScrollsToSubtreeItems)

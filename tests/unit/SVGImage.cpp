@@ -28,11 +28,14 @@
 #include "CEGUI/svg/SVGData.h"
 #include "CEGUI/svg/SVGImage.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <cmath>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 namespace tt = boost::test_tools;
 
 namespace
@@ -157,27 +160,23 @@ BOOST_AUTO_TEST_CASE(LineJoins)
     BOOST_TEST(round.area > bevel.area);
 }
 
-BOOST_AUTO_TEST_CASE(AntiAliasedShapesHaveTheSameSize)
+const char* const Shapes[] = {
+    "<rect x=\"20\" y=\"20\" width=\"50\" height=\"40\" stroke=\"black\" stroke-width=\"5\"/>",
+    "<circle cx=\"50\" cy=\"50\" r=\"20\"/>",
+    "<circle cx=\"50\" cy=\"50\" r=\"20\" stroke=\"black\" stroke-width=\"5\"/>",
+    "<ellipse cx=\"50\" cy=\"50\" rx=\"20\" ry=\"30\"/>",
+    "<ellipse cx=\"50\" cy=\"50\" rx=\"20\" ry=\"30\" stroke=\"black\" stroke-width=\"5\"/>",
+    "<line x1=\"20\" y1=\"20\" x2=\"80\" y2=\"60\" stroke=\"black\" stroke-width=\"5\" stroke-linecap=\"round\"/>",
+    "<polyline points=\"20,20 80,20 50,80\" fill=\"none\" stroke=\"black\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"square\"/>",
+    "<polyline points=\"20,20 80,20 50,80\" fill=\"none\" stroke=\"black\" stroke-width=\"5\" stroke-linejoin=\"bevel\"/>",
+    "<polygon points=\"20,20 80,20 50,80\" stroke=\"black\" stroke-width=\"5\" stroke-linejoin=\"miter\"/>"};
+
+BOOST_DATA_TEST_CASE(AntiAliasedShapesHaveTheSameSize, bdata::make(Shapes), shape)
 {
-    for (const char* shape : {
-        "<rect x=\"20\" y=\"20\" width=\"50\" height=\"40\" stroke=\"black\" stroke-width=\"5\"/>",
-        "<circle cx=\"50\" cy=\"50\" r=\"20\"/>",
-        "<circle cx=\"50\" cy=\"50\" r=\"20\" stroke=\"black\" stroke-width=\"5\"/>",
-        "<ellipse cx=\"50\" cy=\"50\" rx=\"20\" ry=\"30\"/>",
-        "<ellipse cx=\"50\" cy=\"50\" rx=\"20\" ry=\"30\" stroke=\"black\" stroke-width=\"5\"/>",
-        "<line x1=\"20\" y1=\"20\" x2=\"80\" y2=\"60\" stroke=\"black\" stroke-width=\"5\" stroke-linecap=\"round\"/>",
-        "<polyline points=\"20,20 80,20 50,80\" fill=\"none\" stroke=\"black\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"square\"/>",
-        "<polyline points=\"20,20 80,20 50,80\" fill=\"none\" stroke=\"black\" stroke-width=\"5\" stroke-linejoin=\"bevel\"/>",
-        "<polygon points=\"20,20 80,20 50,80\" stroke=\"black\" stroke-width=\"5\" stroke-linejoin=\"miter\"/>"})
-    {
-        BOOST_TEST_CONTEXT(shape)
-        {
-            const DrawnShape plain = drawXML(shape, 2.f, false);
-            const DrawnShape smooth = drawXML(shape, 2.f, true);
-            BOOST_TEST(smooth.vertexCount > plain.vertexCount);
-            checkBounds(smooth, plain.bounds.left(), plain.bounds.top(), plain.bounds.right(), plain.bounds.bottom(), 2.f);
-        }
-    }
+    const DrawnShape plain = drawXML(shape, 2.f, false);
+    const DrawnShape smooth = drawXML(shape, 2.f, true);
+    BOOST_TEST(smooth.vertexCount > plain.vertexCount);
+    checkBounds(smooth, plain.bounds.left(), plain.bounds.top(), plain.bounds.right(), plain.bounds.bottom(), 2.f);
 }
 
 BOOST_AUTO_TEST_CASE(Colours)

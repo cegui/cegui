@@ -27,7 +27,11 @@
 
 #include "CEGUI/String.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
+
+namespace bdata = boost::unit_test::data;
 
 // it's not worth it to test std::string, is it?
 #if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32) || (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
@@ -62,12 +66,14 @@ BOOST_AUTO_TEST_CASE(Equality)
 
     BOOST_TEST(name == CEGUI::String("Button"));
     BOOST_TEST(!(name != CEGUI::String("Button")));
+}
 
-    for (const CEGUI::String& other : { "", "Butto", "Button1", "Cutton" })
-    {
-        BOOST_TEST(name != other);
-        BOOST_TEST(!(name == other));
-    }
+BOOST_DATA_TEST_CASE(DifferentTextsAreNotEqual, bdata::make({"", "Butto", "Button1", "Cutton"}), text)
+{
+    const CEGUI::String name = "Button";
+    const CEGUI::String other = text;
+    BOOST_TEST(name != other);
+    BOOST_TEST(!(name == other));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

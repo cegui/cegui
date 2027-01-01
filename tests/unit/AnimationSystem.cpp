@@ -35,9 +35,13 @@
 
 #include "CEGUI/Exceptions.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <limits>
+
+namespace bdata = boost::unit_test::data;
 
 namespace tt = boost::test_tools;
 
@@ -295,23 +299,23 @@ BOOST_AUTO_TEST_CASE(InfiniteStepThrows)
     CEGUI::AnimationManager::getSingleton().destroyAnimationInstance(instance);
 }
 
+BOOST_DATA_TEST_CASE(ProgressionsStartAt0AndEndAt1, bdata::xrange(static_cast<int>(CEGUI::KeyFrame::Progression::BounceOut) + 1), index)
+{
+    using CEGUI::KeyFrame;
+    const auto progression = static_cast<KeyFrame::Progression>(index);
+
+    BOOST_TEST(KeyFrame::ease(progression, 0.0f) == 0.0f);
+    BOOST_TEST(KeyFrame::ease(progression, 1.0f) == 1.0f);
+    BOOST_TEST(KeyFrame::ease(progression, -1.0f) == 0.0f);
+    BOOST_TEST(KeyFrame::ease(progression, 2.0f) == 1.0f);
+
+    BOOST_TEST((KeyFrame::progressionFromString(KeyFrame::progressionToString(progression)) == progression));
+}
+
 BOOST_AUTO_TEST_CASE(Progressions)
 {
     using CEGUI::KeyFrame;
     using Progression = KeyFrame::Progression;
-
-    for (int i = 0; i <= static_cast<int>(Progression::BounceOut); ++i)
-    {
-        const auto progression = static_cast<Progression>(i);
-
-        // every progression starts at 0 and ends at 1
-        BOOST_TEST(KeyFrame::ease(progression, 0.0f) == 0.0f);
-        BOOST_TEST(KeyFrame::ease(progression, 1.0f) == 1.0f);
-        BOOST_TEST(KeyFrame::ease(progression, -1.0f) == 0.0f);
-        BOOST_TEST(KeyFrame::ease(progression, 2.0f) == 1.0f);
-
-        BOOST_TEST((KeyFrame::progressionFromString(KeyFrame::progressionToString(progression)) == progression));
-    }
 
     BOOST_TEST(KeyFrame::ease(Progression::QuadraticAccelerating, 0.5f) == 0.25f, tt::tolerance(0.0001f));
     BOOST_TEST(KeyFrame::ease(Progression::QuadraticOut, 0.5f) == 0.75f, tt::tolerance(0.0001f));

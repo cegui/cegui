@@ -27,9 +27,12 @@
 #include "CEGUI/widgets/Editbox.h"
 #include "CEGUI/widgets/PushButton.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 struct ComboboxFixture : TestContext
 {
@@ -123,9 +126,9 @@ BOOST_AUTO_TEST_CASE(DestroyedWithOpenList)
     BOOST_TEST(!isAlive());
 }
 
-BOOST_AUTO_TEST_CASE(ClosingWithoutAChoiceKeepsTheSelection)
+BOOST_DATA_TEST_CASE(ClosingWithoutAChoiceKeepsTheSelection, bdata::make({false, true}), clickOutside)
 {
-    const auto openAndLeave = [this](bool clickOutside)
+    const auto openAndLeave = [&]()
     {
         d_combobox->showDropList();
         d_combobox->getDropList()->setArmed(true);
@@ -147,23 +150,17 @@ BOOST_AUTO_TEST_CASE(ClosingWithoutAChoiceKeepsTheSelection)
         BOOST_TEST(!d_combobox->isDropDownListVisible());
     };
 
-    for (const bool clickOutside : {false, true})
-    {
-        BOOST_TEST_CONTEXT(clickOutside)
-        {
-            d_combobox->setText("Second");
-            openAndLeave(clickOutside);
-            BOOST_TEST(d_combobox->getText() == "Second");
-            BOOST_TEST_REQUIRE(d_combobox->getSelectedItem());
-            BOOST_TEST(d_combobox->getSelectedItem()->getText() == "Second");
+    d_combobox->setText("Second");
+    openAndLeave();
+    BOOST_TEST(d_combobox->getText() == "Second");
+    BOOST_TEST_REQUIRE(d_combobox->getSelectedItem());
+    BOOST_TEST(d_combobox->getSelectedItem()->getText() == "Second");
 
-            // The text is not in the list
-            d_combobox->setText("Other");
-            openAndLeave(clickOutside);
-            BOOST_TEST(d_combobox->getText() == "Other");
-            BOOST_TEST(!d_combobox->getSelectedItem());
-        }
-    }
+    // The text is not in the list
+    d_combobox->setText("Other");
+    openAndLeave();
+    BOOST_TEST(d_combobox->getText() == "Other");
+    BOOST_TEST(!d_combobox->getSelectedItem());
 
     selectFirstItem();
     BOOST_TEST(d_combobox->getText() == "First");

@@ -27,9 +27,12 @@
 #include "CEGUI/ImageManager.h"
 #include "CEGUI/text/PixmapFont.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 struct PixmapFontFixture
 {
@@ -50,9 +53,11 @@ BOOST_AUTO_TEST_CASE(MappingProperty)
     BOOST_TEST(!d_font.isCodepointAvailable('A'));
     d_font.setProperty("Mapping", "65,12.5,A");
     BOOST_TEST(d_font.isCodepointAvailable('A'));
+}
 
-    for (const char* mapping : {"", "65", "65,12.5", "65,12.5,"})
-        BOOST_CHECK_THROW(d_font.setProperty("Mapping", mapping), InvalidRequestException);
+BOOST_DATA_TEST_CASE(InvalidMappingsAreRejected, bdata::make({"", "65", "65,12.5", "65,12.5,"}), mapping)
+{
+    BOOST_CHECK_THROW(d_font.setProperty("Mapping", mapping), InvalidRequestException);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

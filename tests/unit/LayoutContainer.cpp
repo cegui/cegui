@@ -23,9 +23,12 @@
 #include "TestContext.h"
 #include "CEGUI/widgets/GridLayoutContainer.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 struct LayoutContainerFixture : TestContext
 {
@@ -59,35 +62,29 @@ struct LayoutContainerFixture : TestContext
 
 BOOST_FIXTURE_TEST_SUITE(LayoutContainerTests, LayoutContainerFixture)
 
-BOOST_AUTO_TEST_CASE(HiddenChildrenTakeNoSpace)
+BOOST_DATA_TEST_CASE(HiddenChildrenTakeNoSpace, bdata::make({true, false}), vertical)
 {
-    for (const bool vertical : {true, false})
+    LayoutContainer* const container = createContainer(vertical ? "VerticalLayoutContainer" : "HorizontalLayoutContainer");
+    Window* const first = createChild(20.f, 20.f);
+    Window* const large = createChild(60.f, 60.f);
+    Window* const last = createChild(20.f, 20.f);
+    large->hide(); // before it is added
+    for (Window* const child : {first, large, last})
+        container->addChild(child);
+
+    const auto check = [&](float lastPos, float length, float thickness)
     {
-        BOOST_TEST_CONTEXT((vertical ? "vertical" : "horizontal"))
-        {
-            LayoutContainer* const container = createContainer(vertical ? "VerticalLayoutContainer" : "HorizontalLayoutContainer");
-            Window* const first = createChild(20.f, 20.f);
-            Window* const large = createChild(60.f, 60.f);
-            Window* const last = createChild(20.f, 20.f);
-            large->hide(); // before it is added
-            for (Window* const child : {first, large, last})
-                container->addChild(child);
+        BOOST_TEST(container->needsLayouting());
+        container->layoutIfNecessary();
+        BOOST_TEST((vertical ? last->getYPosition() : last->getXPosition()).d_offset == lastPos);
+        checkSize(container, vertical ? thickness : length, vertical ? length : thickness);
+    };
 
-            const auto check = [&](float lastPos, float length, float thickness)
-            {
-                BOOST_TEST(container->needsLayouting());
-                container->layoutIfNecessary();
-                BOOST_TEST((vertical ? last->getYPosition() : last->getXPosition()).d_offset == lastPos);
-                checkSize(container, vertical ? thickness : length, vertical ? length : thickness);
-            };
-
-            check(35.f, 60.f, 30.f);
-            large->show();
-            check(105.f, 130.f, 70.f);
-            large->hide();
-            check(35.f, 60.f, 30.f);
-        }
-    }
+    check(35.f, 60.f, 30.f);
+    large->show();
+    check(105.f, 130.f, 70.f);
+    large->hide();
+    check(35.f, 60.f, 30.f);
 }
 
 BOOST_AUTO_TEST_CASE(HiddenChildrenTakeNoSpaceInAGrid)

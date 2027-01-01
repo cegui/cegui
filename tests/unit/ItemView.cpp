@@ -24,6 +24,8 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
 ***************************************************************************/
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "CEGUI/views/ListView.h"
@@ -34,6 +36,7 @@
 #include "TestContext.h"
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 //----------------------------------------------------------------------------//
 struct ItemViewFixture
@@ -241,19 +244,16 @@ BOOST_AUTO_TEST_CASE(ModelChangedAfterViewIsDestroyed)
 }
 
 //----------------------------------------------------------------------------//
-BOOST_AUTO_TEST_CASE(UnknownIconsAreNotDrawn)
+BOOST_DATA_TEST_CASE(UnknownIconsAreNotDrawn, bdata::make({"TaharezLook/ListView", "TaharezLook/TreeView"}), type)
 {
     StandardItemModel iconModel;
     iconModel.addItem(new StandardItem("Item", "Unknown/Icon"));
 
-    for (const char* type : {"TaharezLook/ListView", "TaharezLook/TreeView"})
-    {
-        TestContext context(Sizef(200.f, 200.f));
-        auto iconView = static_cast<ItemView*>(WindowManager::getSingleton().createWindow(type));
-        iconView->setModel(&iconModel);
-        context.d_context.setRootWindow(iconView);
-        BOOST_CHECK_NO_THROW(context.d_context.draw());
-    }
+    TestContext context(Sizef(200.f, 200.f));
+    auto iconView = static_cast<ItemView*>(WindowManager::getSingleton().createWindow(type));
+    iconView->setModel(&iconModel);
+    context.d_context.setRootWindow(iconView);
+    BOOST_CHECK_NO_THROW(context.d_context.draw());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

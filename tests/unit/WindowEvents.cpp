@@ -29,9 +29,13 @@
 #include "CEGUI/Window.h"
 #include "CEGUI/WindowManager.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <utility>
+
+namespace bdata = boost::unit_test::data;
 
 /*
  * Event handlers can remove, move and destroy the windows that are just being
@@ -235,24 +239,21 @@ BOOST_AUTO_TEST_CASE(SurfaceOwnerDestroyedWhenDrawn)
     BOOST_TEST(d_root->getChildCount() == 2);
 }
 
-BOOST_AUTO_TEST_CASE(HiddenMenusFireEventsAndLoseTheFocus)
+BOOST_DATA_TEST_CASE(HiddenMenusFireEventsAndLoseTheFocus, bdata::make({"TaharezLook/Menubar", "TaharezLook/PopupMenu"}), type)
 {
-    for (const char* type : {"TaharezLook/Menubar", "TaharezLook/PopupMenu"})
-    {
-        CEGUI::Window* const menu = d_root->createChild(type);
-        menu->show();
-        int hiddenCount = 0;
-        menu->subscribeEvent(CEGUI::Window::EventHidden, [&] { ++hiddenCount; });
-        menu->activate();
-        menu->captureInput();
-        BOOST_TEST_REQUIRE(menu->isFocused());
-        BOOST_TEST_REQUIRE(d_context.getInputCaptureWindow() == menu);
+    CEGUI::Window* const menu = d_root->createChild(type);
+    menu->show();
+    int hiddenCount = 0;
+    menu->subscribeEvent(CEGUI::Window::EventHidden, [&] { ++hiddenCount; });
+    menu->activate();
+    menu->captureInput();
+    BOOST_TEST_REQUIRE(menu->isFocused());
+    BOOST_TEST_REQUIRE(d_context.getInputCaptureWindow() == menu);
 
-        menu->hide();
-        BOOST_TEST(hiddenCount == 1);
-        BOOST_TEST(!menu->isFocused());
-        BOOST_TEST(!d_context.getInputCaptureWindow());
-    }
+    menu->hide();
+    BOOST_TEST(hiddenCount == 1);
+    BOOST_TEST(!menu->isFocused());
+    BOOST_TEST(!d_context.getInputCaptureWindow());
 }
 
 BOOST_AUTO_TEST_CASE(WindowCannotBecomeItsOwnAncestor)

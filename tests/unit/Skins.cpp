@@ -25,12 +25,15 @@
 #include "CEGUI/WindowFactoryManager.h"
 #include "CEGUI/falagard/WidgetLookManager.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <algorithm>
 #include <sstream>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 namespace
 {
@@ -55,6 +58,30 @@ std::vector<std::string> getSortedLines(const String& text)
     std::sort(lines.begin(), lines.end());
     return lines;
 }
+}
+
+namespace
+{
+struct PropertySample
+{
+    const char* type;
+    const char* property;
+    const char* value; //!< Can be nullptr
+};
+
+std::ostream& operator <<(std::ostream& stream, const PropertySample& sample)
+{
+    return stream << sample.type << " " << sample.property;
+}
+
+const PropertySample DirectionSamples[] = {
+    {"TaharezLook/ProgressBar", "VerticalProgress", nullptr}, {"TaharezLook/ProgressBar", "ReversedProgress", nullptr},
+    {"TaharezLook/Slider", "VerticalSlider", nullptr}, {"TaharezLook/Slider", "ReversedDirection", nullptr},
+    {"TaharezLook/VerticalScrollbar", "VerticalScrollbar", nullptr}};
+
+const PropertySample ChangedValueSamples[] = {
+    {"TaharezLook/PopupMenu", "AutoResizeEnabled", "false"}, {"TaharezLook/PopupMenu", "ItemSpacing", "10"},
+    {"TaharezLook/MenuItem", "AutoPopupTimeout", "0"}, {"TaharezLook/ProgressBar", "StepSize", "0"}};
 }
 
 BOOST_FIXTURE_TEST_SUITE(Skins, SkinsFixture)
@@ -125,55 +152,36 @@ BOOST_AUTO_TEST_CASE(WidgetsCanBeDrawnAndSaved)
     }
 }
 
-BOOST_AUTO_TEST_CASE(DirectionChangesAreDrawn)
+BOOST_DATA_TEST_CASE(DirectionChangesAreDrawn, bdata::make(DirectionSamples), sample)
 {
     Window* const root = WindowManager::getSingleton().createWindow("DefaultWindow");
     d_context.setRootWindow(root);
-    const std::pair<const char*, const char*> properties[] = {
-        {"TaharezLook/ProgressBar", "VerticalProgress"}, {"TaharezLook/ProgressBar", "ReversedProgress"},
-        {"TaharezLook/Slider", "VerticalSlider"}, {"TaharezLook/Slider", "ReversedDirection"},
-        {"TaharezLook/VerticalScrollbar", "VerticalScrollbar"}};
-    for (const auto& [type, property] : properties)
-    {
-        BOOST_TEST_CONTEXT(type << " " << property)
-        {
-            Window* const window = root->createChild(type);
-            window->setSize(USize(cegui_absdim(200.f), cegui_absdim(100.f)));
-            const Window* const thumb = window->isChild("__auto_thumb__") ? window->getChild("__auto_thumb__") : nullptr;
-            d_context.draw();
-            BOOST_TEST(!d_context.isDirty());
-            const glm::vec2 oldPosition = thumb ? thumb->getPixelPosition() : glm::vec2();
+    Window* const window = root->createChild(sample.type);
+    window->setSize(USize(cegui_absdim(200.f), cegui_absdim(100.f)));
+    const Window* const thumb = window->isChild("__auto_thumb__") ? window->getChild("__auto_thumb__") : nullptr;
+    d_context.draw();
+    BOOST_TEST(!d_context.isDirty());
+    const glm::vec2 oldPosition = thumb ? thumb->getPixelPosition() : glm::vec2();
 
-            window->setProperty(property, window->getProperty(property) == "true" ? "false" : "true");
-            BOOST_TEST(d_context.isDirty());
-            if (String(type) == "TaharezLook/Slider")
-            {
-                BOOST_TEST_REQUIRE(thumb);
-                BOOST_TEST((thumb->getPixelPosition() != oldPosition));
-            }
-        }
+    window->setProperty(sample.property, window->getProperty(sample.property) == "true" ? "false" : "true");
+    BOOST_TEST(d_context.isDirty());
+    if (String(sample.type) == "TaharezLook/Slider")
+    {
+        BOOST_TEST_REQUIRE(thumb);
+        BOOST_TEST((thumb->getPixelPosition() != oldPosition));
     }
 }
 
-BOOST_AUTO_TEST_CASE(ValuesThatDifferFromTheStartValueAreSaved)
+BOOST_DATA_TEST_CASE(ValuesThatDifferFromTheStartValueAreSaved, bdata::make(ChangedValueSamples), sample)
 {
     WindowManager& windows = WindowManager::getSingleton();
-    const char* const properties[][3] = {
-        {"TaharezLook/PopupMenu", "AutoResizeEnabled", "false"}, {"TaharezLook/PopupMenu", "ItemSpacing", "10"},
-        {"TaharezLook/MenuItem", "AutoPopupTimeout", "0"}, {"TaharezLook/ProgressBar", "StepSize", "0"}};
-    for (const auto& [type, property, value] : properties)
-    {
-        BOOST_TEST_CONTEXT(type << " " << property)
-        {
-            Window* const window = windows.createWindow(type);
-            BOOST_TEST(window->isPropertyDefault(property));
-            window->setProperty(property, value);
-            Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
-            BOOST_TEST(copy->getProperty(property) == value);
-            windows.destroyWindow(copy);
-            windows.destroyWindow(window);
-        }
-    }
+    Window* const window = windows.createWindow(sample.type);
+    BOOST_TEST(window->isPropertyDefault(sample.property));
+    window->setProperty(sample.property, sample.value);
+    Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
+    BOOST_TEST(copy->getProperty(sample.property) == sample.value);
+    windows.destroyWindow(copy);
+    windows.destroyWindow(window);
 }
 
 BOOST_AUTO_TEST_CASE(ClonedWidgetsAreTheSame)
@@ -202,7 +210,7 @@ BOOST_AUTO_TEST_CASE(ClonedWidgetsAreTheSame)
     }
 }
 
-BOOST_AUTO_TEST_CASE(EnabledFramesOfStaticWidgetsAreSaved)
+BOOST_DATA_TEST_CASE(EnabledFramesOfStaticWidgetsAreSaved, bdata::make({"FrameEnabled", "BackgroundEnabled"}), property)
 {
     // Use an empty look because the looks of all skins set both properties themselves
     const String type("Test/EmptyStatic");
@@ -215,14 +223,11 @@ BOOST_AUTO_TEST_CASE(EnabledFramesOfStaticWidgetsAreSaved)
 
     WindowManager& windows = WindowManager::getSingleton();
     Window* const window = windows.createWindow(type);
-    for (const char* const property : {"FrameEnabled", "BackgroundEnabled"})
-    {
-        BOOST_TEST(window->isPropertyDefault(property));
-        window->setProperty(property, "true");
-        Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
-        BOOST_TEST(copy->getProperty(property) == "true");
-        windows.destroyWindow(copy);
-    }
+    BOOST_TEST(window->isPropertyDefault(property));
+    window->setProperty(property, "true");
+    Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
+    BOOST_TEST(copy->getProperty(property) == "true");
+    windows.destroyWindow(copy);
     windows.destroyWindow(window);
 }
 

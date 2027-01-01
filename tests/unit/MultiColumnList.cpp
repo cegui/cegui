@@ -29,9 +29,12 @@
 #include "CEGUI/widgets/Scrollbar.h"
 #include "TestContext.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 namespace
 {
@@ -207,6 +210,31 @@ struct MultiColumnListGridFixture : TestContext
     CEGUI::MultiColumnList* d_list;
 };
 
+namespace
+{
+using Mode = CEGUI::MultiColumnList::SelectionMode;
+
+struct SelectionSample
+{
+    Mode mode;
+    unsigned int first; //!< Number of selected items after the first click
+    unsigned int second; //!< Number of selected items after the second click
+};
+
+std::ostream& operator <<(std::ostream& stream, const SelectionSample& sample)
+{
+    return stream << PropertyHelper<Mode>::toString(sample.mode);
+}
+
+const SelectionSample SelectionSamples[] = {
+    {Mode::RowSingle, 3, 3}, {Mode::RowMultiple, 3, 6},
+    {Mode::CellSingle, 1, 1}, {Mode::CellMultiple, 1, 2},
+    {Mode::ColumnSingle, 3, 3}, {Mode::ColumnMultiple, 3, 6},
+    // Only the second row or column can be selected
+    {Mode::NominatedRowSingle, 1, 1}, {Mode::NominatedRowMultiple, 1, 1},
+    {Mode::NominatedColumnSingle, 1, 1}, {Mode::NominatedColumnMultiple, 1, 1}};
+}
+
 BOOST_FIXTURE_TEST_SUITE(MultiColumnListGrid, MultiColumnListGridFixture)
 
 BOOST_AUTO_TEST_CASE(ColumnsAndRowsChange)
@@ -249,28 +277,14 @@ BOOST_AUTO_TEST_CASE(SortedRows)
     BOOST_TEST(d_list->addRow(new ListboxTextItem("bb"), 11) == 1u);
 }
 
-BOOST_AUTO_TEST_CASE(SelectionModes)
+BOOST_DATA_TEST_CASE(SelectionModes, bdata::make(SelectionSamples), sample)
 {
-    typedef CEGUI::MultiColumnList::SelectionMode Mode;
-    struct { Mode mode; unsigned int first; unsigned int second; } const expected[] = {
-        {Mode::RowSingle, 3, 3}, {Mode::RowMultiple, 3, 6},
-        {Mode::CellSingle, 1, 1}, {Mode::CellMultiple, 1, 2},
-        {Mode::ColumnSingle, 3, 3}, {Mode::ColumnMultiple, 3, 6},
-        // Only the second row or column can be selected
-        {Mode::NominatedRowSingle, 1, 1}, {Mode::NominatedRowMultiple, 1, 1},
-        {Mode::NominatedColumnSingle, 1, 1}, {Mode::NominatedColumnMultiple, 1, 1}};
     d_list->setNominatedSelectionColumnID(11);
     d_list->setNominatedSelectionRow(1);
-    for (const auto& entry : expected)
-    {
-        BOOST_TEST_CONTEXT(PropertyHelper<Mode>::toString(entry.mode))
-        {
-            d_list->setSelectionMode(entry.mode);
-            d_list->clearAllSelections();
-            BOOST_TEST(select(1, 1) == entry.first);
-            BOOST_TEST(select(2, 2) == entry.second);
-        }
-    }
+    d_list->setSelectionMode(sample.mode);
+    d_list->clearAllSelections();
+    BOOST_TEST(select(1, 1) == sample.first);
+    BOOST_TEST(select(2, 2) == sample.second);
 }
 
 BOOST_AUTO_TEST_CASE(FindItems)

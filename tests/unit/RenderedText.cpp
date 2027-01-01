@@ -34,11 +34,14 @@
 #include "CEGUI/text/RenderedText.h"
 #include "CEGUI/text/RenderedTextStyle.h"
 
+#include <boost/test/data/monomorphic.hpp>
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <cmath>
 
 using namespace CEGUI;
+namespace bdata = boost::unit_test::data;
 
 //! Fails after it has added a style for the first character
 class FailingTextParser : public TextParser
@@ -72,12 +75,12 @@ struct RenderedTextFixture
 
 BOOST_FIXTURE_TEST_SUITE(RenderedTextTests, RenderedTextFixture)
 
-BOOST_AUTO_TEST_CASE(InvalidTagsAreSkipped)
+BOOST_DATA_TEST_CASE(InvalidTagsAreSkipped,
+    bdata::make({"[vert-alignment='Unknown']", "[image-size='x']", "[padding='1']", "[font='Unknown']", "[colour='x']"}), tag)
 {
     const float width = getWidth("Text", &d_parser);
     BOOST_TEST(width > 0.f);
-    for (const char* tag : {"[vert-alignment='Unknown']", "[image-size='x']", "[padding='1']", "[font='Unknown']", "[colour='x']"})
-        BOOST_TEST(getWidth(String(tag) + "Text", &d_parser) == width);
+    BOOST_TEST(getWidth(String(tag) + "Text", &d_parser) == width);
 }
 
 BOOST_AUTO_TEST_CASE(FailedParserKeepsNoStyles)
