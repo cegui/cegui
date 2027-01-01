@@ -20,7 +20,9 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/GeometryBuffer.h"
 #include "CEGUI/RenderEffect.h"
+#include "CEGUI/RenderTarget.h"
 #include "CEGUI/RenderEffectManager.h"
 #include "CEGUI/RenderingWindow.h"
 #include "CEGUI/WindowFactoryManager.h"
@@ -249,6 +251,31 @@ BOOST_AUTO_TEST_CASE(OnlyAVisibleCursorRequestsARedraw)
     d_gui.draw();
     d_gui.setCursorPosition(glm::vec2(30, 30));
     BOOST_TEST(!d_gui.isRedrawNeeded());
+}
+
+BOOST_AUTO_TEST_CASE(PointOfATiltedSurfaceIsFound)
+{
+    Renderer& renderer = *System::getSingleton().getRenderer();
+    const RenderTarget& target = renderer.getDefaultRenderTarget();
+    const glm::vec2 centre(target.getArea().getWidth() * 0.5f, target.getArea().getHeight() * 0.5f);
+    const float viewDistance = centre.y / std::tan(glm::radians(15.f));
+    GeometryBuffer& buffer = renderer.createGeometryBufferTextured();
+    buffer.setTranslation(glm::vec3(10.f, 5.f, 0.f));
+    buffer.setPivot(glm::vec3(20.f, 15.f, 0.f));
+
+    for (const glm::vec3& axis : { glm::vec3(1, 0, 0), glm::vec3(0, 1, 0), glm::vec3(0, 0, 1) })
+    {
+        buffer.setRotation(glm::angleAxis(0.5f, axis));
+        const glm::vec2 expected(5.f, 25.f);
+        const glm::vec4 world = buffer.getModelMatrix() * glm::vec4(expected, 0.f, 1.f);
+        const glm::vec2 onScreen = centre + (glm::vec2(world) - centre) * viewDistance / (viewDistance + world.z);
+
+        glm::vec2 point(0.f);
+        target.unprojectPoint(buffer, onScreen, point);
+        BOOST_TEST(point.x == expected.x, tt::tolerance(0.01f));
+        BOOST_TEST(point.y == expected.y, tt::tolerance(0.01f));
+    }
+    renderer.destroyGeometryBuffer(buffer);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
