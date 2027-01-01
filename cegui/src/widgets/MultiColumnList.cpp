@@ -2549,6 +2549,19 @@ bool MultiColumnList::validateWindowRenderer(const WindowRenderer* renderer) con
 	return dynamic_cast<const MultiColumnListWindowRenderer*>(renderer) != nullptr;
 }
 
+//----------------------------------------------------------------------------//
+void MultiColumnList::clonePropertiesTo(Window& target) const
+{
+    Window::clonePropertiesTo(target);
+
+    auto& targetList = static_cast<MultiColumnList&>(target);
+    for (unsigned int i = targetList.getColumnCount(); i < getColumnCount(); ++i)
+    {
+        const ListHeaderSegment& segment = getHeaderSegmentForColumn(i);
+        targetList.addColumn(segment.getText(), segment.getID(), segment.getWidth());
+    }
+}
+
 /*************************************************************************
     Write xml properties for this MultiColumnList to a stream.
 *************************************************************************/

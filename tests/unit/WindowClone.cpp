@@ -154,6 +154,20 @@ BOOST_AUTO_TEST_CASE(AutoWindows)
     BOOST_TEST(copy->getChild("Button")->getParent() == copy);
 }
 
+BOOST_AUTO_TEST_CASE(ListColumns)
+{
+    auto* const list = create<MultiColumnList>(*d_root, "TaharezLook/MultiColumnList", "Source");
+    list->setSize(USize(cegui_absdim(300), cegui_absdim(200)));
+    list->addColumn("First", 7, cegui_absdim(50));
+    list->addColumn("Second", 8, cegui_reldim(0.5f));
+    list->setSortColumnByID(8);
+
+    MultiColumnList* const copy = clone(*list);
+    BOOST_TEST_REQUIRE(copy->getColumnCount() == 2u);
+    BOOST_TEST(copy->getColumnWithID(8) == 1u);
+    BOOST_TEST(copy->getSortColumnID() == 8u);
+}
+
 BOOST_AUTO_TEST_CASE(ScrolledContent)
 {
     auto* const pane = create<ScrollablePane>(*d_root, "TaharezLook/ScrollablePane", "Source");

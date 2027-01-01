@@ -1584,6 +1584,9 @@ protected:
     // overrides function in base class.
     int writePropertiesXML(XMLSerializer& xml_stream) const override;
 
+    //! Also copies the columns, but not the rows
+    void clonePropertiesTo(Window& target) const override;
+
     /*!
     \brief
         Causes the internal list to be (re)sorted.
