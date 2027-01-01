@@ -116,4 +116,17 @@ BOOST_AUTO_TEST_CASE(NoSizingEventWithoutSizing)
     BOOST_CHECK_EQUAL(d_sizingEndedCount, 0);
 }
 
+BOOST_AUTO_TEST_CASE(CaptionColourOfANestedFrameWindowIsSaved)
+{
+    using namespace CEGUI;
+    WindowManager& windows = WindowManager::getSingleton();
+    Window* const outer = windows.createWindow("TaharezLook/FrameWindow");
+    outer->createChild("TaharezLook/FrameWindow", "inner")->setProperty("CaptionColour", "ff112233");
+
+    Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*outer));
+    BOOST_TEST(copy->getChild("inner")->getProperty("CaptionColour") == "ff112233");
+    windows.destroyWindow(copy);
+    windows.destroyWindow(outer);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

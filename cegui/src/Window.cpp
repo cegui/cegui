@@ -2359,15 +2359,16 @@ bool Window::isPropertyAtDefault(const Property* property) const
                 WidgetLookManager::getSingleton().
                     getWidgetLook(getParent()->getLookNFeel());
 
-            // If this property is a target of a PropertyLink, we always report it as being at default.
-            WidgetLookFeel::StringSet propLinkDefNames = wlf.getPropertyLinkDefinitionNames(true);
-            if(propLinkDefNames.find(property->getName()) != propLinkDefNames.end())
-                return true;
-
-            // for an auto-window see if the property is is set via a Property
-            // tag within the WidgetComponent that defines it.
+            // Only auto-windows are defined by the look of the parent
             if (d_autoWindow)
             {
+                // If this property is a target of a PropertyLink, we always report it as being at default.
+                WidgetLookFeel::StringSet propLinkDefNames = wlf.getPropertyLinkDefinitionNames(true);
+                if(propLinkDefNames.find(property->getName()) != propLinkDefNames.end())
+                    return true;
+
+                // see if the property is set via a Property tag within
+                // the WidgetComponent that defines it.
                 // Check if a widget component with the name was added to the look
                 if(wlf.isWidgetComponentPresent(getName()))
                 {
