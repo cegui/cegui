@@ -558,7 +558,7 @@ void MenuItem::addMenuItemProperties()
     CEGUI_DEFINE_PROPERTY(MenuItem, float,
         "AutoPopupTimeout",
         "The time in seconds, which has to elapse before the popup window is opened/closed if the hovering state changes. Set negative number to disable auto-popup. Value is a float property value.",
-        &MenuItem::setAutoPopupTimeout, &MenuItem::getAutoPopupTimeout, 0.0f
+        &MenuItem::setAutoPopupTimeout, &MenuItem::getAutoPopupTimeout, -1.0f
     );
 }
 

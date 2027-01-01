@@ -155,4 +155,25 @@ BOOST_AUTO_TEST_CASE(DirectionChangesAreDrawn)
     }
 }
 
+BOOST_AUTO_TEST_CASE(ValuesThatDifferFromTheStartValueAreSaved)
+{
+    WindowManager& windows = WindowManager::getSingleton();
+    const char* const properties[][3] = {
+        {"TaharezLook/PopupMenu", "AutoResizeEnabled", "false"}, {"TaharezLook/PopupMenu", "ItemSpacing", "10"},
+        {"TaharezLook/MenuItem", "AutoPopupTimeout", "0"}, {"TaharezLook/ProgressBar", "StepSize", "0"}};
+    for (const auto& [type, property, value] : properties)
+    {
+        BOOST_TEST_CONTEXT(type << " " << property)
+        {
+            Window* const window = windows.createWindow(type);
+            BOOST_TEST(window->isPropertyDefault(property));
+            window->setProperty(property, value);
+            Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
+            BOOST_TEST(copy->getProperty(property) == value);
+            windows.destroyWindow(copy);
+            windows.destroyWindow(window);
+        }
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()

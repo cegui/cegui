@@ -288,6 +288,19 @@ void PopupMenu::addPopupMenuProperties()
         "FadeOutTime", "Property to get/set the fade out time in seconds of the popup menu.  Value is a float.",
         &PopupMenu::setFadeOutTime, &PopupMenu::getFadeOutTime, 0.0f
     );
+
+    // Replace properties of the base classes because popup menus start with other values
+    removeProperty("AutoResizeEnabled");
+    CEGUI_DEFINE_PROPERTY(PopupMenu, bool,
+        "AutoResizeEnabled", "Property to get/set the state of the auto resizing enabled setting for the popup menu.  Value is either \"true\" or \"false\".",
+        &PopupMenu::setAutoResizeEnabled, &PopupMenu::isAutoResizeEnabled, true
+    );
+
+    removeProperty("ItemSpacing");
+    CEGUI_DEFINE_PROPERTY(PopupMenu, float,
+        "ItemSpacing", "Property to get/set the item spacing of the popup menu.  Value is a float.",
+        &PopupMenu::setItemSpacing, &PopupMenu::getItemSpacing, 2.0f
+    );
 }
 
 }
