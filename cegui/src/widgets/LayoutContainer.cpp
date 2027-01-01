@@ -92,8 +92,9 @@ uint8_t LayoutContainer::handleAreaChanges(bool movedOnScreen, bool movedInParen
 //----------------------------------------------------------------------------//
 Rectf LayoutContainer::getUnclippedInnerRect_impl(bool skipAllPixelAlignment) const
 {
+    // The container has the size of its children, so their relative sizes should not depend on it
     if (!d_parent)
-        return Window::getUnclippedInnerRect_impl(skipAllPixelAlignment);
+        return Rectf(glm::vec2(0.f, 0.f), getRootContainerSize());
 
     return skipAllPixelAlignment ?
         d_parent->getUnclippedInnerRect().getFresh(true) :
@@ -105,7 +106,8 @@ Rectf LayoutContainer::getChildContentArea_impl(bool skipAllPixelAlignment) cons
 {
     if (!d_parent)
     {
-        return skipAllPixelAlignment ? Window::getChildContentArea(false).getFresh(true) : Window::getChildContentArea(false).get();
+        return Rectf((skipAllPixelAlignment ? getUnclippedOuterRect().getFresh(true) : getUnclippedOuterRect().get()).getPosition(),
+            getRootContainerSize());
     }
     else
     {

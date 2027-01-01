@@ -151,4 +151,23 @@ BOOST_DATA_TEST_CASE(AlignedChildrenStayInTheirCells,
     check(65.f, 45.f);
 }
 
+BOOST_AUTO_TEST_CASE(RelativeChildOfARootContainerKeepsItsSize)
+{
+    WindowManager::getSingleton().destroyWindow(d_context.getRootWindow());
+    auto* const container = static_cast<LayoutContainer*>(
+        WindowManager::getSingleton().createWindow("VerticalLayoutContainer"));
+    d_context.setRootWindow(container);
+
+    Window* const child = WindowManager::getSingleton().createWindow("DefaultWindow");
+    child->setSize(USize(cegui_reldim(0.5f), cegui_reldim(0.25f)));
+    container->addChild(child);
+    for (int i = 0; i < 3; ++i)
+    {
+        container->markNeedsLayouting();
+        container->layoutIfNecessary();
+        checkSize(child, 400.f, 150.f);
+        checkSize(container, 400.f, 150.f);
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
