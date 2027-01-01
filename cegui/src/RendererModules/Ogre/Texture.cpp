@@ -324,7 +324,7 @@ void OgreTexture::loadFromMemory(const void* buffer, const Sizef& buffer_size,
     stagingTexture->upload(box, d_texture, 0, nullptr, nullptr, true);
 
     if (dstBox.data)
-        delete static_cast<char*>(dstBox.data);
+        delete[] static_cast<char*>(dstBox.data);
 
     // remove the staging texture and notify that the texture is finished
     textureMgr->removeStagingTexture(stagingTexture);
