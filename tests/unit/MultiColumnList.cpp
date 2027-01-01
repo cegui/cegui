@@ -141,6 +141,22 @@ BOOST_AUTO_TEST_CASE(CopiedHeaderCanHaveNoColumns)
         WindowManager::getSingleton().destroyWindow(copy);
 }
 
+BOOST_AUTO_TEST_CASE(SortColumnIsSavedOnce)
+{
+    d_list->addColumn("second", 1, cegui_absdim(100));
+    d_list->addColumn("third", 2, cegui_absdim(100));
+    d_list->setSortColumnByID(2);
+
+    WindowManager& windows = WindowManager::getSingleton();
+    const String layout = windows.getLayoutAsString(*d_list);
+    const String property("name=\"SortColumnID\" value=\"2\"");
+    BOOST_TEST(layout.find(property) == layout.rfind(property));
+
+    Window* const copy = windows.loadLayoutFromString(layout);
+    BOOST_TEST(static_cast<CEGUI::MultiColumnList*>(copy)->getSortColumnID() == 2u);
+    windows.destroyWindow(copy);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 struct MultiColumnListGridFixture : TestContext

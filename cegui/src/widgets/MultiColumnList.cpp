@@ -2539,8 +2539,7 @@ bool MultiColumnList::validateWindowRenderer(const WindowRenderer* renderer) con
 int MultiColumnList::writePropertiesXML(XMLSerializer& xml_stream) const
 {
     // basically this is here to translate the columns in the list into
-    // instances of the <ColumnHeader> element.  Because the SortColumnID
-    // property requires the column to exist, we also write that out manually.
+    // instances of the <ColumnHeader> element.  The list header saves the sort column.
 
     // Dump all other properties first
     int propCnt = Window::writePropertiesXML(xml_stream);
@@ -2568,29 +2567,6 @@ int MultiColumnList::writePropertiesXML(XMLSerializer& xml_stream) const
         ++propCnt;
     }
 
-    // write out SortColumnID property, if any(!)
-    if(columnCount != 0)
-    {
-		try
-		{
-			std::uint32_t sortColumnID = getColumnWithID(getSortColumn());
-			if (sortColumnID != 0)
-			{
-                xml_stream.openTag(Property::XMLElementName)
-                    .attribute(Property::NameXMLAttributeName, "SortColumnID")
-                    .attribute(Property::ValueXMLAttributeName,
-                               PropertyHelper<std::uint32_t>::toString(sortColumnID))
-                    .closeTag();
-			    ++propCnt;
-			}
-		}
-		catch (InvalidRequestException&)
-		{
-			// This catches error(s) from the MultiLineColumnList for example
-			Logger::getSingleton().logEvent("MultiColumnList::writePropertiesXML - invalid sort column requested. Continuing...", LoggingLevel::Error);
-		}
-    }
-	
     return propCnt;
 }
 
