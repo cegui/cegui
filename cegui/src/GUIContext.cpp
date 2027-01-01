@@ -724,10 +724,21 @@ void GUIContext::showTooltip(bool force)
 
     d_tooltipEventConnections.clear();
 
+    // Event handlers may hide or destroy the tooltip, or destroy its source
+    const Window* const tooltip = d_tooltipWindow;
+    const auto isStopped = [this, tooltip] { return d_tooltipWindow != tooltip || !d_tooltipSource; };
+
     d_rootWindow->addChild(d_tooltipWindow);
+    if (isStopped())
+        return;
 
     d_tooltipWindow->setText(d_tooltipSource->getTooltipTextIncludingInheritance());
+    if (isStopped())
+        return;
+
     positionTooltip();
+    if (isStopped())
+        return;
 
     d_tooltipEventConnections.push_back(d_tooltipSource->subscribeEvent(
         Window::EventTooltipTextChanged, [this](const EventArgs& args)
@@ -750,6 +761,8 @@ void GUIContext::showTooltip(bool force)
     else
     {
         d_tooltipWindow->show(force);
+        if (isStopped())
+            return;
         fireEvent(EventTooltipActive, args, EventNamespace);
     }
 }

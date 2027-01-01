@@ -28,6 +28,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <utility>
+
 using namespace CEGUI;
 
 BOOST_AUTO_TEST_SUITE(TooltipTests)
@@ -56,6 +58,29 @@ BOOST_AUTO_TEST_CASE(IsPlacedNextToACursorWithoutAnImage)
     const CEGUI::Window* const tooltip = root->getChildAtIndex(1);
     BOOST_TEST(tooltip->getUnclippedOuterRect().get().left() == 120.f);
     BOOST_TEST(tooltip->getUnclippedOuterRect().get().top() == 130.f);
+}
+
+BOOST_AUTO_TEST_CASE(SourceDestroyedWhenShown)
+{
+    TestContext context(Sizef(800, 600));
+    GUIContext& gui = context.d_context;
+    CEGUI::Window* const root = WindowManager::getSingleton().createWindow("DefaultWindow");
+    root->setSize(USize(cegui_reldim(1), cegui_reldim(1)));
+    gui.setRootWindow(root);
+    CEGUI::Window* button = root->createChild("TaharezLook/Button");
+    button->setSize(USize(cegui_reldim(1), cegui_reldim(1)));
+    button->setTooltipText("tip");
+    gui.setDefaultTooltipType("TaharezLook/Tooltip");
+    root->subscribeEvent(Element::EventChildAdded, [&button]
+    {
+        if (CEGUI::Window* const destroyed = std::exchange(button, nullptr))
+            WindowManager::getSingleton().destroyWindow(destroyed);
+    });
+
+    gui.injectMousePosition(100, 100);
+    gui.injectTimePulse(gui.getTooltipHoverTime() + 0.1f);
+    BOOST_TEST(!button);
+    BOOST_TEST(!gui.getTooltipObject("TaharezLook/Tooltip")->isVisible());
 }
 
 BOOST_AUTO_TEST_CASE(TextOfAnotherLookIsMeasured)
