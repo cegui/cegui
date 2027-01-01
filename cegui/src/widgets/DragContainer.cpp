@@ -349,7 +349,8 @@ void DragContainer::onCaptureLost(WindowEventArgs& e)
 void DragContainer::onAlphaChanged(WindowEventArgs& e)
 {
     // store new value and re-set dragging alpha as required.
-    if (d_dragging)
+    // The own alpha is unchanged if only the alpha of a parent changed.
+    if (d_dragging && d_alpha != d_dragAlpha)
     {
         d_storedAlpha = d_alpha;
         d_alpha = d_dragAlpha;

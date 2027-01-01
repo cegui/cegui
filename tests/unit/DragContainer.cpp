@@ -163,4 +163,29 @@ BOOST_AUTO_TEST_CASE(ClickSentByCodePicksUp)
     BOOST_TEST(d_item->getCurrentDropTarget() == d_right);
 }
 
+BOOST_AUTO_TEST_CASE(AlphaIsRestoredIfTheParentAlphaChanged)
+{
+    BOOST_TEST(d_item->getAlpha() == d_item->getDragAlpha());
+    d_root->setAlpha(0.8f);
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST_REQUIRE(!d_item->isBeingDragged());
+    BOOST_TEST(d_item->getAlpha() == 1.f);
+}
+
+BOOST_AUTO_TEST_CASE(AlphaIsRestoredIfTheDragAlphaChanged)
+{
+    d_item->setDragAlpha(0.3f);
+    BOOST_TEST(d_item->getAlpha() == 0.3f);
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST(d_item->getAlpha() == 1.f);
+}
+
+BOOST_AUTO_TEST_CASE(AlphaSetDuringTheDragIsUsedAfterwards)
+{
+    d_item->setAlpha(0.7f);
+    BOOST_TEST(d_item->getAlpha() == d_item->getDragAlpha());
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST(d_item->getAlpha() == 0.7f);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
