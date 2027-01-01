@@ -198,7 +198,7 @@ static DYNLIB_HANDLE DynLibLoad(const String& name)
 
 //----------------------------------------------------------------------------//
 DynamicModule::DynamicModule(const String& name) :
-    d_pimpl(new Impl(name))
+    d_pimpl(std::make_unique<Impl>(name))
 {
 	if (name.empty())
 		return;
@@ -231,8 +231,6 @@ DynamicModule::DynamicModule(const String& name) :
     {
         const String msg = "Failed to load module '" +
             d_pimpl->d_moduleName + "': " + getFailureString();
-        delete d_pimpl;
-        d_pimpl = nullptr;
         throw GenericException(msg);
     }
 }
@@ -240,7 +238,6 @@ DynamicModule::DynamicModule(const String& name) :
 //----------------------------------------------------------------------------//
 DynamicModule::~DynamicModule()
 {
-    delete d_pimpl;
 }
 
 //----------------------------------------------------------------------------//

@@ -81,14 +81,14 @@ bool nameMatchesPattern(const String& name, const String& pattern)
 
 //----------------------------------------------------------------------------//
 MinizipResourceProvider::MinizipResourceProvider() :
-    d_pimpl(new Impl(true))
+    d_pimpl(std::make_unique<Impl>(true))
 {
 }
 
 //----------------------------------------------------------------------------//
 MinizipResourceProvider::MinizipResourceProvider(const String& archive,
                                                  bool loadLocal) :
-    d_pimpl(new Impl(loadLocal))
+    d_pimpl(std::make_unique<Impl>(loadLocal))
 {
     setArchive(archive);
 }
@@ -98,8 +98,6 @@ MinizipResourceProvider::~MinizipResourceProvider()
 {
     if (d_pimpl->d_zfile)
         closeArchive();
-
-    delete d_pimpl;
 }
 
 //----------------------------------------------------------------------------//

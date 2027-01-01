@@ -30,6 +30,8 @@
 #include "CEGUI/Base.h"
 #include "CEGUI/String.h"
 
+#include <memory>
+
 #if defined(__WIN32__) || defined(_WIN32)
     #ifndef WIN32_LEAN_AND_MEAN
         #define WIN32_LEAN_AND_MEAN
@@ -38,6 +40,11 @@
         #define NOMINMAX
     #endif
     #include <windows.h>
+#endif
+
+#if defined(_MSC_VER)
+#   pragma warning(push)
+#   pragma warning(disable : 4251)
 #endif
 
 namespace CEGUI
@@ -77,6 +84,9 @@ public:
     */
     ~DynamicModule();
 
+    DynamicModule(const DynamicModule&) = delete;
+    DynamicModule& operator =(const DynamicModule&) = delete;
+
     /*!
     \brief
         Return a String containing the name of the dynamic module.
@@ -100,9 +110,13 @@ public:
 
 private:
     struct Impl;
-    Impl* d_pimpl;
+    std::unique_ptr<Impl> d_pimpl;
 };
 
 }
+
+#if defined(_MSC_VER)
+#   pragma warning(pop)
+#endif
 
 #endif

@@ -32,7 +32,7 @@ namespace CEGUI
 
 BoundSlot::BoundSlot(Group group, const SubscriberSlot& subscriber, Event& event) :
     d_group(group),
-    d_subscriber(new SubscriberSlot(subscriber)),
+    d_subscriber(std::make_unique<SubscriberSlot>(subscriber)),
     d_event(&event)
 {}
 
@@ -41,7 +41,6 @@ BoundSlot::~BoundSlot()
 {
     disconnect();
     d_subscriber->cleanup();
-    delete d_subscriber;
 }
 
 //----------------------------------------------------------------------------//

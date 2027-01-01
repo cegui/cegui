@@ -31,11 +31,18 @@
 
 #include "CEGUI/DefaultResourceProvider.h"
 
+#include <memory>
+
 // NOTE: While the DefaultResourceProvider (DRP) was not originally intended
 // to be derived from, the purpose of this class is to extend the behavior of
 // the default implementation. The only difference is that this class will
 // attempt to load resources from a zip archive if the resource does not exist
 // outside the archive.
+
+#if defined(_MSC_VER)
+#   pragma warning(push)
+#   pragma warning(disable : 4251)
+#endif
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -49,6 +56,9 @@ public:
     MinizipResourceProvider();
     MinizipResourceProvider(const String& archive, bool loadLocal = true);
     ~MinizipResourceProvider(void);
+
+    MinizipResourceProvider(const MinizipResourceProvider&) = delete;
+    MinizipResourceProvider& operator =(const MinizipResourceProvider&) = delete;
 
     /*!
     \brief
@@ -73,10 +83,14 @@ protected:
     void closeArchive();
 
     struct Impl;
-    Impl* d_pimpl;
+    std::unique_ptr<Impl> d_pimpl;
 };
 
 } // End of  CEGUI namespace section
+
+#if defined(_MSC_VER)
+#   pragma warning(pop)
+#endif
 
 #endif
 

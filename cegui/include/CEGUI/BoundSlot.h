@@ -30,6 +30,13 @@
 #include "CEGUI/Base.h"
 #include "CEGUI/SubscriberSlot.h"
 
+#include <memory>
+
+#if defined(_MSC_VER)
+#   pragma warning(push)
+#   pragma warning(disable : 4251)
+#endif
+
 namespace CEGUI
 {
 /*!
@@ -112,10 +119,14 @@ private:
     friend class Event;
 
     Group           d_group;        //! The group the slot subscription used.
-    SubscriberSlot* d_subscriber;   //! The actual slot object.
+    std::unique_ptr<SubscriberSlot> d_subscriber; //! The actual slot object.
     Event*          d_event;        //! The event to which the slot was attached
 };
 
 } // End of  CEGUI namespace section
+
+#if defined(_MSC_VER)
+#   pragma warning(pop)
+#endif
 
 #endif  // end of guard _CEGUIBoundSlot_h_
