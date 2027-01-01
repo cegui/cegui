@@ -553,4 +553,38 @@ BOOST_AUTO_TEST_CASE(DisconnectAfterException)
     BOOST_TEST(getConnectionCount() == 0u);
 }
 
+BOOST_AUTO_TEST_CASE(GlobalEventsAreFoundByTheirFullName)
+{
+    CEGUI::GlobalEventSet& globalEvents = CEGUI::GlobalEventSet::getSingleton();
+    int calls = 0;
+    const CEGUI::Event::ScopedConnection connection = globalEvents.subscribeEvent("GlobalTest/Test", [&calls]() { ++calls; });
+
+    const auto check = [&]()
+    {
+        calls = 0;
+        CEGUI::EventArgs args;
+        d_set.fireEvent("Test", args, "GlobalTest");
+        BOOST_TEST(calls == 1);
+        d_set.fireEvent("Test", args, "OtherTest1");
+        d_set.fireEvent("Tesa", args, "GlobalTest");
+        d_set.fireEvent("Test", args, "");
+        BOOST_TEST(calls == 1);
+
+        globalEvents.setMutedState(true);
+        d_set.fireEvent("Test", args, "GlobalTest");
+        globalEvents.setMutedState(false);
+        BOOST_TEST(calls == 1);
+    };
+    check();
+
+    const std::vector<CEGUI::String> others = {"GlobalTest/A", "GlobalTest/B", "GlobalTest/C", "GlobalTest/D"};
+    for (const CEGUI::String& name : others)
+        globalEvents.addEvent(name);
+    check();
+
+    for (const CEGUI::String& name : others)
+        globalEvents.removeEvent(name);
+    globalEvents.removeEvent("GlobalTest/Test");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -81,6 +81,28 @@ namespace CEGUI
 	*************************************************************************/
 	void GlobalEventSet::fireEvent(const String& name, EventArgs& args, const String& eventNamespace)
 	{
+        if (isMuted())
+            return;
+
+        // Every event of every window comes here but only a few global events exist,
+        // so comparing their names is faster than building and hashing a new one
+        if (d_events.size() <= 4)
+        {
+            const size_t separator = eventNamespace.length();
+            const size_t length = separator + 1 + name.length();
+            for (const auto& [globalName, globalEvent] : d_events)
+            {
+                if (globalName.length() == length && globalName[separator] == '/' &&
+                    globalName.compare(0, separator, eventNamespace) == 0 &&
+                    globalName.compare(separator + 1, name.length(), name) == 0)
+                {
+                    (*globalEvent)(args);
+                    return;
+                }
+            }
+            return;
+        }
+
         // here we are very explicit about how we construct the event string.
         // Doing it 'longhand' like this saves significant time when compared
         // to the obvious - and previous - implementation:
