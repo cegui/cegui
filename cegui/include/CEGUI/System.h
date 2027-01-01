@@ -594,6 +594,12 @@ protected:
     //! output the standard log header
     void outputLogHeader();
 
+    //! Creates the logger and all other objects and reads the config file, used by the constructor.
+    void initialise(const String& configFile, const String& logFile);
+
+    //! Destroys everything that initialise() created, also if it was stopped by an exception.
+    void destroyObjects();
+
     //! create the other core system singleton objects (except the logger)
     void createSingletons();
 

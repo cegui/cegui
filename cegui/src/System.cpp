@@ -128,6 +128,24 @@ System::System(Renderer& renderer,
     // consider a UVector2 as a property {{0.5,0},{0.5,0}} could become {{0,5,0},{0,5,0}}
     setlocale(LC_NUMERIC, "C");
 
+    try
+    {
+        initialise(configFile, logFile);
+    }
+    catch (...)
+    {
+        destroyObjects();
+#ifdef CEGUI_USE_DEFAULT_LOGGER
+        if (d_ourLogger)
+            delete Logger::getSingletonPtr();
+#endif
+        throw;
+    }
+}
+
+//----------------------------------------------------------------------------//
+void System::initialise(const String& configFile, const String& logFile)
+{
     // Instantiate logger first (we have no file at this point, but entries will
     // be cached until we do)
     //
@@ -162,18 +180,9 @@ System::System(Renderer& renderer,
     Config_xmlHandler config;
     if (!configFile.empty())
     {
-        try
-        {
-            d_xmlParser->parseXMLFile(config, configFile,
-                                      config.CEGUIConfigSchemaName,
-                                      "");
-        }
-        catch (...)
-        {
-            // cleanup XML stuff safely (respecting d_ourXmlParser)
-            cleanupXMLParser();
-            throw;
-        }
+        d_xmlParser->parseXMLFile(config, configFile,
+                                  config.CEGUIConfigSchemaName,
+                                  "");
     }
 
     // Initialise logger if the user didn't create a logger beforehand
@@ -248,6 +257,12 @@ System::~System(void)
 
     }
 
+    destroyObjects();
+}
+
+//----------------------------------------------------------------------------//
+void System::destroyObjects()
+{
     cleanupImageCodec();
 
     // cleanup XML stuff
@@ -256,23 +271,25 @@ System::~System(void)
     //
     // perform cleanup in correct sequence
     //
-    // ensure no windows get created during destruction.  NB: I'm allowing the
-    // potential exception to escape here so as to make it obvious that client
-    // code should really be adjusted to not create windows during cleanup.
-    WindowManager::getSingleton().lock();
-    // destroy windows so it's safe to destroy factories
-    for(auto* i : d_guiContexts)
+    if (WindowManager* const windowManager = WindowManager::getSingletonPtr())
     {
-       i->destroyTooltips();
+        // ensure no windows get created during destruction.  NB: I'm allowing the
+        // potential exception to escape here so as to make it obvious that client
+        // code should really be adjusted to not create windows during cleanup.
+        windowManager->lock();
+        // destroy windows so it's safe to destroy factories
+        for (auto* i : d_guiContexts)
+            i->destroyTooltips();
+        windowManager->destroyAllWindows();
+        windowManager->cleanDeadPool();
     }
-    WindowManager::getSingleton().destroyAllWindows();
-    WindowManager::getSingleton().cleanDeadPool();
 
     // remove factories so it's safe to unload GUI modules
-    WindowFactoryManager::getSingleton().removeAllFactories();
+    if (WindowFactoryManager* const factoryManager = WindowFactoryManager::getSingletonPtr())
+        factoryManager->removeAllFactories();
 
     // Cleanup script module bindings
-    if (d_scriptModule)
+    if (d_scriptModule && WindowManager::getSingletonPtr())
         d_scriptModule->destroyBindings();
 
     // cleanup singletons
