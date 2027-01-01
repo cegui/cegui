@@ -1494,7 +1494,7 @@ bool MultiColumnList::selectRange(const MCLGridRef& start, const MCLGridRef& end
 
 			if (item)
 			{
-				modified |= setItemSelectState_impl(getItemGridReference(item), true);
+				modified |= setItemSelectState_impl(MCLGridRef(i, j), true);
 			}
 
 		}
