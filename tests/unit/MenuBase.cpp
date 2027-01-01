@@ -26,6 +26,7 @@
 #include "CEGUI/widgets/PopupMenu.h"
 
 #include <boost/test/unit_test.hpp>
+#include <vector>
 
 using namespace CEGUI;
 
@@ -61,6 +62,22 @@ BOOST_AUTO_TEST_CASE(ClosingOneOfMultiplePopups)
     BOOST_TEST(!d_items[0]->isOpened());
     BOOST_TEST(!d_items[0]->getPopupMenu()->isVisible());
     BOOST_TEST(d_items[1]->getPopupMenu()->isVisible());
+}
+
+BOOST_AUTO_TEST_CASE(OnlyOpenPopupsSendTheClosedEvent)
+{
+    d_menubar->setAllowMultiplePopups(true);
+    d_items[0]->openPopupMenu();
+    std::vector<const Window*> closedPopups;
+    d_menubar->subscribeEvent(MenuBase::EventPopupClosed, [&](const EventArgs& args)
+    {
+        closedPopups.push_back(static_cast<const WindowEventArgs&>(args).window);
+        return true;
+    });
+
+    d_menubar->setAllowMultiplePopups(false); // closes all popups
+    BOOST_TEST_REQUIRE(closedPopups.size() == 1u);
+    BOOST_TEST(closedPopups[0] == d_items[0]->getPopupMenu());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

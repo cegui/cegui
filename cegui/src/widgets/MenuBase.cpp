@@ -110,7 +110,7 @@ void MenuBase::closeAllChildPopups()
 
         if (auto menuItem = dynamic_cast<MenuItem*>(item))
         {
-            if (!menuItem->getPopupMenu())
+            if (!menuItem->getPopupMenu() || !menuItem->isOpened())
                 continue;
 
             WindowEventArgs we(menuItem->getPopupMenu());

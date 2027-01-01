@@ -242,11 +242,13 @@ BOOST_AUTO_TEST_CASE(MenuItemsDestroyedByClosedPopup)
     menubar->setAllowMultiplePopups(true);
     for (int i = 0; i < 3; ++i)
         menubar->createChild("TaharezLook/MenuItem")->createChild("TaharezLook/PopupMenu");
+    static_cast<MenuItem*>(menubar->getItemFromIndex(0))->openPopupMenu();
 
-    menubar->subscribeEvent(MenuBase::EventPopupClosed, [](const EventArgs& e)
+    menubar->subscribeEvent(MenuBase::EventPopupClosed, [menubar](const EventArgs&)
     {
-        Window* const popup = static_cast<const WindowEventArgs&>(e).window;
-        WindowManager::getSingleton().destroyWindow(popup->getParent());
+        while (menubar->getItemCount())
+            WindowManager::getSingleton().destroyWindow(menubar->getItemFromIndex(0));
+        WindowManager::getSingleton().cleanDeadPool();
         return true;
     });
     menubar->closeAllChildPopups();
