@@ -773,7 +773,10 @@ void Element::removeChild(Element* element)
 void Element::addChildAtIndex(Element* element, size_t index)
 {
     addChild(element);
-    moveChildToIndex(element, index);
+
+    // Some containers keep the child in an inner pane
+    if (element->isDescendantOf(this))
+        element->getParentElement()->moveChildToIndex(element, index);
 }
 
 //----------------------------------------------------------------------------//
