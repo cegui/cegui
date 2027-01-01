@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/Renderer.h"
+#include "CEGUI/RenderTarget.h"
 #include "CEGUI/GeometryBuffer.h"
 #include "CEGUI/RenderMaterial.h"
 #include "CEGUI/FontManager.h"
@@ -132,6 +133,12 @@ void Renderer::updateGeometryBufferTexCoords(const Texture* texture, const float
 {
     for (auto buffer : d_geometryBuffers)
         buffer->updateTextureCoordinates(texture, scaleFactor);
+}
+
+//----------------------------------------------------------------------------//
+void Renderer::destroyViewportTarget(RenderTarget* target)
+{
+    delete target;
 }
 
 //----------------------------------------------------------------------------//

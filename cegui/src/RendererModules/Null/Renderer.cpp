@@ -180,6 +180,14 @@ void NullRenderer::destroyTextureTarget(TextureTarget* target)
 }
 
 //----------------------------------------------------------------------------//
+RenderTarget* NullRenderer::createViewportTarget(const Rectf& area)
+{
+    RenderTarget* const target = new NullRenderTarget(*this);
+    target->setArea(area);
+    return target;
+}
+
+//----------------------------------------------------------------------------//
 void NullRenderer::destroyAllTextureTargets()
 {
     while (!d_textureTargets.empty())

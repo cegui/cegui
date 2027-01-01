@@ -70,6 +70,7 @@ public:
     GeometryBuffer& createGeometryBufferColoured(CEGUI::RefCounted<RenderMaterial> renderMaterial) override;
     TextureTarget* createTextureTarget(bool addStencilBuffer) override;
     void destroyTextureTarget(TextureTarget* target) override;
+    RenderTarget* createViewportTarget(const Rectf& area) override;
     void destroyAllTextureTargets() override;
     Texture& createTexture(const String& name) override;
     Texture& createTexture(const String& name,

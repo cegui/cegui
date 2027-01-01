@@ -208,6 +208,12 @@ void OpenGLRendererBase::destroyTextureTarget(TextureTarget* target)
 }
 
 //----------------------------------------------------------------------------//
+RenderTarget* OpenGLRendererBase::createViewportTarget(const Rectf& area)
+{
+    return new OpenGLViewportTarget(*this, area);
+}
+
+//----------------------------------------------------------------------------//
 void OpenGLRendererBase::destroyAllTextureTargets()
 {
     while (!d_textureTargets.empty())

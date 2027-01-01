@@ -208,6 +208,22 @@ public:
 
     /*!
     \brief
+        Creates a RenderTarget that draws to a part of the current framebuffer, for example for another GUIContext.
+
+    \param area
+        Position and size in pixels.
+
+    \return
+        - Target that should be destroyed with destroyViewportTarget() after the GUIContext that uses it.
+        - nullptr if the renderer does not support it.
+    */
+    virtual RenderTarget* createViewportTarget(const Rectf& area) { (void)area; return nullptr; }
+
+    //! Destroys a target of createViewportTarget(), nullptr is ignored
+    virtual void destroyViewportTarget(RenderTarget* target);
+
+    /*!
+    \brief
         Destroys all TextureTarget objects created by this Renderer.
     */
     virtual void destroyAllTextureTargets() = 0;

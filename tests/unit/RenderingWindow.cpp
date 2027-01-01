@@ -278,4 +278,24 @@ BOOST_AUTO_TEST_CASE(PointOfATiltedSurfaceIsFound)
     renderer.destroyGeometryBuffer(buffer);
 }
 
+BOOST_AUTO_TEST_CASE(SecondViewport)
+{
+    System& system = System::getSingleton();
+    Renderer& renderer = *system.getRenderer();
+    RenderTarget* const target = renderer.createViewportTarget(Rectf(100.f, 50.f, 500.f, 350.f));
+    BOOST_TEST_REQUIRE(target);
+    GUIContext& context = system.createGUIContext(*target);
+    BOOST_TEST(context.getSurfaceSize() == Sizef(400.f, 300.f));
+
+    Window* const root = WindowManager::getSingleton().createWindow("DefaultWindow");
+    context.setRootWindow(root);
+    BOOST_TEST(root->getPixelSize() == Sizef(400.f, 300.f));
+    context.draw();
+
+    system.destroyGUIContext(context);
+    renderer.destroyViewportTarget(target);
+    renderer.destroyViewportTarget(nullptr);
+    WindowManager::getSingleton().destroyWindow(root);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
