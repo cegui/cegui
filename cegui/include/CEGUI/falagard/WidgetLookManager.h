@@ -147,6 +147,12 @@ namespace CEGUI
         */
         const WidgetLookFeel& getWidgetLook(const String& widget) const;
 
+        //! Returns a number that changes when looks or imagery sections are added, renamed or removed.
+        static std::uint64_t getGeneration() { return s_generation; }
+
+        //! Makes all SectionSpecifications search their section again. Call it after imagery sections were changed.
+        static void notifyImagerySectionsChanged() { ++s_generation; }
+
 
         /*!
         \brief
@@ -295,6 +301,7 @@ namespace CEGUI
         static const String FalagardSchemaName; 
         //! holds default resource group
         static String d_defaultResourceGroup;
+        static std::uint64_t s_generation; //!< see getGeneration()
 
 
         //! Typedef for a map of Strings to WidgetLookFeel instances

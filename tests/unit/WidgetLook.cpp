@@ -363,4 +363,31 @@ BOOST_AUTO_TEST_CASE(ClosingTooManyTagsIsIgnored)
     BOOST_TEST(stream.str() == text);
 }
 
+//----------------------------------------------------------------------------//
+BOOST_AUTO_TEST_CASE(SectionsAreSearchedAgainAfterChanges)
+{
+    WidgetLookManager& looks = WidgetLookManager::getSingleton();
+    WidgetLookFeel newLook("SectionTest", "");
+    newLook.addImagerySection(ImagerySection("first"));
+    looks.addWidgetLook(std::move(newLook));
+    WidgetLookFeel& look = *looks.getWidgetLookPointerMap().at("SectionTest");
+
+    const SectionSpecification spec("SectionTest", "first", "", "", "");
+    BOOST_TEST(&spec.getImagerySection() == &look.getImagerySection("first"));
+
+    look.addImagerySection(ImagerySection("first"));
+    BOOST_TEST(&spec.getImagerySection() == &look.getImagerySection("first"));
+
+    look.renameImagerySection("first", "second");
+    BOOST_CHECK_THROW(spec.getImagerySection(), UnknownObjectException);
+    look.renameImagerySection("second", "first");
+    BOOST_TEST(&spec.getImagerySection() == &look.getImagerySection("first"));
+
+    look.clearImagerySections();
+    BOOST_CHECK_THROW(spec.getImagerySection(), UnknownObjectException);
+
+    looks.eraseWidgetLook("SectionTest");
+    BOOST_CHECK_THROW(spec.getImagerySection(), UnknownObjectException);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

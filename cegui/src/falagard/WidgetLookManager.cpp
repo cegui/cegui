@@ -39,6 +39,7 @@ namespace CEGUI
     template<> WidgetLookManager* Singleton<WidgetLookManager>::ms_Singleton = nullptr;
     const String WidgetLookManager::FalagardSchemaName("Falagard.xsd");
     String WidgetLookManager::d_defaultResourceGroup;
+    std::uint64_t WidgetLookManager::s_generation = 1;
     ////////////////////////////////////////////////////////////////////////////////
 
     WidgetLookManager::WidgetLookManager()
@@ -51,6 +52,8 @@ namespace CEGUI
 
     WidgetLookManager::~ WidgetLookManager()
     {
+        notifyImagerySectionsChanged();
+
         String addressStr = SharedStringstream::GetPointerAddressAsString(this);
 
         Logger::getSingleton().logEvent("CEGUI::WidgetLookManager Singleton "
@@ -159,6 +162,7 @@ namespace CEGUI
         if (wlf != d_widgetLooks.end())
         {
             d_widgetLooks.erase(wlf);
+            notifyImagerySectionsChanged();
         }
         else
         {
@@ -171,6 +175,7 @@ namespace CEGUI
     void WidgetLookManager::eraseAllWidgetLooks()
     {
         d_widgetLooks.clear();
+        notifyImagerySectionsChanged();
     }
 
     void WidgetLookManager::addWidgetLook(WidgetLookFeel&& look)
@@ -182,6 +187,7 @@ namespace CEGUI
         }
 
         d_widgetLooks.insert_or_assign(look.getName(), std::move(look));
+        notifyImagerySectionsChanged();
     }
 
     void WidgetLookManager::writeWidgetLookToStream(const String& name, OutStream& out_stream) const

@@ -197,6 +197,7 @@ void WidgetLookFeel::addImagerySection(ImagerySection&& section)
     }
 
     d_imagerySectionMap.emplace(section.getName(), std::move(section));
+    WidgetLookManager::notifyImagerySectionsChanged();
 }
 
 //---------------------------------------------------------------------------//
@@ -214,6 +215,7 @@ void WidgetLookFeel::renameImagerySection(const String& oldName, const String& n
     itOld->second.setName(newName);
     d_imagerySectionMap.emplace(newName, std::move(itOld->second));
     d_imagerySectionMap.erase(itOld);
+    WidgetLookManager::notifyImagerySectionsChanged();
 }
 
 //---------------------------------------------------------------------------//
@@ -267,6 +269,7 @@ void WidgetLookFeel::addPropertyInitialiser(const PropertyInitialiser& initialis
 void WidgetLookFeel::clearImagerySections()
 {
     d_imagerySectionMap.clear();
+    WidgetLookManager::notifyImagerySectionsChanged();
 }
 
 //---------------------------------------------------------------------------//

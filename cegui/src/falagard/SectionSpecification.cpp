@@ -76,10 +76,12 @@ namespace CEGUI
         if (!shouldBeDrawn(srcWindow))
             return;
 
+        const ImagerySection* section = findImagerySection();
+        if (!section)
+            return;
+
         try
         {
-            const ImagerySection& section = getImagerySection();
-
             // decide what colours are to be used
             ColourRect finalColours;
             initColourRectForOverride(srcWindow, finalColours);
@@ -88,7 +90,7 @@ namespace CEGUI
                 finalColours *= *modcols;
 
             // render the imagery section
-            section.render(srcWindow, &finalColours, clipper);
+            section->render(srcWindow, &finalColours, clipper);
         }
         // do nothing here, errors are non-faltal and are logged for debugging purposes.
         catch (Exception&)
@@ -103,10 +105,12 @@ namespace CEGUI
         if (!shouldBeDrawn(srcWindow))
             return;
 
+        const ImagerySection* section = findImagerySection();
+        if (!section)
+            return;
+
         try
         {
-            const ImagerySection& section = getImagerySection();
-
             // decide what colours are to be used
             ColourRect finalColours;
             initColourRectForOverride(srcWindow, finalColours);
@@ -115,7 +119,7 @@ namespace CEGUI
                 finalColours *= *modcols;
 
             // render the imagery section
-            section.render(srcWindow, baseRect, &finalColours, clipper);
+            section->render(srcWindow, baseRect, &finalColours, clipper);
         }
         // do nothing here, errors are non-faltal and are logged for debugging purposes.
         catch (Exception&)
@@ -134,18 +138,42 @@ namespace CEGUI
 
     const ImagerySection& SectionSpecification::getImagerySection() const
     {
+        if (const ImagerySection* section = findImagerySection())
+            return *section;
+
         return WidgetLookManager::getSingleton().getWidgetLook(d_owner).getImagerySection(d_sectionName);
     }
 
+    const ImagerySection* SectionSpecification::findImagerySection() const
+    {
+        const std::uint64_t generation = WidgetLookManager::getGeneration();
+        if (d_cachedGeneration != generation)
+        {
+            d_cachedGeneration = generation;
+            d_cachedSection = nullptr;
+
+            try
+            {
+                d_cachedSection = &WidgetLookManager::getSingleton().getWidgetLook(d_owner).getImagerySection(d_sectionName);
+            }
+            // The exception has already written the error to the log
+            catch (UnknownObjectException&)
+            {}
+        }
+
+        return d_cachedSection;
+    }
 
     void SectionSpecification::setOwnerWidgetLookFeel(const String& owner)
     {
         d_owner = owner;
+        d_cachedGeneration = 0;
     }
 
     void SectionSpecification::setSectionName(const String& name)
     {
         d_sectionName = name;
+        d_cachedGeneration = 0;
     }
 
     const ColourRect& SectionSpecification::getOverrideColours() const

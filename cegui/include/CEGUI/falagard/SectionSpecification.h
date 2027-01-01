@@ -369,6 +369,9 @@ namespace CEGUI
          */
         bool shouldBeDrawn(const Window& wnd) const;
 
+        //! Returns the target section or nullptr if it does not exist, searches it only after looks or sections have changed.
+        const ImagerySection* findImagerySection() const;
+
     private:
         String          d_owner;                //!< Name of the WidgetLookFeel containing the required section.
         String          d_sectionName;          //!< Name of the required section within the specified WidgetLookFeel.
@@ -381,6 +384,10 @@ namespace CEGUI
         String d_renderControlValue;
         //! Widget upon which d_renderControlProperty is to be accessed.
         String d_renderControlWidget;
+        //! Section found by the last search or nullptr if it does not exist, owned by its WidgetLookFeel
+        mutable const ImagerySection* d_cachedSection = nullptr;
+        //! Value of WidgetLookManager::getGeneration() at the last search, 0 to search again
+        mutable std::uint64_t d_cachedGeneration = 0;
     };
 
 
