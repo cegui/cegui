@@ -24,13 +24,13 @@
 #include "CEGUI/SchemeManager.h"
 #include "CEGUI/WindowFactoryManager.h"
 #include "CEGUI/falagard/WidgetLookManager.h"
+#include "CEGUI/widgets/ItemListBase.h"
 
 #include <boost/test/data/monomorphic.hpp>
 #include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <algorithm>
-#include <sstream>
 
 using namespace CEGUI;
 namespace bdata = boost::unit_test::data;
@@ -49,12 +49,15 @@ struct SkinsFixture : TestContext
 };
 
 //! The order of the elements in a saved look can change
-std::vector<std::string> getSortedLines(const String& text)
+std::vector<String> getSortedLines(const String& text)
 {
-    std::istringstream stream(text.c_str());
-    std::vector<std::string> lines;
-    for (std::string line; std::getline(stream, line);)
-        lines.push_back(line);
+    std::vector<String> lines;
+    for (size_t start = 0; start < text.size();)
+    {
+        const size_t end = std::min(text.find('\n', start), text.size());
+        lines.push_back(text.substr(start, end - start));
+        start = end + 1;
+    }
     std::sort(lines.begin(), lines.end());
     return lines;
 }
@@ -201,6 +204,10 @@ BOOST_AUTO_TEST_CASE(ClonedWidgetsAreTheSame)
             window->setText("Some text");
             window->setAlpha(0.5f);
             window->setEnabled(false);
+            // Size the list to its content first because the copy would do that too
+            if (const auto list = dynamic_cast<ItemListBase*>(window))
+                if (list->isAutoResizeEnabled())
+                    list->sizeToContent();
             Window* const copy = window->clone();
             BOOST_TEST(windows.getLayoutAsString(*copy) == windows.getLayoutAsString(*window));
             windows.destroyWindow(copy);
