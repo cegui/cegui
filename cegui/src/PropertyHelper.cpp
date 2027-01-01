@@ -130,6 +130,140 @@ namespace
 #endif
         }
     }
+
+#ifdef __cpp_lib_to_chars
+    /*!
+    \brief
+        Reads values like "{{0,1},{0.5,2}}". Unusual text makes it fail, so that the slower stream
+        can read it or report the error.
+    */
+    class ValueReader
+    {
+    public:
+        explicit ValueReader(const std::string& str) : d_pos(str.data()), d_end(str.data() + str.size()) {}
+
+        ValueReader& optional(char c)
+        {
+            skipSpaces();
+            if (d_pos != d_end && *d_pos == c)
+                ++d_pos;
+            return *this;
+        }
+
+        ValueReader& mandatory(char c)
+        {
+            skipSpaces();
+            if (d_pos != d_end && *d_pos == c)
+                ++d_pos;
+            else
+                d_valid = false;
+            return *this;
+        }
+
+        ValueReader& number(float& val)
+        {
+            skipSpaces();
+            const auto res = std::from_chars(d_pos, d_end, val);
+            d_pos = res.ptr;
+            if (res.ec != std::errc() || !std::isfinite(val) ||
+                (d_pos != d_end && *d_pos != ',' && *d_pos != '}' && !isSpace(*d_pos)))
+                d_valid = false;
+            return *this;
+        }
+
+        ValueReader& value(UDim& val) { return optional('{').number(val.d_scale).optional(',').number(val.d_offset).optional('}'); }
+        ValueReader& value(UVector2& val) { return optional('{').value(val.d_x).optional(',').value(val.d_y).optional('}'); }
+        ValueReader& value(USize& val) { return mandatory('{').value(val.d_width).optional(',').value(val.d_height).optional('}'); }
+        ValueReader& value(URect& val) { return optional('{').value(val.d_min).optional(',').value(val.d_max).optional('}'); }
+
+        //! Returns whether the whole text was read
+        bool finished()
+        {
+            skipSpaces();
+            return d_valid && d_pos == d_end;
+        }
+
+    private:
+        static bool isSpace(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
+
+        void skipSpaces()
+        {
+            while (d_pos != d_end && isSpace(*d_pos))
+                ++d_pos;
+        }
+
+        const char* d_pos;
+        const char* const d_end;
+        bool d_valid = true;
+    };
+
+    //! Writes the same text as the stream operators
+    class ValueWriter
+    {
+    public:
+        ValueWriter& text(char c)
+        {
+            *d_pos++ = c;
+            return *this;
+        }
+
+        ValueWriter& number(float val)
+        {
+            d_pos = std::to_chars(d_pos, d_buffer + sizeof(d_buffer), val, std::chars_format::general, 8).ptr;
+            return *this;
+        }
+
+        ValueWriter& value(const UDim& val) { return text('{').number(val.d_scale).text(',').number(val.d_offset).text('}'); }
+        ValueWriter& value(const UVector2& val) { return value(val.d_x).text(',').value(val.d_y); }
+        ValueWriter& value(const USize& val) { return text('{').value(val.d_width).text(',').value(val.d_height).text('}'); }
+        ValueWriter& value(const URect& val) { return text('{').value(val.d_min).text(',').value(val.d_max).text('}'); }
+
+        String getString() const { return String(d_buffer, static_cast<std::size_t>(d_pos - d_buffer)); }
+
+    private:
+        char d_buffer[256]; // enough for the 8 numbers of a URect
+        char* d_pos = d_buffer;
+    };
+#endif
+
+    template <typename T>
+    void valueFromString(const String& str, T& val)
+    {
+#ifdef __cpp_lib_to_chars
+#if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
+        const std::string chars = String::convertUtf32ToUtf8(str.getString());
+#elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
+        const std::string& chars = str.getString();
+#else
+        const std::string& chars = str;
+#endif
+        T result;
+        ValueReader reader(chars);
+        if (reader.value(result).finished())
+        {
+            val = result;
+            return;
+        }
+#endif
+
+        std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
+        sstream >> val;
+        if (sstream.fail())
+            throwParsingException(PropertyHelper<T>::getDataTypeName(), str);
+    }
+
+    template <typename T>
+    String valueToString(const T& val)
+    {
+#ifdef __cpp_lib_to_chars
+        ValueWriter writer;
+        return writer.value(val).getString();
+#else
+        std::stringstream& sstream = SharedStringstream::GetPreparedStream();
+        sstream << val;
+        return String(sstream.str());
+#endif
+    }
 }
 
 bool ParserHelper::IsEmptyOrContainingOnlyDecimalPointOrSign(const CEGUI::String& text)
@@ -359,10 +493,7 @@ PropertyHelper<UDim>::fromString(const String& str)
     if (str.empty())
         return ud;
 
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> ud;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
+    valueFromString(str, ud);
 
     return ud;
 }
@@ -370,10 +501,7 @@ PropertyHelper<UDim>::fromString(const String& str)
 PropertyHelper<UDim>::string_return_type PropertyHelper<UDim>::toString(
     PropertyHelper<UDim>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return valueToString(val);
 }
 
 const String& PropertyHelper<UVector2>::getDataTypeName()
@@ -391,10 +519,7 @@ PropertyHelper<UVector2>::fromString(const String& str)
     if (str.empty())
         return uv;
 
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> uv;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
+    valueFromString(str, uv);
 
     return uv;
 }
@@ -402,10 +527,7 @@ PropertyHelper<UVector2>::fromString(const String& str)
 PropertyHelper<UVector2>::string_return_type PropertyHelper<UVector2>::toString(
     PropertyHelper<UVector2>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return valueToString(val);
 }
 
 const String& PropertyHelper<UVector3>::getDataTypeName()
@@ -455,10 +577,7 @@ PropertyHelper<USize>::fromString(const String& str)
     if (str.empty())
         return uv;
 
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> uv;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
+    valueFromString(str, uv);
 
     return uv;
 }
@@ -466,10 +585,7 @@ PropertyHelper<USize>::fromString(const String& str)
 PropertyHelper<USize>::string_return_type PropertyHelper<USize>::toString(
     pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return valueToString(val);
 }
 
 const String& PropertyHelper<URect>::getDataTypeName()
@@ -487,10 +603,7 @@ PropertyHelper<URect>::fromString(const String& str)
     if (str.empty())
         return ur;
 
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> ur;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
+    valueFromString(str, ur);
 
     return ur;
 }
@@ -498,10 +611,7 @@ PropertyHelper<URect>::fromString(const String& str)
 PropertyHelper<URect>::string_return_type PropertyHelper<URect>::toString(
     PropertyHelper<URect>::pass_type val)
 {
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream();
-    sstream << val;
-
-    return String(sstream.str());
+    return valueToString(val);
 }
 
 const String& PropertyHelper<UBox>::getDataTypeName()

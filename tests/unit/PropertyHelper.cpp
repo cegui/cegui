@@ -318,4 +318,41 @@ BOOST_AUTO_TEST_CASE(Sizef)
     BOOST_CHECK_EQUAL(CEGUI::PropertyHelper<CEGUI::Sizef>::fromString(CEGUI::PropertyHelper<CEGUI::Sizef>::toString(CEGUI::Sizef(-123456.25f, 1234567))), CEGUI::Sizef(-123456.25f, 1234567));
 }
 
+BOOST_AUTO_TEST_CASE(UnifiedValuesAreReadLikeAStream)
+{
+    const float numbers[] = {0.f, -0.f, 1.f, -2.5f, 0.1f, 1.f / 3.f, 1e-7f, 123456789.f, 3.4e38f, 1e-45f};
+    for (const float scale : numbers)
+        for (const float offset : numbers)
+        {
+            const CEGUI::URect rect(CEGUI::UVector2(CEGUI::UDim(scale, offset), CEGUI::UDim(offset, scale)), CEGUI::UVector2(CEGUI::UDim(offset, offset), CEGUI::UDim(scale, scale)));
+            std::stringstream stream;
+            stream.precision(8);
+            stream << rect;
+            const CEGUI::String str = CEGUI::PropertyHelper<CEGUI::URect>::toString(rect);
+            BOOST_TEST(str == CEGUI::String(stream.str()));
+        }
+
+    const char* const texts[] = {"{{0,1},{0.5,-2}}", " { { 0 , 1 } , { 0.5 , -2 } } ", "0 1 0.5 -2", "{0,1},{.5,-2.}", "{{0,+1},{5e-1,-2}}",
+        "{{0,1},{0.5,-2}} text", "{{0 1}{0.5 -2", "{{0,1},{0.5}}", "{{0,a},{0.5,-2}}", "text", "{{0,1}", "{{0,1e99},{0,1}}", "{{nan,1},{0,1}}"};
+    for (const char* const text : texts)
+        BOOST_TEST_CONTEXT(text)
+        {
+            CEGUI::USize size;
+            std::stringstream sizeStream(text);
+            sizeStream >> size;
+            if (sizeStream.fail())
+                BOOST_CHECK_THROW(CEGUI::PropertyHelper<CEGUI::USize>::fromString(text), CEGUI::InvalidRequestException);
+            else
+                BOOST_TEST(CEGUI::PropertyHelper<CEGUI::USize>::fromString(text) == size);
+
+            CEGUI::UVector2 vector;
+            std::stringstream vectorStream(text);
+            vectorStream >> vector;
+            if (vectorStream.fail())
+                BOOST_CHECK_THROW(CEGUI::PropertyHelper<CEGUI::UVector2>::fromString(text), CEGUI::InvalidRequestException);
+            else
+                BOOST_TEST(CEGUI::PropertyHelper<CEGUI::UVector2>::fromString(text) == vector);
+        }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
