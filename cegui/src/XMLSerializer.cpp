@@ -58,7 +58,7 @@ XMLSerializer& XMLSerializer::openTag(const String& name)
         }
         if (!d_lastIsText)
         {
-            d_stream << std::endl;
+            d_stream << '\n';
             indentLine();
         }
         d_stream << '<' << name << ' ';
@@ -83,7 +83,7 @@ XMLSerializer& XMLSerializer::closeTag(void)
         }
         else if (! d_lastIsText)
         {
-            d_stream << std::endl;
+            d_stream << '\n';
             indentLine();
             d_stream << "</" << back << '>';
         }
@@ -151,6 +151,9 @@ void XMLSerializer::indentLine(void)
 
 String XMLSerializer::convertEntityInText(const String& text)
 {
+    if (text.find_first_of("<>&'\"") == String::npos)
+        return text;
+
     String res;
     res.reserve(text.size()*2);
     const String::const_iterator iterEnd = text.end();
@@ -187,6 +190,9 @@ String XMLSerializer::convertEntityInText(const String& text)
 
 String XMLSerializer::convertEntityInAttribute(const String& attributeValue)
 {
+    if (attributeValue.find_first_of("<>&'\"\n") == String::npos)
+        return attributeValue;
+
     // Reserve a lot of space 
     String res;
     res.reserve(attributeValue.size()*2);
