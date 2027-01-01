@@ -54,6 +54,16 @@ namespace CEGUI
 
     void WidgetComponent::create(Window& parent) const
     {
+        // Limit the depth because a look can contain itself as a child, directly or through other looks
+        static int depth = 0;
+        struct DepthScope
+        {
+            DepthScope() { ++depth; }
+            ~DepthScope() { --depth; }
+        } depthScope;
+        if (depth > 32)
+            throw InvalidRequestException("The look of '" + d_targetType + "' contains itself as child widget '" + d_name + "'.");
+
         Window* widget = WindowManager::getSingleton().createWindow(d_targetType, d_name);
         widget->setAutoWindow(d_autoWindow);
 

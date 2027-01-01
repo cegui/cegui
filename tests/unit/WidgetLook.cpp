@@ -314,4 +314,22 @@ BOOST_AUTO_TEST_CASE(DefinitionIteratorReturnsTheOldPosition)
     BOOST_TEST(*it == 1);
 }
 
+BOOST_AUTO_TEST_CASE(LookWithItselfAsChildIsRejected)
+{
+    WidgetLookManager::getSingleton().parseLookNFeelSpecificationFromString(
+        "<Falagard version=\"7\"><WidgetLook name=\"SelfTest/Look\">"
+        "<Child type=\"SelfTest/Window\" nameSuffix=\"child\"><Area>"
+        "<Dim type=\"LeftEdge\"><AbsoluteDim value=\"0\" /></Dim>"
+        "<Dim type=\"TopEdge\"><AbsoluteDim value=\"0\" /></Dim>"
+        "<Dim type=\"Width\"><AbsoluteDim value=\"9\" /></Dim>"
+        "<Dim type=\"Height\"><AbsoluteDim value=\"9\" /></Dim>"
+        "</Area></Child></WidgetLook></Falagard>");
+    WindowFactoryManager::getSingleton().addFalagardWindowMapping("SelfTest/Window", "DefaultWindow", "SelfTest/Look", "Core/Default");
+    for (int i = 0; i < 2; ++i)
+        BOOST_CHECK_THROW(WindowManager::getSingleton().createWindow("SelfTest/Window"), InvalidRequestException);
+    WindowManager::getSingleton().cleanDeadPool();
+    WindowFactoryManager::getSingleton().removeFalagardWindowMapping("SelfTest/Window");
+    WidgetLookManager::getSingleton().eraseWidgetLook("SelfTest/Look");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
