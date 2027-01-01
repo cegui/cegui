@@ -188,6 +188,7 @@ void TreeView::prepareForRender()
     }
     else
     {
+        d_renderedMaxWidth = 0; // all items are measured again below
         updateRenderingStateForItem(d_rootItemState,
             d_renderedMaxWidth, d_renderedTotalHeight);
     }

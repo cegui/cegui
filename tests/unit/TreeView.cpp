@@ -625,4 +625,20 @@ BOOST_AUTO_TEST_CASE(ExpanderWithoutImage)
     WindowManager::getSingleton().destroyWindow(tree);
 }
 
+BOOST_AUTO_TEST_CASE(ShorterText_RenderedWidthIsReduced)
+{
+    model.addRandomItemWithChildren(model.getRootIndex(), 0, 0);
+    const ModelIndex index = model.makeIndex(0, model.getRootIndex());
+    const auto getWidth = [&](const String& text)
+    {
+        model.updateItemName(index, text);
+        view->prepareForRender();
+        return view->getRenderedMaxWidth();
+    };
+
+    const float shortWidth = getWidth("a");
+    BOOST_TEST(getWidth("a much longer name") > shortWidth);
+    BOOST_TEST(getWidth("a") == shortWidth);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
