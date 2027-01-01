@@ -220,8 +220,8 @@ namespace CEGUI
         Rectf compRect;
         Rectf bounds(std::numeric_limits<float>::max(), 
                      std::numeric_limits<float>::max(),
-                     std::numeric_limits<float>::min(),
-                     std::numeric_limits<float>::min());
+                     std::numeric_limits<float>::lowest(),
+                     std::numeric_limits<float>::lowest());
 
         // measure all frame components
         for(FrameComponentList::const_iterator frame = d_frames.begin(); frame != d_frames.end(); ++frame)
@@ -262,8 +262,8 @@ namespace CEGUI
         Rectf compRect;
         Rectf bounds(std::numeric_limits<float>::max(), 
                      std::numeric_limits<float>::max(),
-                     std::numeric_limits<float>::min(),
-                     std::numeric_limits<float>::min());
+                     std::numeric_limits<float>::lowest(),
+                     std::numeric_limits<float>::lowest());
 
         // measure all frame components
         for(FrameComponentList::const_iterator frame = d_frames.begin(); frame != d_frames.end(); ++frame)

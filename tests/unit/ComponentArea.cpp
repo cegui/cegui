@@ -23,6 +23,8 @@
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/falagard/Dimensions.h"
+#include "CEGUI/falagard/ImageryComponent.h"
+#include "CEGUI/falagard/ImagerySection.h"
 
 #include <boost/test/unit_test.hpp>
 
@@ -84,6 +86,25 @@ BOOST_AUTO_TEST_CASE(BoundsOfOperators)
     // A missing operand counts as 0
     BOOST_TEST(getBound(DimensionOperator::Add, &small, nullptr) == UDim(0.f, 4.f));
     BOOST_TEST(getBound(DimensionOperator::Add, nullptr, nullptr) == UDim(0.f, 0.f));
+    WindowManager::getSingleton().destroyWindow(window);
+}
+
+BOOST_AUTO_TEST_CASE(BoundsOfASectionLeftAndAboveOfItsWindow)
+{
+    ComponentArea area;
+    area.d_left = Dimension(AbsoluteDim(-30.f), DimensionType::LeftEdge);
+    area.d_top = Dimension(AbsoluteDim(-20.f), DimensionType::TopEdge);
+    area.d_right_or_width = Dimension(AbsoluteDim(10.f), DimensionType::Width);
+    area.d_bottom_or_height = Dimension(AbsoluteDim(10.f), DimensionType::Height);
+    ImageryComponent image;
+    image.setComponentArea(area);
+    ImagerySection section("section");
+    section.addImageryComponent(image);
+
+    Window* const window = WindowManager::getSingleton().createWindow("DefaultWindow");
+    const Rectf expected(-30.f, -20.f, -20.f, -10.f);
+    BOOST_TEST((section.getBoundingRect(*window) == expected));
+    BOOST_TEST((section.getBoundingRect(*window, Rectf(0.f, 0.f, 50.f, 50.f)) == expected));
     WindowManager::getSingleton().destroyWindow(window);
 }
 
