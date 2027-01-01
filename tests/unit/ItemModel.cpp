@@ -40,4 +40,9 @@ BOOST_AUTO_TEST_CASE(Ctor_Default_InitialisesDefaultValues)
     BOOST_TEST(modelIndex.d_modelData == nullptr);
 }
 
+BOOST_AUTO_TEST_CASE(EventNames)
+{
+    BOOST_TEST(ItemModel::EventChildrenDataWillChange == "ChildrenDataWillChange");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

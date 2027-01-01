@@ -35,7 +35,7 @@ const String ItemModel::EventChildrenWillBeAdded("ChildrenWillBeAdded");
 const String ItemModel::EventChildrenAdded("ChildrenAdded");
 const String ItemModel::EventChildrenWillBeRemoved("ChildrenWillBeRemoved");
 const String ItemModel::EventChildrenRemoved("ChildrenRemoved");
-const String ItemModel::EventChildrenDataWillChange;
+const String ItemModel::EventChildrenDataWillChange("ChildrenDataWillChange");
 const String ItemModel::EventChildrenDataChanged("ChildrenDataChanged");
 
 //----------------------------------------------------------------------------//
