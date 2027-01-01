@@ -173,9 +173,10 @@ bool GUIContext::setActiveWindow(Window* window, bool moveToFront)
             if (d_activeWindow != prevActiveWindow)
                 return setActiveWindow(window, false) || zOrderChanged;
 
+            // An event handler may have moved the window out of commonAncestor
             curr = curr->getParent();
         }
-        while (curr != commonAncestor);
+        while (curr && curr != commonAncestor);
     }
 
     // The window stays active if its child takes the focus, but it should no longer be drawn as focused

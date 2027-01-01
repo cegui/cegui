@@ -179,6 +179,29 @@ BOOST_AUTO_TEST_CASE(SiblingsDestroyedByDeactivationWhenRemoved)
     CEGUI::WindowManager::getSingleton().destroyWindow(parent);
 }
 
+BOOST_AUTO_TEST_CASE(MovedAndActivatedAgainByDeactivation)
+{
+    CEGUI::Window* const parent = createButton(*d_root);
+    CEGUI::Window* const active = createButton(*parent);
+    CEGUI::Window* const next = createButton(*parent);
+    active->activate();
+    BOOST_TEST_REQUIRE(active->isActive());
+    bool isMoved = false;
+    active->subscribeEvent(CEGUI::Window::EventDeactivated, [&]
+    {
+        if (isMoved)
+            return;
+        isMoved = true;
+        d_root->addChild(active);
+        active->activate();
+    });
+
+    next->activate();
+    BOOST_TEST(isMoved);
+    BOOST_TEST(next->isActive());
+    BOOST_TEST(active->getParent() == d_root);
+}
+
 BOOST_AUTO_TEST_CASE(DestroyedWhenDrawn)
 {
     d_first->subscribeEvent(CEGUI::Window::EventRenderingStarted, [&] { destroy(d_first); });
