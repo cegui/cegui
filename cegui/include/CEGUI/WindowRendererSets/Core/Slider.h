@@ -64,10 +64,10 @@ public:
     FalagardSlider(const String& type);
 
     bool isVertical() const override { return d_vertical; }
-    void setVertical(bool setting) { d_vertical = setting; }
+    void setVertical(bool setting);
 
     bool isReversedDirection() const { return d_reversed; }
-    void setReversedDirection(bool setting) { d_reversed = setting; }
+    void setReversedDirection(bool setting);
 
     void createRenderGeometry() override;
     bool performChildWindowLayout() override;

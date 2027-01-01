@@ -165,7 +165,12 @@ namespace CEGUI
 
     void FalagardScrollbar::setVertical(bool setting)
     {
+        if (d_vertical == setting)
+            return;
+
         d_vertical = setting;
+        d_window->performChildLayout(false, false); // moves the thumb
+        d_window->invalidate();
     }
 
 } // End of  CEGUI namespace section

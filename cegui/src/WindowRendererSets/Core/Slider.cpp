@@ -225,4 +225,26 @@ float FalagardSlider::getAdjustDirectionFromPoint(const glm::vec2& pt) const
     }
 }
 
+//----------------------------------------------------------------------------//
+void FalagardSlider::setVertical(bool setting)
+{
+    if (d_vertical == setting)
+        return;
+
+    d_vertical = setting;
+    d_window->performChildLayout(false, false); // moves the thumb
+    d_window->invalidate();
+}
+
+//----------------------------------------------------------------------------//
+void FalagardSlider::setReversedDirection(bool setting)
+{
+    if (d_reversed == setting)
+        return;
+
+    d_reversed = setting;
+    d_window->performChildLayout(false, false); // moves the thumb
+    d_window->invalidate();
+}
+
 } // End of  CEGUI namespace section

@@ -117,12 +117,20 @@ namespace CEGUI
 
     void FalagardProgressBar::setVertical(bool setting)
     {
+        if (d_vertical == setting)
+            return;
+
         d_vertical = setting;
+        d_window->invalidate();
     }
 
     void FalagardProgressBar::setReversed(bool setting)
     {
+        if (d_reversed == setting)
+            return;
+
         d_reversed = setting;
+        d_window->invalidate();
     }
 
 } // End of  CEGUI namespace section

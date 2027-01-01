@@ -125,4 +125,34 @@ BOOST_AUTO_TEST_CASE(WidgetsCanBeDrawnAndSaved)
     }
 }
 
+BOOST_AUTO_TEST_CASE(DirectionChangesAreDrawn)
+{
+    Window* const root = WindowManager::getSingleton().createWindow("DefaultWindow");
+    d_context.setRootWindow(root);
+    const std::pair<const char*, const char*> properties[] = {
+        {"TaharezLook/ProgressBar", "VerticalProgress"}, {"TaharezLook/ProgressBar", "ReversedProgress"},
+        {"TaharezLook/Slider", "VerticalSlider"}, {"TaharezLook/Slider", "ReversedDirection"},
+        {"TaharezLook/VerticalScrollbar", "VerticalScrollbar"}};
+    for (const auto& [type, property] : properties)
+    {
+        BOOST_TEST_CONTEXT(type << " " << property)
+        {
+            Window* const window = root->createChild(type);
+            window->setSize(USize(cegui_absdim(200.f), cegui_absdim(100.f)));
+            const Window* const thumb = window->isChild("__auto_thumb__") ? window->getChild("__auto_thumb__") : nullptr;
+            d_context.draw();
+            BOOST_TEST(!d_context.isDirty());
+            const glm::vec2 oldPosition = thumb ? thumb->getPixelPosition() : glm::vec2();
+
+            window->setProperty(property, window->getProperty(property) == "true" ? "false" : "true");
+            BOOST_TEST(d_context.isDirty());
+            if (String(type) == "TaharezLook/Slider")
+            {
+                BOOST_REQUIRE(thumb);
+                BOOST_TEST((thumb->getPixelPosition() != oldPosition));
+            }
+        }
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
