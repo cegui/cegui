@@ -38,4 +38,20 @@ BOOST_AUTO_TEST_CASE(InvertedColourHasANewArgbValue)
     BOOST_TEST(colour.getARGB() == 0x00102030u);
 }
 
+BOOST_AUTO_TEST_CASE(ArgbValueIsRoundedAndInRange)
+{
+    BOOST_TEST(Colour(0.1f, 0.2f, 0.3f, 1.f).getARGB() == 0xFF1A334Du);
+
+    const Colour grey(0xFF808080);
+    BOOST_TEST((grey + grey + grey).getARGB() == 0xFFFFFFFFu);
+    BOOST_TEST(Colour(-1.f, 0.f, 0.f, 1.f).getARGB() == 0xFF000000u);
+
+    for (argb_t i = 0; i < 256; ++i)
+    {
+        Colour colour(i * 0x01010101u);
+        colour.setRed(colour.getRed()); // calculates the value again
+        BOOST_TEST(colour.getARGB() == i * 0x01010101u);
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()

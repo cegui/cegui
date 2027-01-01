@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/Colour.h"
+#include <algorithm>
 #include <iostream>
 
 namespace CEGUI
@@ -230,13 +231,19 @@ void Colour::setHSL(float hue, float saturation, float luminance, float alpha)
 	d_argbValid = false;
 }
 
+//! Limits the value because results of colour operators can be outside of 0 to 1
+static argb_t componentToByte(float value)
+{
+    return static_cast<argb_t>(std::min(std::max(value, 0.0f), 1.0f) * 255.0f + 0.5f);
+}
+
 argb_t Colour::calculateARGB(void) const
 {
     return (
-		static_cast<argb_t>(d_alpha * 255) << 24 |
-		static_cast<argb_t>(d_red * 255) << 16 |
-		static_cast<argb_t>(d_green * 255) << 8 |
-		static_cast<argb_t>(d_blue * 255)
+		componentToByte(d_alpha) << 24 |
+		componentToByte(d_red) << 16 |
+		componentToByte(d_green) << 8 |
+		componentToByte(d_blue)
 	);
 }
 
