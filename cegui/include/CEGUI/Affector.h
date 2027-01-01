@@ -32,6 +32,7 @@
 #include "CEGUI/String.h"
 #include "CEGUI/KeyFrame.h"
 #include <map>
+#include <memory>
 
 #if defined(_MSC_VER)
 #   pragma warning(push)
@@ -79,6 +80,9 @@ public:
 
     //! destructor, this destroys all key frames defined inside this affector
     ~Affector(void);
+
+    Affector(const Affector&) = delete;
+    Affector& operator =(const Affector&) = delete;
 
     /*!
     \brief
@@ -257,7 +261,7 @@ private:
     //! curently used interpolator (has to be set for the Affector to work!)
     Interpolator* d_interpolator;
 
-    typedef std::map<float, KeyFrame*, std::less<float> > KeyFrameMap;
+    typedef std::map<float, std::unique_ptr<KeyFrame>> KeyFrameMap;
     /** keyframes of this affector (if there are no keyframes, this affector
      * won't do anything!)
      */

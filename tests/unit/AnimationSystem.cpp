@@ -389,4 +389,30 @@ BOOST_AUTO_TEST_CASE(AnimationNamesAreUnique)
     animations.destroyAnimation(animation);
 }
 
+BOOST_AUTO_TEST_CASE(KeyFramesCanBeMovedAndDestroyed)
+{
+    CEGUI::AnimationManager& animations = CEGUI::AnimationManager::getSingleton();
+    CEGUI::Animation* const animation = animations.createAnimation("MovedKeyFrames");
+    CEGUI::Affector* const affector = animation->createAffector("Alpha", "float");
+    CEGUI::KeyFrame* const first = affector->createKeyFrame(0.0f, "0");
+    CEGUI::KeyFrame* const second = affector->createKeyFrame(1.0f, "1");
+
+    affector->moveKeyFrameToPosition(first, 2.0f);
+    BOOST_TEST(first->getPosition() == 2.0f);
+    BOOST_TEST(affector->getKeyFrameAtPosition(2.0f) == first);
+    BOOST_TEST(affector->getKeyFrameAtIndex(0) == second);
+    BOOST_CHECK_THROW(affector->moveKeyFrameToPosition(first, 1.0f), CEGUI::InvalidRequestException);
+
+    CEGUI::Affector* const other = animation->createAffector("Alpha", "float");
+    BOOST_CHECK_THROW(other->moveKeyFrameToPosition(first, 3.0f), CEGUI::UnknownObjectException);
+    BOOST_CHECK_THROW(other->destroyKeyFrame(first), CEGUI::InvalidRequestException);
+
+    affector->destroyKeyFrame(first);
+    BOOST_TEST(affector->getNumKeyFrames() == 1u);
+    animation->destroyAffector(affector);
+    BOOST_TEST(animation->getNumAffectors() == 1u);
+    BOOST_TEST(animation->getAffectorAtIndex(0) == other);
+    animations.destroyAnimation(animation);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

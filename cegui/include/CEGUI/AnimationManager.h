@@ -32,6 +32,7 @@
 #include "CEGUI/Singleton.h"
 #include "CEGUI/String.h"
 #include <map>
+#include <memory>
 #include <vector>
 
 #if defined(_MSC_VER)
@@ -72,6 +73,9 @@ public:
         objects.
     */
     ~AnimationManager() override;
+
+    AnimationManager(const AnimationManager&) = delete;
+    AnimationManager& operator =(const AnimationManager&) = delete;
 
     /*!
     \brief
@@ -307,7 +311,7 @@ private:
     //! stores available interpolators
     std::map<String, Interpolator*> d_interpolators;
     //! stores interpolators that are inbuilt in CEGUI
-    std::vector<Interpolator*> d_basicInterpolators;
+    std::vector<std::unique_ptr<Interpolator>> d_basicInterpolators;
     //! all defined animations
     std::map<String, Animation*> d_animations;
     //! all instances of animations

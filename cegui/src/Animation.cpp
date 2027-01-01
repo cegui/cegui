@@ -51,10 +51,6 @@ Animation::Animation(const String& name):
 //----------------------------------------------------------------------------//
 Animation::~Animation(void)
 {
-    while (d_affectors.size() > 0)
-    {
-        destroyAffector(getAffectorAtIndex(0));
-    }
 }
 
 //----------------------------------------------------------------------------//
@@ -107,10 +103,8 @@ Affector* Animation::createAffector(void)
 {
     // no checking needed!
 
-    Affector* ret = new Affector(this);
-    d_affectors.push_back(ret);
-
-    return ret;
+    d_affectors.push_back(std::make_unique<Affector>(this));
+    return d_affectors.back().get();
 }
 
 //----------------------------------------------------------------------------//
@@ -127,7 +121,8 @@ Affector* Animation::createAffector(const String& targetProperty,
 //----------------------------------------------------------------------------//
 void Animation::destroyAffector(Affector* affector)
 {
-    auto it = std::find(d_affectors.begin(), d_affectors.end(), affector);
+    const auto it = std::find_if(d_affectors.begin(), d_affectors.end(),
+        [affector](const auto& owned) { return owned.get() == affector; });
 
     if (it == d_affectors.end())
     {
@@ -135,7 +130,6 @@ void Animation::destroyAffector(Affector* affector)
     }
 
     d_affectors.erase(it);
-    delete affector;
 }
 
 //----------------------------------------------------------------------------//
@@ -146,10 +140,7 @@ Affector* Animation::getAffectorAtIndex(size_t index) const
         throw InvalidRequestException("Out of bounds.");
     }
 
-    auto it = d_affectors.begin();
-    std::advance(it, index);
-
-    return *it;
+    return d_affectors[index].get();
 }
 
 //----------------------------------------------------------------------------//
@@ -272,7 +263,7 @@ void Animation::autoUnsubscribe(AnimationInstance* instance)
 //----------------------------------------------------------------------------//
 void Animation::savePropertyValues(AnimationInstance* instance)
 {
-    for (Affector* affector : d_affectors)
+    for (const auto& affector : d_affectors)
         affector->savePropertyValues(instance);
 }
 
@@ -281,7 +272,7 @@ void Animation::apply(AnimationInstance* instance)
 {
     // Event handlers of the changed properties may destroy the instance and this definition
     const auto lifetime = instance->getLifetimeToken();
-    for (Affector* affector : d_affectors)
+    for (const auto& affector : d_affectors)
     {
         affector->apply(instance);
         if (lifetime.expired())
@@ -317,7 +308,7 @@ void Animation::writeXMLToStream(XMLSerializer& xml_stream, const String& name_o
     xml_stream.attribute(AnimationDefinitionHandler::ReplayModeAttribute, replayMode);
     xml_stream.attribute(AnimationDefinitionHandler::AutoStartAttribute, PropertyHelper<bool>::toString(getAutoStart()));
 
-    for (Affector* affector : d_affectors)
+    for (const auto& affector : d_affectors)
         affector->writeXMLToStream(xml_stream);
 
     for (const auto& pair : d_autoSubscriptions)

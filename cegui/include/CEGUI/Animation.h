@@ -32,6 +32,7 @@
 #include "CEGUI/String.h"
 #include <vector>
 #include <map>
+#include <memory>
 
 #if defined(_MSC_VER)
 #   pragma warning(push)
@@ -84,6 +85,9 @@ public:
 
     //! destructor, this destroys all affectors defined inside this animation
     ~Animation(void);
+
+    Animation(const Animation&) = delete;
+    Animation& operator =(const Animation&) = delete;
 
     /*!
     \brief
@@ -287,7 +291,7 @@ private:
     bool d_autoStart;
 
     //! list of affectors defined in this animation
-    std::vector<Affector*> d_affectors;
+    std::vector<std::unique_ptr<Affector>> d_affectors;
 
     /** holds pairs of 2 strings, the left string is the Event that we will
      * subscribe to, the right string is the action that will be invoked to the

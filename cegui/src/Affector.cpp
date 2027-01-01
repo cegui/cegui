@@ -53,10 +53,6 @@ Affector::Affector(Animation* parent):
 //----------------------------------------------------------------------------//
 Affector::~Affector(void)
 {
-    while (d_keyFrames.size() > 0)
-    {
-        destroyKeyFrame(getKeyFrameAtIndex(0));
-    }
 }
 
 //----------------------------------------------------------------------------//
@@ -128,10 +124,7 @@ KeyFrame* Affector::createKeyFrame(float position)
                         "already is a KeyFrame on that position.");
     }
 
-    KeyFrame* ret = new KeyFrame(this, position);
-    d_keyFrames.insert(std::make_pair(position, ret));
-
-    return ret;
+    return d_keyFrames.emplace(position, std::make_unique<KeyFrame>(this, position)).first->second.get();
 }
 
 //----------------------------------------------------------------------------//
@@ -151,7 +144,7 @@ void Affector::destroyKeyFrame(KeyFrame* keyframe)
 {
     KeyFrameMap::iterator it = d_keyFrames.find(keyframe->getPosition());
 
-    if (it == d_keyFrames.end() || it->second != keyframe)
+    if (it == d_keyFrames.end() || it->second.get() != keyframe)
     {
         throw InvalidRequestException(
                         "Unable to destroy given KeyFrame! "
@@ -159,7 +152,6 @@ void Affector::destroyKeyFrame(KeyFrame* keyframe)
     }
 
     d_keyFrames.erase(it);
-    delete keyframe;
 }
 
 //----------------------------------------------------------------------------//
@@ -173,7 +165,7 @@ KeyFrame* Affector::getKeyFrameAtPosition(float position) const
                         "Can't find a KeyFrame with given position.");
     }
 
-    return it->second;
+    return it->second.get();
 }
 
 //----------------------------------------------------------------------------//
@@ -193,7 +185,7 @@ KeyFrame* Affector::getKeyFrameAtIndex(size_t index) const
     KeyFrameMap::const_iterator it = d_keyFrames.begin();
     std::advance(it, index);
 
-    return it->second;
+    return it->second.get();
 }
 
 //----------------------------------------------------------------------------//
@@ -215,20 +207,15 @@ void Affector::moveKeyFrameToPosition(KeyFrame* keyframe, float newPosition)
                     PropertyHelper<float>::toString(newPosition) + ".");
 	}
 
-    for (KeyFrameMap::iterator it = d_keyFrames.begin(); it != d_keyFrames.end(); ++it)
-    {
-        if (it->second == keyframe)
-        {
-            d_keyFrames.erase(it);
-            d_keyFrames.insert(std::make_pair(newPosition, keyframe));
+    const auto it = d_keyFrames.find(keyframe->getPosition());
+    if (it == d_keyFrames.end() || it->second.get() != keyframe)
+        throw UnknownObjectException(
+            "passed key frame wasn't found within this affector");
 
-            keyframe->notifyPositionChanged(newPosition);
-            return;
-        }
-    }
-
-    throw UnknownObjectException(
-        "passed key frame wasn't found within this affector");
+    auto node = d_keyFrames.extract(it);
+    node.key() = newPosition;
+    d_keyFrames.insert(std::move(node));
+    keyframe->notifyPositionChanged(newPosition);
 }
 
 //----------------------------------------------------------------------------//
@@ -294,7 +281,7 @@ void Affector::apply(AnimationInstance* instance)
     for (KeyFrameMap::const_iterator it = d_keyFrames.begin();
          it != d_keyFrames.end(); ++it)
     {
-        KeyFrame* current = it->second;
+        KeyFrame* current = it->second.get();
 
         if (current->getPosition() <= position)
         {
@@ -316,7 +303,7 @@ void Affector::apply(AnimationInstance* instance)
     else
         // if no keyframe is suitable for left neighbour, pick the first one
     {
-        left = d_keyFrames.begin()->second;
+        left = d_keyFrames.begin()->second.get();
         leftDistance = 0;
     }
 
@@ -327,7 +314,7 @@ void Affector::apply(AnimationInstance* instance)
     else
         // if no keyframe is suitable for the right neighbour, pick the last one
     {
-        right = d_keyFrames.rbegin()->second;
+        right = d_keyFrames.rbegin()->second.get();
         rightDistance = 0;
     }
 

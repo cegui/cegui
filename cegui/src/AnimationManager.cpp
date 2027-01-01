@@ -70,7 +70,7 @@ AnimationManager::AnimationManager()
         "CEGUI::AnimationManager Singleton created. (" + addressStr + ")");
 
     // todo: is this too dirty?
-#   define addBasicInterpolator(i) { Interpolator* in = i; addInterpolator(in); d_basicInterpolators.push_back(in); }
+#   define addBasicInterpolator(i) { d_basicInterpolators.emplace_back(i); addInterpolator(d_basicInterpolators.back().get()); }
 
     // create and add basic interpolators shipped with CEGUI
     addBasicInterpolator(new TplDiscreteRelativeInterpolator<String>("String"));
@@ -101,15 +101,8 @@ AnimationManager::~AnimationManager()
     // by destroying all animations their instances also get deleted
     destroyAllAnimations();
 
-    // and lastly, we remove all interpolators, but we don't delete them!
-    // it is the creator's responsibility to delete them
-    d_interpolators.clear();
-
-    // we only destroy inbuilt interpolators
-    for (Interpolator* i : d_basicInterpolators)
-        delete i;
-
-    d_basicInterpolators.clear();
+    // Only the built-in interpolators are deleted together with this object.
+    // The creators of all others have to delete them.
 
     String addressStr = SharedStringstream::GetPointerAddressAsString(this);
 
