@@ -128,4 +128,39 @@ BOOST_AUTO_TEST_CASE(RootDestroyedAsTarget)
     BOOST_TEST(d_targetChangedCount <= 2);
 }
 
+BOOST_AUTO_TEST_CASE(PickedUpItemFollowsTheCursor)
+{
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST_REQUIRE(!d_item->isBeingDragged());
+
+    d_item->setPosition(UVector2(cegui_absdim(0.f), cegui_absdim(0.f)));
+    d_item->setStickyModeEnabled(true);
+    d_context.injectMousePosition(5.f, 5.f);
+    d_context.injectMouseButtonDown(MouseButton::Left);
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST_REQUIRE(d_item->isBeingDragged());
+
+    d_context.injectMousePosition(70.f, 5.f);
+    BOOST_TEST(d_item->getPosition().d_x.d_offset == 65.f);
+    BOOST_TEST(d_item->getCurrentDropTarget() == d_right);
+
+    d_context.injectMouseButtonDown(MouseButton::Left);
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    BOOST_TEST(!d_item->isBeingDragged());
+    BOOST_TEST(!d_context.getInputCaptureWindow());
+}
+
+BOOST_AUTO_TEST_CASE(ClickSentByCodePicksUp)
+{
+    d_context.injectMouseButtonUp(MouseButton::Left);
+    d_item->setPosition(UVector2(cegui_absdim(0.f), cegui_absdim(0.f)));
+    d_item->setStickyModeEnabled(true);
+    d_context.injectMousePosition(5.f, 5.f);
+    d_context.injectMouseButtonClick(MouseButton::Left);
+    BOOST_TEST_REQUIRE(d_item->isBeingDragged());
+
+    d_context.injectMousePosition(70.f, 5.f);
+    BOOST_TEST(d_item->getCurrentDropTarget() == d_right);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

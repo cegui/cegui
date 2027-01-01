@@ -263,6 +263,13 @@ void DragContainer::onMouseButtonUp(MouseButtonEventArgs& e)
 
     if (e.d_button == MouseButton::Left)
     {
+        // Keep dragging if this event belongs to the click that picked the item up
+        if (d_pickedUp && !d_leftPointerHeld)
+        {
+            ++e.handled;
+            return;
+        }
+
         // Handle dropping
         if (d_dragging)
         {
@@ -304,7 +311,11 @@ void DragContainer::onClick(MouseButtonEventArgs& e)
             CursorInputEventArgs args(this, e.d_globalPos, e.d_buttons, e.d_modifiers);
             onDragStarted(args);
             if (d_dragging)
+            {
                 d_pickedUp = true;
+                d_leftPointerHeld = false;
+                captureInput();
+            }
         }
     }
 }
