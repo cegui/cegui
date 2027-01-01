@@ -73,9 +73,9 @@ XMLSerializer& XMLSerializer::openTag(const String& name)
 
 XMLSerializer& XMLSerializer::closeTag(void)
 {
-    String back =  d_tagStack.back();
-    if (! d_error)
+    if (! d_error && ! d_tagStack.empty())
     {
+        const String back = d_tagStack.back();
         --d_depth;
         if (d_needClose)
         {

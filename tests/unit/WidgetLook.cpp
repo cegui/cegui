@@ -353,4 +353,14 @@ BOOST_AUTO_TEST_CASE(ImageryWithUnknownImageCanBeSaved)
     BOOST_TEST(stream.str().find("<Image ") == std::string::npos);
 }
 
+BOOST_AUTO_TEST_CASE(ClosingTooManyTagsIsIgnored)
+{
+    std::ostringstream stream;
+    XMLSerializer xml(stream);
+    xml.openTag("Tag").closeTag();
+    const std::string text = stream.str();
+    xml.closeTag();
+    BOOST_TEST(stream.str() == text);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
