@@ -151,6 +151,72 @@ BOOST_AUTO_TEST_CASE(RotatedFrameFollowsTheCursor)
     BOOST_TEST(position.y - 220 == 0.f, tt::tolerance(1.f));
 }
 
+BOOST_AUTO_TEST_CASE(RotationKeepsTheSurfaceSetting)
+{
+    CEGUI::Window* const window = d_root->createChild("TaharezLook/Button");
+
+    window->setRotation(QuarterTurn);
+    BOOST_TEST(window->getRenderingSurface());
+    BOOST_TEST(!window->isUsingAutoRenderingSurface());
+    BOOST_TEST(window->getProperty("AutoRenderingSurface") == "false");
+
+    window->setRotation(glm::quat(-1, 0, 0, 0));
+    BOOST_TEST(!window->getRenderingSurface());
+
+    // The setting keeps the surface
+    window->setRotation(QuarterTurn);
+    window->setUsingAutoRenderingSurface(true);
+    RenderingSurface* const surface = window->getRenderingSurface();
+    window->setRotation(glm::quat(1, 0, 0, 0));
+    BOOST_TEST(window->getRenderingSurface() == surface);
+
+    // The rotation keeps the surface
+    window->setRotation(QuarterTurn);
+    window->setUsingAutoRenderingSurface(false);
+    BOOST_TEST(window->getRenderingSurface() == surface);
+    window->setRotation(glm::quat(1, 0, 0, 0));
+    BOOST_TEST(!window->getRenderingSurface());
+}
+
+BOOST_AUTO_TEST_CASE(RotationOfADetachedWindowIsUsedLater)
+{
+    CEGUI::Window* const window = d_root->createChild("TaharezLook/Button");
+    d_root->removeChild(window);
+    window->setRotation(QuarterTurn);
+    BOOST_TEST(!window->getRenderingSurface());
+
+    d_root->addChild(window);
+    auto* const surface = static_cast<CEGUI::RenderingWindow*>(window->getRenderingSurface());
+    BOOST_TEST_REQUIRE(surface);
+    BOOST_TEST((surface->getRotation() == QuarterTurn));
+    d_gui.draw();
+
+    d_root->removeChild(window);
+    BOOST_TEST(!window->getRenderingSurface());
+    d_root->addChild(window);
+    BOOST_TEST(window->getRenderingSurface());
+}
+
+BOOST_AUTO_TEST_CASE(ManualSurfaceOfARotatedWindowIsKept)
+{
+    CEGUI::Window* const window = d_root->createChild("TaharezLook/Button");
+    window->setRotation(QuarterTurn);
+
+    Renderer& renderer = *System::getSingleton().getRenderer();
+    TextureTarget* const target = renderer.createTextureTarget(false);
+    CEGUI::RenderingWindow& manual = d_gui.createRenderingWindow(*target);
+    window->setRenderingSurface(&manual);
+    window->setRotation(glm::quat(1, 0, 0, 0));
+    BOOST_TEST(window->getRenderingSurface() == &manual);
+    window->setRotation(QuarterTurn);
+    BOOST_TEST((manual.getRotation() == QuarterTurn));
+
+    window->setRenderingSurface(nullptr);
+    BOOST_TEST(!window->getRenderingSurface());
+    d_gui.destroyRenderingWindow(manual);
+    renderer.destroyTextureTarget(target);
+}
+
 BOOST_AUTO_TEST_CASE(RotatedChildMovesWithItsParent)
 {
     CEGUI::Window* const parent = d_root->createChild("TaharezLook/Button");

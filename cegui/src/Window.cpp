@@ -304,7 +304,8 @@ void Window::destroy()
 
     cleanupChildren();
 
-    releaseRenderingWindow();
+    if (needsAutoRenderingWindow())
+        releaseRenderingWindow();
     invalidate();
 
     for (auto buffer : d_geometryBuffers)
@@ -2699,8 +2700,12 @@ void Window::setRenderingSurface(RenderingSurface* surface)
     if (d_surface == surface)
         return;
 
-    if (d_autoRenderingWindow)
-        setUsingAutoRenderingSurface(false);
+    if (needsAutoRenderingWindow())
+    {
+        releaseRenderingWindow();
+        d_autoRenderingWindow = false;
+        d_rotationRenderingWindow = false;
+    }
 
     d_surface = surface;
 
@@ -2715,15 +2720,21 @@ void Window::setRenderingSurface(RenderingSurface* surface)
 //----------------------------------------------------------------------------//
 void Window::setUsingAutoRenderingSurface(bool setting)
 {
-    if (setting)
+    const bool ownedSurface = needsAutoRenderingWindow();
+    d_autoRenderingWindow = setting;
+    updateAutoRenderingWindow(ownedSurface);
+}
+
+//----------------------------------------------------------------------------//
+void Window::updateAutoRenderingWindow(bool ownedSurface)
+{
+    if (!needsAutoRenderingWindow())
     {
+        if (ownedSurface)
+            releaseRenderingWindow();
+    }
+    else if (!ownedSurface || !d_surface)
         allocateRenderingWindow(d_autoRenderingSurfaceStencilEnabled);
-    }
-    else
-    {
-        releaseRenderingWindow();
-        d_autoRenderingWindow = false;
-    }
 }
 
 //----------------------------------------------------------------------------//
@@ -2734,7 +2745,7 @@ void Window::setAutoRenderingSurfaceStencilEnabled(bool setting)
 
     d_autoRenderingSurfaceStencilEnabled = setting;
 
-    if (!d_autoRenderingWindow || !d_surface)
+    if (!needsAutoRenderingWindow() || !d_surface)
         return;
 
     // We need to recreate the auto rendering window since we just changed a crucial setting for it
@@ -2745,11 +2756,6 @@ void Window::setAutoRenderingSurfaceStencilEnabled(bool setting)
 //----------------------------------------------------------------------------//
 void Window::allocateRenderingWindow(bool addStencilBuffer)
 {
-    if (d_autoRenderingWindow && d_surface)
-        return;
-
-    d_autoRenderingWindow = true;
-
     CEGUI::RenderingSurface* rs = getTargetRenderingSurface();
     if (!rs)
     {
@@ -2799,7 +2805,7 @@ void Window::createRenderEffect()
 //----------------------------------------------------------------------------//
 void Window::releaseRenderingWindow()
 {
-    if (!d_autoRenderingWindow || !d_surface)
+    if (!d_surface)
         return;
 
     auto oldSurface = static_cast<RenderingWindow*>(d_surface);
@@ -2844,25 +2850,18 @@ void Window::transferChildSurfaces()
 void Window::onRotated(ElementEventArgs& e)
 {
     Element::onRotated(e);
-    
-    if (!d_guiContext)
-        return;
 
-    // TODO: Checking quaternion for equality with IDENTITY is stupid,
-    //       change this to something else, checking with tolerance.
-    if (!d_surface && d_rotation != glm::quat(1.f, 0.f, 0.f, 0.f))
+    // A surface that was set manually is used as it is
+    const bool ownedSurface = needsAutoRenderingWindow();
+    if (ownedSurface || !d_surface)
     {
-        // if we have no surface set and the rotation differs from identity,
-        // enable the auto surface
-
-        Logger::getSingleton().logEvent("Window::setRotation - "
-            "Activating AutoRenderingSurface on Window '" + d_name +
-            "' to enable rotation support.");
-
-        setUsingAutoRenderingSurface(true);
+        // The vector part is zero for both quaternions of the identity
+        const glm::vec3 axis(d_rotation.x, d_rotation.y, d_rotation.z);
+        d_rotationRenderingWindow = glm::dot(axis, axis) > 1e-12f;
+        updateAutoRenderingWindow(ownedSurface);
 
         // still no surface? Renderer or HW must not support what we need :(
-        if (!d_surface)
+        if (d_rotationRenderingWindow && !d_surface && d_guiContext)
         {
             Logger::getSingleton().logEvent("Window::setRotation - "
                 "Failed to obtain a suitable ReneringWindow surface for "
@@ -3183,10 +3182,10 @@ void Window::onTargetSurfaceChanged(RenderingSurface* newSurface)
     //???if (d_surface && !d_surface->isRenderingWindow())?
     //???any window must be processed, even the one that was set externally?
     //!!!transferRenderingWindow!
-    if (d_surface && !d_autoRenderingWindow)
+    if (d_surface && !needsAutoRenderingWindow())
         return;
 
-    if (d_autoRenderingWindow)
+    if (needsAutoRenderingWindow())
     {
         if (newSurface == d_surface)
             return;

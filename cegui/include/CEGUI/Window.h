@@ -1329,6 +1329,7 @@ public:
     \return
         - true if automatic use of a caching RenderingSurface is enabled.
         - false if automatic use of a caching RenderTarget is not enabled.
+          A rotated window has a RenderingSurface nevertheless.
     */
     bool isUsingAutoRenderingSurface() const { return d_autoRenderingWindow; }
 
@@ -3114,6 +3115,18 @@ protected:
     */
     virtual void onTargetSurfaceChanged(RenderingSurface* newSurface);
 
+    //! Returns true if this window creates its own surface, for the setting or for its rotation
+    bool needsAutoRenderingWindow() const { return d_autoRenderingWindow || d_rotationRenderingWindow; }
+
+    /*!
+    \brief
+        Creates or releases the own surface after the setting or the rotation has changed.
+
+    \param ownedSurface
+        true if this window created its current surface.
+    */
+    void updateAutoRenderingWindow(bool ownedSurface);
+
     //! Copies the properties and children of an auto window to the one with the same name in \a target
     static void cloneAutoWindowTo(const Window& autoWindow, Window& target);
 
@@ -3346,6 +3359,8 @@ protected:
     bool d_needsRedraw : 1;
     //! holds setting for automatic creation of of surface (RenderingWindow)
     bool d_autoRenderingWindow : 1;
+    //! true if the rotation needs a surface (RenderingWindow), which is not saved like the setting
+    bool d_rotationRenderingWindow = false;
     //! holds setting for stencil buffer usage in texture caching
     bool d_autoRenderingSurfaceStencilEnabled : 1;
     //! true if the Window inherits alpha from the parent Window
