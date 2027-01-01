@@ -2200,7 +2200,8 @@ public:
         Assign the WindowRenderer type to be used when rendering this window.
 
     \param name
-        The factory name of the WindowRenderer to use.
+        The factory name of the WindowRenderer to use, or an empty string to
+        remove the current one.
 
     \note
         This is really intended as an internal function. The way that client

@@ -2223,19 +2223,25 @@ void Window::onDragDropItemDropped(DragDropEventArgs& e)
 //----------------------------------------------------------------------------//
 void Window::setWindowRenderer(const String& name)
 {
-    if (d_windowRenderer && d_windowRenderer->getName() == name)
+    if (getWindowRendererName() == name)
         return;
 
+    WindowRendererManager& wrm = WindowRendererManager::getSingleton();
+
     if (name.empty())
-        throw InvalidRequestException(
-            "Attempt to assign a 'null' window renderer to window '" +
-            d_name + "'.");
+    {
+        WindowEventArgs args(this);
+        onWindowRendererDetached(args);
+        wrm.destroyWindowRenderer(d_windowRenderer);
+        d_windowRenderer = nullptr;
+        invalidate();
+        return;
+    }
 
     Logger::getSingleton().logEvent("Assigning the window renderer '" +
         name + "' to the window '" + d_name + "'", LoggingLevel::Informative);
 
     // Keep the old renderer if the new one is unknown or not compatible
-    WindowRendererManager& wrm = WindowRendererManager::getSingleton();
     WindowRenderer* const newRenderer = wrm.createWindowRenderer(name);
     if (!validateWindowRenderer(newRenderer))
     {
@@ -2957,8 +2963,7 @@ Window* Window::clone(bool deepCopy) const
 void Window::clonePropertiesTo(Window& target) const
 {
     // The look'n'feel needs the renderer, and it adds further properties
-    if (d_windowRenderer)
-        target.setWindowRenderer(d_windowRenderer->getName());
+    target.setWindowRenderer(getWindowRendererName());
     if (!d_lookName.empty())
         target.setLookNFeel(d_lookName);
 

@@ -4,6 +4,7 @@
  *************************************************************************/
 /***************************************************************************
  *   Copyright (C) 2004 - 2011 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2026 Florian Richter
  *
  *   Permission is hereby granted, free of charge, to any person obtaining
  *   a copy of this software and associated documentation files (the
@@ -262,8 +263,6 @@ BOOST_AUTO_TEST_CASE(WrongWindowRendererKeepsTheOldOne)
     BOOST_TEST(slider->getWindowRendererName() == name);
     BOOST_CHECK_THROW(slider->setWindowRenderer("Unknown"), CEGUI::UnknownObjectException);
     BOOST_TEST(slider->getWindowRendererName() == name);
-    BOOST_CHECK_THROW(slider->setWindowRenderer(""), CEGUI::InvalidRequestException);
-    BOOST_TEST(slider->getWindowRendererName() == name);
     d_context.draw();
 }
 
@@ -312,6 +311,24 @@ BOOST_AUTO_TEST_CASE(NameWithLineBreakIsSaved)
     BOOST_TEST(loaded->getName() == window->getName());
     windows.destroyWindow(loaded);
     windows.destroyWindow(window);
+}
+
+BOOST_AUTO_TEST_CASE(EmptyNameRemovesTheWindowRenderer)
+{
+    CEGUI::Window* const window = d_root->createChild("DefaultWindow");
+    window->setWindowRenderer("");
+    BOOST_TEST(window->getProperty("WindowRenderer") == "");
+
+    window->setProperty("WindowRenderer", "Core/Default");
+    BOOST_TEST_REQUIRE(window->getWindowRenderer());
+    window->setProperty("WindowRenderer", "");
+    BOOST_TEST(!window->getWindowRenderer());
+    BOOST_TEST(window->getProperty("WindowRenderer") == "");
+    d_context.draw();
+
+    CEGUI::Window* const copy = window->clone();
+    BOOST_TEST(!copy->getWindowRenderer());
+    CEGUI::WindowManager::getSingleton().destroyWindow(copy);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
