@@ -955,7 +955,10 @@ Window* Window::createChild(const String& type, const String& name)
 //----------------------------------------------------------------------------//
 void Window::destroyChild(Window* wnd)
 {
-    assert(isChild(wnd) && "Window you are attempting to destroy is not a child!");
+    // Not isChild(): the window can be a child of a child or in the inner pane of a container like ScrollablePane
+    if (!wnd || !wnd->isDescendantOf(this))
+        throw InvalidRequestException("The window to destroy is no child of '" + getNamePath() + "'.");
+
     WindowManager::getSingleton().destroyWindow(wnd);
 }
 

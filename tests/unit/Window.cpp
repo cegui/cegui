@@ -286,6 +286,24 @@ BOOST_AUTO_TEST_CASE(ChildIsClippedToTheResizedParent)
     BOOST_TEST(child->getGeometryBuffers().front()->getClippingRegion().right() == 150.f);
 }
 
+BOOST_AUTO_TEST_CASE(DestroyChildAcceptsAllDescendants)
+{
+    CEGUI::WindowManager& windows = CEGUI::WindowManager::getSingleton();
+    CEGUI::Window* const pane = d_root->createChild("TaharezLook/ScrollablePane", "pane");
+    pane->createChild("DefaultWindow", "content");
+    CEGUI::Window* const second = pane->createChild("DefaultWindow", "second");
+    d_root->destroyChild("pane/content");
+    BOOST_TEST(!pane->isChild("content"));
+    pane->destroyChild(second);
+    BOOST_TEST(!pane->isChild("second"));
+
+    CEGUI::Window* const other = windows.createWindow("DefaultWindow");
+    BOOST_CHECK_THROW(d_root->destroyChild(other), CEGUI::InvalidRequestException);
+    BOOST_CHECK_THROW(d_root->destroyChild(static_cast<CEGUI::Window*>(nullptr)), CEGUI::InvalidRequestException);
+    BOOST_TEST(windows.isAlive(other));
+    windows.destroyWindow(other);
+}
+
 BOOST_AUTO_TEST_CASE(NameWithLineBreakIsSaved)
 {
     CEGUI::WindowManager& windows = CEGUI::WindowManager::getSingleton();

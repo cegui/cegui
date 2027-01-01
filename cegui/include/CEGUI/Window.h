@@ -1875,7 +1875,10 @@ public:
         Destroys a child window of this window
 
     \param wnd
-        The child window to destroy
+        The child window to destroy, it can also be a child of a child
+
+    \exception InvalidRequestException
+        thrown if \a wnd is nullptr or not below this window.
     */
     void destroyChild(Window* wnd);
 
