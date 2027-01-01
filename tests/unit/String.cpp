@@ -76,6 +76,21 @@ BOOST_DATA_TEST_CASE(DifferentTextsAreNotEqual, bdata::make({"", "Butto", "Butto
     BOOST_TEST(!(name == other));
 }
 
+BOOST_AUTO_TEST_CASE(OrderWithOtherTextTypes)
+{
+    const CEGUI::String b = "b";
+    const auto check = [&](const auto& a, const auto& same, const auto& c)
+    {
+        BOOST_TEST((a < b && a <= b && !(a > b) && !(a >= b)));
+        BOOST_TEST((!(same < b) && same <= b && !(same > b) && same >= b));
+        BOOST_TEST((!(c < b) && !(c <= b) && c > b && c >= b));
+    };
+    check(static_cast<const char*>("a"), static_cast<const char*>("b"), static_cast<const char*>("c"));
+    check(static_cast<const char32_t*>(U"a"), static_cast<const char32_t*>(U"b"), static_cast<const char32_t*>(U"c"));
+    check(std::string("a"), std::string("b"), std::string("c"));
+    check(std::u32string(U"a"), std::u32string(U"b"), std::u32string(U"c"));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 #endif

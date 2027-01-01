@@ -575,12 +575,12 @@ bool operator<(const String& str, const std::u32string& std_u32str)
 
 bool operator<(const std::string& std_str, const String& str)
 {
-    return (str.compare(std_str) >= 0);
+    return (str.compare(std_str) > 0);
 }
 
 bool operator<(const std::u32string& std_u32str, const String& str)
 {
-    return (str.compare(std_u32str) >= 0);
+    return (str.compare(std_u32str) > 0);
 }
 
 bool operator<=(const String& str1, const String& str2)
@@ -600,17 +600,17 @@ bool operator<=(const String& str, const std::u32string& std_u32str)
 
 bool operator<=(const std::string& std_str, const String& str)
 {
-    return (str.compare(std_str) > 0);
+    return (str.compare(std_str) >= 0);
 }
 
 bool operator<=(const std::u32string& std_u32str, const String& str)
 {
-    return (str.compare(std_u32str) > 0);
+    return (str.compare(std_u32str) >= 0);
 }
 
 bool operator<(const char32_t* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) >= 0);
+    return (rhs.compare(lhs) > 0);
 }
 
 bool operator<(const String& lhs, const char32_t* rhs)
@@ -620,7 +620,7 @@ bool operator<(const String& lhs, const char32_t* rhs)
 
 bool operator<(const char* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) >= 0);
+    return (rhs.compare(lhs) > 0);
 }
 
 bool operator<(const String& lhs, const char* rhs)
@@ -630,7 +630,7 @@ bool operator<(const String& lhs, const char* rhs)
 
 bool operator<=(const char32_t* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) > 0);
+    return (rhs.compare(lhs) >= 0);
 }
 
 bool operator<=(const String& lhs, const char32_t* rhs)
@@ -640,7 +640,7 @@ bool operator<=(const String& lhs, const char32_t* rhs)
 
 bool operator<=(const char* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) > 0);
+    return (rhs.compare(lhs) >= 0);
 }
 
 bool operator<=(const String& lhs, const char* rhs)
@@ -665,12 +665,12 @@ bool operator>(const String& str, const std::u32string& std_u32str)
 
 bool operator>(const std::string& std_str, const String& str)
 {
-    return (str.compare(std_str) <= 0);
+    return (str.compare(std_str) < 0);
 }
 
 bool operator>(const std::u32string& std_u32str, const String& str)
 {
-    return (str.compare(std_u32str) <= 0);
+    return (str.compare(std_u32str) < 0);
 }
 
 bool operator>=(const String& str1, const String& str2)
@@ -690,17 +690,17 @@ bool operator>=(const String& str, const std::u32string& std_u32str)
 
 bool operator>=(const std::string& std_str, const String& str)
 {
-    return (str.compare(std_str) < 0);
+    return (str.compare(std_str) <= 0);
 }
 
 bool operator>=(const std::u32string& std_u32str, const String& str)
 {
-    return (str.compare(std_u32str) < 0);
+    return (str.compare(std_u32str) <= 0);
 }
 
 bool operator>(const char32_t* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) <= 0);
+    return (rhs.compare(lhs) < 0);
 }
 
 bool operator>(const String& lhs, const char32_t* rhs)
@@ -710,7 +710,7 @@ bool operator>(const String& lhs, const char32_t* rhs)
 
 bool operator>(const char* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) <= 0);
+    return (rhs.compare(lhs) < 0);
 }
 
 bool operator>(const String& lhs, const char* rhs)
@@ -720,7 +720,7 @@ bool operator>(const String& lhs, const char* rhs)
 
 bool operator>=(const char32_t* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) < 0);
+    return (rhs.compare(lhs) <= 0);
 }
 
 bool operator>=(const String& lhs, const char32_t* rhs)
@@ -730,7 +730,7 @@ bool operator>=(const String& lhs, const char32_t* rhs)
 
 bool operator>=(const char* lhs, const String& rhs)
 {
-    return (rhs.compare(lhs) < 0);
+    return (rhs.compare(lhs) <= 0);
 }
 
 bool operator>=(const String& lhs, const char* rhs)
