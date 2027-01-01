@@ -477,6 +477,7 @@ protected:
     void onMouseButtonUp(MouseButtonEventArgs& e) override;
     void onCaptureLost(WindowEventArgs& e) override;
     void onTextChanged(WindowEventArgs& e) override;
+    void onFontChanged(WindowEventArgs& e) override;
     void onActivated(ActivationEventArgs& e) override;
     void onDeactivated(ActivationEventArgs& e) override;
 

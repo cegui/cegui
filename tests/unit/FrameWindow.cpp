@@ -22,6 +22,8 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "TestContext.h"
+#include "CEGUI/FontManager.h"
+#include "CEGUI/text/Font.h"
 #include "CEGUI/widgets/FrameWindow.h"
 #include "CEGUI/widgets/Titlebar.h"
 
@@ -123,6 +125,44 @@ BOOST_AUTO_TEST_CASE(RemovedByTheCursorMoveEvent)
     BOOST_CHECK_NO_THROW(d_context.injectMousePosition(250.f, 200.f));
     BOOST_TEST(!d_window->getParent());
     CEGUI::WindowManager::getSingleton().destroyWindow(d_window);
+}
+
+BOOST_AUTO_TEST_CASE(TitleBarUsesTheFontOfTheFrame)
+{
+    using namespace CEGUI;
+    FontManager& fonts = FontManager::getSingleton();
+    Font* const small = &fonts.createFreeTypeFont("TitleBarTestSmall", 8.f, FontSizeUnit::Points, true, "DejaVuSans.ttf");
+    Font* const large = &fonts.createFreeTypeFont("TitleBarTestLarge", 30.f, FontSizeUnit::Points, true, "DejaVuSans.ttf");
+
+    Titlebar* const titlebar = d_window->getTitlebar();
+    BOOST_TEST(titlebar->getEffectiveFont() == d_context.getDefaultFont());
+
+    d_window->setFont(small);
+    BOOST_TEST(titlebar->getEffectiveFont() == small);
+    BOOST_TEST(!titlebar->getFont());
+    const float height = titlebar->getPixelSize().d_height;
+
+    int changedCount = 0;
+    Event::ScopedConnection connection = titlebar->subscribeEvent(Window::EventFontChanged, [&changedCount]() { ++changedCount; });
+    d_window->setFont(large);
+    BOOST_TEST(changedCount == 1);
+    BOOST_TEST(titlebar->getPixelSize().d_height > height);
+
+    titlebar->setFont(small);
+    changedCount = 0;
+    d_window->setFont(nullptr);
+    BOOST_TEST(titlebar->getEffectiveFont() == small);
+    BOOST_TEST(changedCount == 0);
+    titlebar->setFont(nullptr);
+    BOOST_TEST(titlebar->getEffectiveFont() == d_context.getDefaultFont());
+
+    auto detached = static_cast<FrameWindow*>(WindowManager::getSingleton().createWindow("TaharezLook/FrameWindow"));
+    detached->setFont(large);
+    BOOST_TEST(detached->getTitlebar()->getEffectiveFont() == large);
+    WindowManager::getSingleton().destroyWindow(detached);
+
+    fonts.destroy(*small);
+    fonts.destroy(*large);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -70,7 +70,12 @@ public:
     //! Gets the point at which the title bar widget is/was being dragged
     const glm::vec2& getDragPoint() const { return d_dragPoint; }
 
+    //! Returns the font of the frame window if the title bar has no own font
+    Font* getEffectiveFont() const override;
+
 protected:
+
+    friend class FrameWindow; // for onFontChanged
 
     void onCursorMove(CursorMoveEventArgs& e) override;
     void onMouseButtonDown(MouseButtonEventArgs& e) override;

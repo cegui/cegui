@@ -520,6 +520,22 @@ void FrameWindow::onTextChanged(WindowEventArgs& e)
 }
 
 //----------------------------------------------------------------------------//
+void FrameWindow::onFontChanged(WindowEventArgs& e)
+{
+    Window::onFontChanged(e);
+    if (isDestructionStarted()) // by an event handler
+        return;
+
+    // The title bar uses the font of the frame window if it has no own font
+    Titlebar* const titlebar = isChild(TitlebarName) ? getTitlebar() : nullptr;
+    if (titlebar && !titlebar->getFont())
+    {
+        WindowEventArgs args(titlebar);
+        titlebar->onFontChanged(args);
+    }
+}
+
+//----------------------------------------------------------------------------//
 void FrameWindow::onActivated(ActivationEventArgs& e)
 {
     Window::onActivated(e);

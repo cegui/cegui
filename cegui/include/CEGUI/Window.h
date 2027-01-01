@@ -910,7 +910,7 @@ public:
         Pointer to the Font being used by this Window. If the window has no
         assigned font, then the default font of the GUI context is returned.
     */
-    Font* getEffectiveFont() const;
+    virtual Font* getEffectiveFont() const;
 
     //! Returns the font set for this window, nullptr means that a default font will be used
     Font* getFont() const { return d_font; }

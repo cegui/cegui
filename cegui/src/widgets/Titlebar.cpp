@@ -63,6 +63,16 @@ void Titlebar::setDraggingEnabled(bool setting)
 }
 
 //----------------------------------------------------------------------------//
+Font* Titlebar::getEffectiveFont() const
+{
+    if (!getFont())
+        if (const auto frameWnd = dynamic_cast<const FrameWindow*>(d_parent))
+            return frameWnd->getEffectiveFont();
+
+    return Window::getEffectiveFont();
+}
+
+//----------------------------------------------------------------------------//
 void Titlebar::onCursorMove(CursorMoveEventArgs& e)
 {
     Window::onCursorMove(e);
