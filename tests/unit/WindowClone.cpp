@@ -96,4 +96,47 @@ BOOST_AUTO_TEST_CASE(RendererAndLookOfAnUnmappedType)
     BOOST_TEST(copy->getLookNFeel() == "TaharezLook/Label");
 }
 
+BOOST_AUTO_TEST_CASE(AutoWindows)
+{
+    auto* const frame = create<FrameWindow>(*d_root, "TaharezLook/FrameWindow", "Source");
+    frame->setSize(USize(cegui_absdim(300), cegui_absdim(200)));
+    frame->setText("Caption");
+    frame->getTitlebar()->setAlpha(0.25f);
+    create(*frame, "TaharezLook/Button", "Button");
+
+    FrameWindow* const copy = clone(*frame);
+    BOOST_TEST(copy->getTitlebar()->getAlpha() == 0.25f);
+    BOOST_TEST(copy->getTitlebar()->getText() == "Caption");
+    BOOST_TEST(copy->getChildCount() == frame->getChildCount());
+    BOOST_TEST(copy->getChild("Button")->getParent() == copy);
+}
+
+BOOST_AUTO_TEST_CASE(ScrolledContent)
+{
+    auto* const pane = create<ScrollablePane>(*d_root, "TaharezLook/ScrollablePane", "Source");
+    pane->setSize(USize(cegui_absdim(200), cegui_absdim(100)));
+    for (const String name : {"C", "A", "B"})
+        create(*pane, "TaharezLook/Button", name)->setSize(USize(cegui_absdim(100), cegui_absdim(500)));
+    pane->setVerticalScrollPosition(0.5f);
+
+    ScrollablePane* const copy = clone(*pane);
+    BOOST_TEST(copy->getChildCount() == pane->getChildCount());
+    const Window* const content = copy->getChild("A")->getParent();
+    BOOST_TEST_REQUIRE(content->getChildCount() == 3u);
+    BOOST_TEST(content->getChildAtIndex(0)->getName() == "C");
+    BOOST_TEST(content->getChildAtIndex(2)->getName() == "B");
+    BOOST_TEST(copy->getVerticalScrollPosition() == pane->getVerticalScrollPosition());
+}
+
+// The copy of every widget of the sample layouts is saved like the original
+BOOST_DATA_TEST_CASE(Layouts, bdata::make({"TaharezLookOverview.layout", "TabControlSample.layout", "TextSample.layout",
+    "TabPage.layout", "TabPage1.layout", "TabPage2.layout"}), file)
+{
+    SchemeManager::getSingleton().createFromFile("Generic.scheme");
+    Window* const layout = d_windows.loadLayoutFromFile(file);
+    layout->setName("Layout");
+    d_root->addChild(layout);
+    clone(*layout);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

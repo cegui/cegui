@@ -3114,6 +3114,9 @@ protected:
     */
     virtual void onTargetSurfaceChanged(RenderingSurface* newSurface);
 
+    //! Copies the properties and children of an auto window to the one with the same name in \a target
+    static void cloneAutoWindowTo(const Window& autoWindow, Window& target);
+
     //! helper to create and setup the auto RenderingWindow surface
     void allocateRenderingWindow(bool addStencilBuffer);
 

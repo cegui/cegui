@@ -2988,33 +2988,36 @@ void Window::clonePropertiesTo(Window& target) const
 //----------------------------------------------------------------------------//
 void Window::cloneChildWidgetsTo(Window& target) const
 {
-    // TODO: need to check &target != this?
+    if (&target == this)
+        return;
 
-    // TODO: ChildWindowIterator?
     for (size_t childI = 0; childI < getChildCount(); ++childI)
     {
-        Window* child = getChildAtIndex(childI);
+        const Window* const child = getChildAtIndex(childI);
         if (child->isAutoWindow())
-        {
-            // we skip auto windows, they are already created
-            // automatically
-
-            // note: some windows store non auto windows inside auto windows,
-            //       standard solution is to copy these non-auto windows to
-            //       the parent window
-            //
-            //       If you need alternative behaviour, you have to override
-            //       this method!
-
-            // so just copy it's child widgets
-            child->cloneChildWidgetsTo(target);
-            // and skip the auto widget
-            continue;
-        }
-
-        Window* newChild = child->clone(true);
-        target.addChild(newChild);
+            cloneAutoWindowTo(*child, target);
+        else
+            target.addChild(child->clone(true));
     }
+}
+
+//----------------------------------------------------------------------------//
+void Window::cloneAutoWindowTo(const Window& autoWindow, Window& target)
+{
+    // The target has created its own auto windows
+    for (size_t i = 0; i < target.getChildCount(); ++i)
+    {
+        Window* const child = target.getChildAtIndex(i);
+        if (child->isAutoWindow() && child->getName() == autoWindow.getName())
+        {
+            autoWindow.cloneChildWidgetsTo(*child);
+            autoWindow.clonePropertiesTo(*child);
+            return;
+        }
+    }
+
+    // Keep at least the children of an auto window that the target does not have
+    autoWindow.cloneChildWidgetsTo(target);
 }
 
 //----------------------------------------------------------------------------//
