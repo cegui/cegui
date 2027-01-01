@@ -245,17 +245,16 @@ public:
 
     /*!
     \brief
-        Checks the list of registered WindowFactory objects, aliases, and
-        falagard mapped types for one which can create Window objects of the
-        specified type.
+        Checks whether Window objects of the specified type can be created.
+        Aliases and falagard mappings are followed to their WindowFactory.
 
     \param name
         String containing the Window type name to check for.
 
     \return
-        - true if a WindowFactory, alias, or falagard mapping for Window objects
-          of type \a name is registered.
-        - false if the system knows nothing about windows of type \a name.
+        - true if the WindowFactory for type \a name is registered.
+        - false if the type is unknown, or if it is an alias or a falagard mapping
+          of a type without a registered WindowFactory.
     */
     bool	isFactoryPresent(const String& name) const;
 
