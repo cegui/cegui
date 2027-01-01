@@ -2978,6 +2978,11 @@ void Window::clonePropertiesTo(Window& target) const
 
         target.setProperty(name, propertyIt.getCurrentValue()->get(this));
     }
+
+    // Same rules as in writeXMLToStream()
+    for (const auto& pair : d_userStrings)
+        if (pair.first != TextPropertyName && pair.first.rfind("_auto_prop__") == String::npos)
+            target.setUserString(pair.first, pair.second);
 }
 
 //----------------------------------------------------------------------------//
