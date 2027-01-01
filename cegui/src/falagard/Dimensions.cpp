@@ -966,11 +966,10 @@ Dimension::Dimension(const Dimension& other)
 //----------------------------------------------------------------------------//
 Dimension& Dimension::operator=(const Dimension& other)
 {
-    // release old value, if any.
-    if (d_value)
-        delete d_value;
-
-    d_value = other.d_value ? other.d_value->clone() : 0;
+    // Copy first because the other dimension can be this one
+    BaseDim* const value = other.d_value ? other.d_value->clone() : nullptr;
+    delete d_value;
+    d_value = value;
     d_type = other.d_type;
 
     return *this;
@@ -986,11 +985,10 @@ const BaseDim& Dimension::getBaseDimension() const
 //----------------------------------------------------------------------------//
 void Dimension::setBaseDimension(const BaseDim& dim)
 {
-    // release old value, if any.
-    if (d_value)
-        delete d_value;
-
-    d_value = dim.clone();
+    // Copy first because the value can be the current one
+    BaseDim* const value = dim.clone();
+    delete d_value;
+    d_value = value;
 }
 
 //----------------------------------------------------------------------------//

@@ -44,4 +44,17 @@ BOOST_AUTO_TEST_CASE(SizeDependsOnTheMatchingEdges)
     WindowManager::getSingleton().destroyWindow(window);
 }
 
+BOOST_AUTO_TEST_CASE(DimensionCanBeAssignedToItself)
+{
+    Dimension dimension(AbsoluteDim(5.f), DimensionType::Width);
+    const Dimension& same = dimension;
+    dimension = same;
+    dimension.setBaseDimension(dimension.getBaseDimension());
+
+    const auto* const value = dynamic_cast<const AbsoluteDim*>(&dimension.getBaseDimension());
+    BOOST_REQUIRE(value);
+    BOOST_TEST(value->getBaseValue() == 5.f);
+    BOOST_TEST((dimension.getDimensionType() == DimensionType::Width));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
