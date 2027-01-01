@@ -463,8 +463,9 @@ void GridLayoutContainer::layout_impl()
         for (size_t x = 0; x < d_gridWidth; ++x)
         {
             Window* window = getChildAtIndex(mapCellToIndex(x, y));
-            const UVector2 offset = getOffsetForWindow(window);
-            window->setPosition(UVector2(cellX, cellY) + offset);
+            placeInCell(window, UVector2(cellX, cellY), Sizef(
+                CoordConverter::asAbsolute(colSizes[x], absWidth, false),
+                CoordConverter::asAbsolute(rowSizes[y], absHeight, false)));
 
             cellX += colSizes[x];
         }

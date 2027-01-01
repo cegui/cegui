@@ -26,6 +26,7 @@
  ***************************************************************************/
 #include "CEGUI/widgets/VerticalLayoutContainer.h"
 #include "CEGUI/CoordConverter.h"
+#include <vector>
 
 namespace CEGUI
 {
@@ -49,12 +50,19 @@ void VerticalLayoutContainer::layout_impl()
     UDim topOffset(0, 0);
     UDim layoutWidth(0, 0);
 
+    // Aligned children and their top offsets
+    std::vector<std::pair<Window*, UDim>> alignedChildren;
+
     for (auto child : d_children)
     {
         Window* window = static_cast<Window*>(child);
 
-        const UVector2 offset = getOffsetForWindow(window);
-        window->setPosition(offset + UVector2(UDim(0, 0), topOffset));
+        // Aligned children can be placed only when the size of the container is known
+        if (window->getHorizontalAlignment() != HorizontalAlignment::Left ||
+            window->getVerticalAlignment() != VerticalAlignment::Top)
+            alignedChildren.emplace_back(window, topOffset);
+        else
+            window->setPosition(getOffsetForWindow(window) + UVector2(UDim(0, 0), topOffset));
 
         // setPosition triggered child pixel size recalculation, now we can get bounds
         const UVector2 boundingSize = getBoundingSizeForWindow(window);
@@ -70,6 +78,12 @@ void VerticalLayoutContainer::layout_impl()
 
         topOffset += boundingSize.d_y;
     }
+
+    const float cellWidth = CoordConverter::asAbsolute(layoutWidth, absWidth, false);
+    const float absHeight = getChildContentArea().get().getHeight();
+    for (const auto& pair : alignedChildren)
+        placeInCell(pair.first, UVector2(UDim(0, 0), pair.second), Sizef(cellWidth,
+            CoordConverter::asAbsolute(getBoundingSizeForWindow(pair.first).d_y, absHeight, false)));
 
     setSize(USize(layoutWidth, topOffset));
 }

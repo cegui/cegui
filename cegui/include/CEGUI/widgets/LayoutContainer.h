@@ -174,6 +174,22 @@ protected:
 
     /*!
     \brief
+        Places a child in its cell of the layout, considering the margin and
+        the alignment of the child.
+
+    \param window
+        Child to place.
+
+    \param cellPos
+        Position of the cell inside this container.
+
+    \param cellSize
+        Size of the cell including the margins, in pixels.
+    */
+    void placeInCell(Window* window, const UVector2& cellPos, const Sizef& cellSize) const;
+
+    /*!
+    \brief
         (re)layouts all windows inside this layout container immediately
     */
     virtual void layout_impl() = 0;

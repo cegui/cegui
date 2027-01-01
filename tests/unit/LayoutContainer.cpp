@@ -121,4 +121,34 @@ BOOST_AUTO_TEST_CASE(RemovedChildrenDoNotTriggerLayouting)
     WindowManager::getSingleton().destroyWindow(child);
 }
 
+BOOST_DATA_TEST_CASE(AlignedChildrenStayInTheirCells,
+    bdata::make({"VerticalLayoutContainer", "HorizontalLayoutContainer", "GridLayoutContainer"}), type)
+{
+    LayoutContainer* const container = createContainer(type);
+    if (auto* const grid = dynamic_cast<GridLayoutContainer*>(container))
+        grid->setGridDimensions(2, 1);
+    const bool vertical = container->getType() == "VerticalLayoutContainer";
+    Window* const child = createChild(40.f, 20.f);
+    container->addChild(createChild(100.f, 60.f));
+    container->addChild(child);
+
+    const auto check = [&](float x, float y)
+    {
+        BOOST_TEST(container->needsLayouting());
+        container->layoutIfNecessary();
+        const glm::vec2 pos = child->getUnclippedOuterRect().get().getPosition();
+        BOOST_TEST(pos.x == (vertical ? x : 115.f));
+        BOOST_TEST(pos.y == (vertical ? 75.f : y));
+        checkSize(container, vertical ? 110.f : 160.f, vertical ? 100.f : 70.f);
+    };
+
+    check(5.f, 5.f);
+    child->setHorizontalAlignment(HorizontalAlignment::Centre);
+    child->setVerticalAlignment(VerticalAlignment::Centre);
+    check(35.f, 25.f);
+    child->setHorizontalAlignment(HorizontalAlignment::Right);
+    child->setVerticalAlignment(VerticalAlignment::Bottom);
+    check(65.f, 45.f);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -31,6 +31,7 @@
 #endif
 
 #include "CEGUI/widgets/LayoutContainer.h"
+#include "CEGUI/CoordConverter.h"
 
 namespace CEGUI
 {
@@ -128,7 +129,8 @@ void LayoutContainer::addChild_impl(Element* element)
     d_eventConnections.insert(std::make_pair(wnd,
         wnd->subscribeEvent(Window::EventMarginChanged,
             Event::Subscriber(&LayoutContainer::handleChildMarginChanged, this))));
-    for (const String* const eventName : {&Window::EventShown, &Window::EventHidden})
+    for (const String* const eventName : {&Window::EventShown, &Window::EventHidden,
+        &Element::EventHorizontalAlignmentChanged, &Element::EventVerticalAlignmentChanged})
         d_eventConnections.insert(std::make_pair(wnd,
             wnd->subscribeEvent(*eventName, [this]() { markNeedsLayouting(); })));
 }
@@ -211,6 +213,35 @@ UVector2 LayoutContainer::getBoundingSizeForWindow(Window* window) const
     return UVector2(
                margin.d_left + UDim(0, pixelSize.d_width) + margin.d_right,
                margin.d_top + UDim(0, pixelSize.d_height) + margin.d_bottom);
+}
+
+//----------------------------------------------------------------------------//
+void LayoutContainer::placeInCell(Window* window, const UVector2& cellPos, const Sizef& cellSize) const
+{
+    const UVector2 offset = getOffsetForWindow(window);
+    UVector2 position = cellPos + offset;
+
+    // Alignment is relative to the child content area, which has the size of the parent.
+    // Add the difference between that area and the cell to the position.
+    const Sizef areaSize = getChildContentArea().get().getSize();
+    const auto align = [](UDim& result, const UDim& cell, const UDim& marginStart, const UDim& marginEnd,
+        float cellExtent, float areaExtent, float factor)
+    {
+        result = cegui_absdim(CoordConverter::asAbsolute(cell, areaExtent, false) +
+            (cellExtent - areaExtent) * factor +
+            CoordConverter::asAbsolute(marginStart, areaExtent, false) * (1.f - factor) -
+            CoordConverter::asAbsolute(marginEnd, areaExtent, false) * factor);
+    };
+
+    if (window->getHorizontalAlignment() != HorizontalAlignment::Left)
+        align(position.d_x, cellPos.d_x, offset.d_x, window->getMargin().d_right, cellSize.d_width, areaSize.d_width,
+            window->getHorizontalAlignment() == HorizontalAlignment::Right ? 1.f : 0.5f);
+
+    if (window->getVerticalAlignment() != VerticalAlignment::Top)
+        align(position.d_y, cellPos.d_y, offset.d_y, window->getMargin().d_bottom, cellSize.d_height, areaSize.d_height,
+            window->getVerticalAlignment() == VerticalAlignment::Bottom ? 1.f : 0.5f);
+
+    window->setPosition(position);
 }
 
 //----------------------------------------------------------------------------//
