@@ -178,6 +178,10 @@ bool GUIContext::setActiveWindow(Window* window, bool moveToFront)
         while (curr != commonAncestor);
     }
 
+    // The window stays active if its child takes the focus, but it should no longer be drawn as focused
+    if (prevActiveWindow && prevActiveWindow == commonAncestor)
+        prevActiveWindow->invalidate();
+
     // An event handler may have detached the new window
     if (window && window->getGUIContextPtr() != this)
         window = nullptr;

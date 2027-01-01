@@ -359,4 +359,18 @@ BOOST_AUTO_TEST_CASE(RemovedWindowDoesNotSendTheInputToItsParent)
     }
 }
 
+BOOST_AUTO_TEST_CASE(WindowIsRedrawnIfItsChildTakesTheFocus)
+{
+    Window* const child = d_editbox->createChild("TaharezLook/Editbox");
+    d_editbox->activate();
+    BOOST_TEST_REQUIRE(d_editbox->isFocused());
+
+    int invalidatedCount = 0;
+    const Event::ScopedConnection connection = d_editbox->subscribeEvent(Window::EventInvalidated, [&]() { ++invalidatedCount; });
+    child->activate();
+    BOOST_TEST(child->isFocused());
+    BOOST_TEST(!d_editbox->isFocused());
+    BOOST_TEST(invalidatedCount > 0);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
