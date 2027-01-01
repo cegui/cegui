@@ -123,6 +123,22 @@ BOOST_AUTO_TEST_CASE(Tabs)
     BOOST_TEST(copy->getButtonForTabContents(copy->getTabContents("Second"))->getText() == "Other");
 }
 
+BOOST_DATA_TEST_CASE(GridCells, bdata::make({true, false}), rowMajor)
+{
+    auto* const grid = create<GridLayoutContainer>(*d_root, "GridLayoutContainer", "Source");
+    grid->setRowMajor(rowMajor);
+    grid->setGridDimensions(3, 2);
+    grid->addChildToCell(d_windows.createWindow("TaharezLook/Button", "A"), 2, 0);
+    grid->addChildToCell(d_windows.createWindow("TaharezLook/Button", "B"), 1, 1);
+
+    GridLayoutContainer* const copy = clone(*grid);
+    BOOST_TEST(copy->getGridWidth() == 3u);
+    BOOST_TEST(copy->getGridHeight() == 2u);
+    BOOST_TEST(copy->getActualChildCount() == 2u);
+    BOOST_TEST(copy->getChildAtCell(2, 0)->getName() == "A");
+    BOOST_TEST(copy->getChildAtCell(1, 1)->getName() == "B");
+}
+
 BOOST_AUTO_TEST_CASE(AutoWindows)
 {
     auto* const frame = create<FrameWindow>(*d_root, "TaharezLook/FrameWindow", "Source");

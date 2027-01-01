@@ -340,6 +340,23 @@ void GridLayoutContainer::addChildToCell(Window* window, size_t gridX, size_t gr
 }
 
 //----------------------------------------------------------------------------//
+void GridLayoutContainer::cloneChildWidgetsTo(Window& target) const
+{
+    auto& targetGrid = static_cast<GridLayoutContainer&>(target);
+    targetGrid.setGridDimensions(d_gridWidth, d_gridHeight);
+
+    for (size_t y = 0; y < d_gridHeight; ++y)
+    {
+        for (size_t x = 0; x < d_gridWidth; ++x)
+        {
+            const Window* const child = getChildAtCell(x, y);
+            if (!isDummy(*child))
+                targetGrid.addChildToCell(child->clone(true), x, y);
+        }
+    }
+}
+
+//----------------------------------------------------------------------------//
 void GridLayoutContainer::removeChildFromCell(size_t gridX, size_t gridY)
 {
     removeChildAtIndex(mapCellToIndex(gridX, gridY));

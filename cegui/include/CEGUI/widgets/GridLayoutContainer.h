@@ -196,6 +196,9 @@ public:
     //! converts from idx to grid cell position
     void mapIndexToCell(size_t idx, size_t& gridX, size_t& gridY) const;
 
+    //! Keeps the cells of the windows and the empty cells
+    void cloneChildWidgetsTo(Window& target) const override;
+
 protected:
 
     Window* createDummy();
