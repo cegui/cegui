@@ -697,14 +697,20 @@ void ItemView::updateScrollbars()
     bool showVert = d_vertScrollbarDisplayMode == ScrollbarDisplayMode::Shown;
     bool showHorz = d_horzScrollbarDisplayMode == ScrollbarDisplayMode::Shown;
     Rectf area = renderer->getViewRenderArea(showHorz, showVert);
-    for (int i = 0; i < 2; ++i)
+    const auto showVertIfNeeded = [&]()
     {
-        if (d_vertScrollbarDisplayMode == ScrollbarDisplayMode::WhenNeeded && d_renderedTotalHeight > area.getHeight())
+        if (!showVert && d_vertScrollbarDisplayMode == ScrollbarDisplayMode::WhenNeeded && d_renderedTotalHeight > area.getHeight())
+        {
             showVert = true;
+            area = renderer->getViewRenderArea(showHorz, showVert);
+        }
+    };
+    showVertIfNeeded();
+    if (!showHorz && d_horzScrollbarDisplayMode == ScrollbarDisplayMode::WhenNeeded && d_renderedMaxWidth > area.getWidth())
+    {
+        showHorz = true;
         area = renderer->getViewRenderArea(showHorz, showVert);
-        if (d_horzScrollbarDisplayMode == ScrollbarDisplayMode::WhenNeeded && d_renderedMaxWidth > area.getWidth())
-            showHorz = true;
-        area = renderer->getViewRenderArea(showHorz, showVert);
+        showVertIfNeeded();
     }
 
     const bool isChanged = vertScrollbar->isVisible() != showVert || horzScrollbar->isVisible() != showHorz;
