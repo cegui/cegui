@@ -317,6 +317,7 @@ public:
     */
     void removeTab(unsigned int ID);
 
+    void cloneChildWidgetsTo(Window& target) const override;
 
 	/*************************************************************************
 		Construction and Destruction

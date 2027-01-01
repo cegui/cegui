@@ -294,6 +294,29 @@ void TabControl::addTab(Window* wnd)
     performChildLayout(false, false);
     invalidate();
 }
+//----------------------------------------------------------------------------//
+void TabControl::cloneChildWidgetsTo(Window& target) const
+{
+    auto& targetControl = static_cast<TabControl&>(target);
+
+    // Also creates the tab buttons, so that their properties can be copied below
+    for (size_t i = 0; i < getTabCount(); ++i)
+        targetControl.addTab(getTabContentsAtIndex(i)->clone(true));
+
+    for (size_t i = 0; i < getChildCount(); ++i)
+    {
+        const Window* const child = getChildAtIndex(i);
+        if (child->getName() == ContentPaneName)
+            child->clonePropertiesTo(*targetControl.getTabPane());
+        else
+            cloneAutoWindowTo(*child, target);
+    }
+
+    for (size_t i = 0; i < getTabCount(); ++i)
+        if (d_tabButtonVector[i]->isSelected())
+            targetControl.setSelectedTabAtIndex(i);
+}
+
 /*************************************************************************
 Remove a tab
 *************************************************************************/

@@ -96,6 +96,33 @@ BOOST_AUTO_TEST_CASE(RendererAndLookOfAnUnmappedType)
     BOOST_TEST(copy->getLookNFeel() == "TaharezLook/Label");
 }
 
+BOOST_AUTO_TEST_CASE(Tabs)
+{
+    auto* const control = create<TabControl>(*d_root, "TaharezLook/TabControl", "Source");
+    control->setSize(USize(cegui_absdim(400), cegui_absdim(300)));
+    for (const String name : {"Third", "First", "Second"})
+        create(*create(*control, "DefaultWindow", name), "TaharezLook/Button", "Button")->setText(name);
+    control->setSelectedTab("First");
+    control->getTabContents("Second")->setText("Caption");
+
+    TabControl* const copy = clone(*control);
+    BOOST_TEST_REQUIRE(copy->getTabCount() == 3u);
+    BOOST_TEST(copy->getSelectedTabIndex() == 1u);
+    for (size_t i = 0; i < 3; ++i)
+    {
+        Window* const contents = copy->getTabContentsAtIndex(i);
+        BOOST_TEST(contents != control->getTabContentsAtIndex(i));
+        BOOST_TEST(contents->getName() == control->getTabContentsAtIndex(i)->getName());
+        BOOST_TEST(contents->isVisible() == (i == 1));
+        BOOST_TEST(contents->getChild("Button")->getText() == contents->getName());
+        BOOST_TEST(copy->getButtonForTabContents(contents)->getText() == contents->getText());
+    }
+    // The buttons belong to the copy
+    copy->getTabContents("Second")->setText("Other");
+    BOOST_TEST(control->getButtonForTabContents(control->getTabContents("Second"))->getText() == "Caption");
+    BOOST_TEST(copy->getButtonForTabContents(copy->getTabContents("Second"))->getText() == "Other");
+}
+
 BOOST_AUTO_TEST_CASE(AutoWindows)
 {
     auto* const frame = create<FrameWindow>(*d_root, "TaharezLook/FrameWindow", "Source");
