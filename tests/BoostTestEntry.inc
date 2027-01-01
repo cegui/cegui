@@ -32,157 +32,109 @@
 #else
 #   include <boost/test/unit_test.hpp>
 #endif
-#include <iostream>
 
-#include "CEGUI/RendererModules/Null/Renderer.h"
-#include "CEGUI/Exceptions.h"
-#include "CEGUI/System.h"
+#include "CEGUI/AnimationManager.h"
 #include "CEGUI/DefaultResourceProvider.h"
+#include "CEGUI/Exceptions.h"
+#include "CEGUI/ImageManager.h"
+#include "CEGUI/RendererModules/Null/Renderer.h"
 #include "CEGUI/Scheme.h"
 #include "CEGUI/SchemeManager.h"
-#include "CEGUI/ImageManager.h"
-#include "CEGUI/AnimationManager.h"
-#include "CEGUI/text/Font.h"
-#include "CEGUI/WindowManager.h"
 #include "CEGUI/ScriptModule.h"
+#include "CEGUI/System.h"
+#include "CEGUI/WindowManager.h"
 #include "CEGUI/XMLParser.h"
 #include "CEGUI/falagard/WidgetLookManager.h"
+#include "CEGUI/text/Font.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
-// If this looks wanky, it's because it is!  Behold that this is not as full-blown
-// as it could be though.
-// Copied from samples_framework/include/CEGuiBaseApplication.h
-#ifndef PATH_MAX
-#   include <stdlib.h>
-#   ifndef PATH_MAX
-#       include <limits.h>
-#   endif
-#   ifndef PATH_MAX
-#      ifdef _MAX_PATH
-#           define PATH_MAX _MAX_PATH
-#       else
-#           define PATH_MAX 260
-#       endif
-#   endif
-#endif
+#include <cstdlib>
+#include <iostream>
+#include <string>
 
 #ifdef __APPLE__
 #   include <Carbon/Carbon.h>
 #endif
 
-#define CEGUI_SAMPLE_DATAPATH_VAR "CEGUI_SAMPLE_DATAPATH"
-// setup default-default path
 #ifndef CEGUI_SAMPLE_DATAPATH
-    #define CEGUI_SAMPLE_DATAPATH "../../datafiles"
+#   define CEGUI_SAMPLE_DATAPATH "../../datafiles"
 #endif
 
-/**
-\brief This fixture sets CEGUI up with NullRenderer
-*/
+//! Runs CEGUI with the null renderer and the TaharezLook skin during all tests.
 class CEGUIInstanceFixture
 {
 public:
     CEGUIInstanceFixture()
     {
-        // BOOST_TEST_MESSAGE is not available here
-        std::cout << "Bringing CEGUI up using NullRenderer" << std::endl;
-        std::cout << "************************************" << std::endl;
-        std::cout << std::endl;
+        std::cout << "Starting CEGUI with the null renderer" << std::endl; // BOOST_TEST_MESSAGE is not available here
 
         CEGUI::NullRenderer::bootstrapSystem();
-        // we don't need stderr, we will deal with exception reports manually
-        CEGUI::Exception::setStdErrEnabled(false);
+        CEGUI::Exception::setStdErrEnabled(false); // tests cause exceptions on purpose
 
-        // FIXME: it sucks that we have to load a scheme to test but that's
-        //        how it is at the moment :-(
-
-        // initialise the required dirs for the DefaultResourceProvider
-        CEGUI::DefaultResourceProvider* rp =
-            static_cast<CEGUI::DefaultResourceProvider*>
-                (CEGUI::System::getSingleton().getResourceProvider());
-
-        const char* dataPathPrefix = getDataPathPrefix();
-        char resourcePath[PATH_MAX];
-
-        // set the default resource groups to be used
-        CEGUI::ImageManager::setImagesetDefaultResourceGroup("imagesets");
-        CEGUI::Font::setDefaultResourceGroup("fonts");
-        CEGUI::Scheme::setDefaultResourceGroup("schemes");
-        CEGUI::WidgetLookManager::setDefaultResourceGroup("looknfeels");
-        CEGUI::WindowManager::setDefaultResourceGroup("layouts");
-        CEGUI::ScriptModule::setDefaultResourceGroup("lua_scripts");
-        CEGUI::AnimationManager::setDefaultResourceGroup("animations");
-
-        // setup default group for validation schemas
-        CEGUI::XMLParser* parser = CEGUI::System::getSingleton().getXMLParser();
-        if (parser->isPropertyPresent("SchemaDefaultResourceGroup"))
-            parser->setProperty("SchemaDefaultResourceGroup", "schemas");
-
-        // for each resource type, set a resource group directory
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "schemes/");
-        rp->setResourceGroupDirectory("schemes", resourcePath);
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "imagesets/");
-        rp->setResourceGroupDirectory("imagesets", resourcePath);
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "fonts/");
-        rp->setResourceGroupDirectory("fonts", resourcePath);
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "layouts/");
-        rp->setResourceGroupDirectory("layouts", resourcePath);
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "looknfeel/");
-        rp->setResourceGroupDirectory("looknfeels", resourcePath);
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "lua_scripts/");
-        rp->setResourceGroupDirectory("lua_scripts", resourcePath);
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "xml_schemas/");
-        rp->setResourceGroupDirectory("schemas", resourcePath);
-        sprintf(resourcePath, "%s/%s", dataPathPrefix, "animations/");
-        rp->setResourceGroupDirectory("animations", resourcePath);
+        setResourceDirectories();
+        setDefaultResourceGroups();
 
         CEGUI::SchemeManager::getSingleton().createFromFile("TaharezLook.scheme");
     }
 
     ~CEGUIInstanceFixture()
     {
-        // BOOST_TEST_MESSAGE is not available here
-        std::cout << std::endl;
-        std::cout << "Destroying CEGUI instance" << std::endl;
-
         CEGUI::NullRenderer::destroySystem();
     }
 
-    //----------------------------------------------------------------------------//
-    const char* getDataPathPrefix() const
+private:
+    static std::string getDataPath()
     {
-        static char dataPathPrefix[PATH_MAX];
-
 #ifdef __APPLE__
-        CFURLRef datafilesURL = CFBundleCopyResourceURL(CFBundleGetMainBundle(),
-                                                        CFSTR("datafiles"),
-                                                        0, 0);
-        CFURLGetFileSystemRepresentation(datafilesURL, true,
-                                         reinterpret_cast<UInt8*>(dataPathPrefix),
-                                         PATH_MAX);
-        CFRelease(datafilesURL);
+        char path[PATH_MAX] = "";
+        const CFURLRef url = CFBundleCopyResourceURL(CFBundleGetMainBundle(), CFSTR("datafiles"), nullptr, nullptr);
+        CFURLGetFileSystemRepresentation(url, true, reinterpret_cast<UInt8*>(path), PATH_MAX);
+        CFRelease(url);
+        return path;
 #else
-        char* envDataPath = 0;
-
-        // get data path from environment var
-        envDataPath = getenv(CEGUI_SAMPLE_DATAPATH_VAR);
-
-        // set data path prefix / base directory.  This will
-        // be either from an environment variable, or from
-        // a compiled in default based on original configure
-        // options
-        if (envDataPath != 0)
-            strcpy(dataPathPrefix, envDataPath);
-        else
-            strcpy(dataPathPrefix, CEGUI_SAMPLE_DATAPATH);
+        const char* const path = std::getenv("CEGUI_SAMPLE_DATAPATH");
+        return path ? path : CEGUI_SAMPLE_DATAPATH;
 #endif
-
-        return dataPathPrefix;
     }
 
+    static void setResourceDirectories()
+    {
+        struct ResourceGroup
+        {
+            const char* d_name;
+            const char* d_folder;
+        };
+        constexpr ResourceGroup groups[] =
+        {
+            { "animations", "animations" },
+            { "fonts", "fonts" },
+            { "imagesets", "imagesets" },
+            { "layouts", "layouts" },
+            { "looknfeels", "looknfeel" },
+            { "lua_scripts", "lua_scripts" },
+            { "schemas", "xml_schemas" },
+            { "schemes", "schemes" },
+        };
+
+        auto& provider = static_cast<CEGUI::DefaultResourceProvider&>(*CEGUI::System::getSingleton().getResourceProvider());
+        const std::string dataPath = getDataPath();
+        for (const ResourceGroup& group : groups)
+            provider.setResourceGroupDirectory(group.d_name, dataPath + "/" + group.d_folder + "/");
+    }
+
+    static void setDefaultResourceGroups()
+    {
+        CEGUI::AnimationManager::setDefaultResourceGroup("animations");
+        CEGUI::Font::setDefaultResourceGroup("fonts");
+        CEGUI::ImageManager::setImagesetDefaultResourceGroup("imagesets");
+        CEGUI::Scheme::setDefaultResourceGroup("schemes");
+        CEGUI::ScriptModule::setDefaultResourceGroup("lua_scripts");
+        CEGUI::WidgetLookManager::setDefaultResourceGroup("looknfeels");
+        CEGUI::WindowManager::setDefaultResourceGroup("layouts");
+
+        CEGUI::XMLParser* const parser = CEGUI::System::getSingleton().getXMLParser();
+        if (parser->isPropertyPresent("SchemaDefaultResourceGroup"))
+            parser->setProperty("SchemaDefaultResourceGroup", "schemas");
+    }
 };
 
-BOOST_GLOBAL_FIXTURE( CEGUIInstanceFixture );
+BOOST_GLOBAL_FIXTURE(CEGUIInstanceFixture);
