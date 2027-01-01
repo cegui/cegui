@@ -94,6 +94,25 @@ BOOST_AUTO_TEST_CASE(ProgressCallback)
 
 BOOST_AUTO_TEST_SUITE_END()
 
+BOOST_AUTO_TEST_SUITE(DamagedSchemeTests)
+
+BOOST_AUTO_TEST_CASE(ElementsInTheWrongPlaceAreRejected)
+{
+    const String scheme = "<GUIScheme name=\"Damaged\" version=\"5\">";
+    for (const String& source : {
+        String("<Imageset filename=\"a\" />"),
+        String("<WindowAlias alias=\"a\" target=\"b\" />"),
+        scheme + scheme + "</GUIScheme></GUIScheme>",
+        scheme + "<WindowFactory name=\"a\" /></GUIScheme>",
+        scheme + "<WindowRendererFactory name=\"a\" /></GUIScheme>" })
+    {
+        BOOST_CHECK_THROW(SchemeManager::getSingleton().createFromString(source), std::exception);
+        BOOST_TEST(!SchemeManager::getSingleton().isDefined("Damaged"));
+    }
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 BOOST_AUTO_TEST_SUITE(ResourceResetTests)
 
 BOOST_AUTO_TEST_CASE(LoadAgainAfterReset)

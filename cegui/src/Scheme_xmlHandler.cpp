@@ -120,6 +120,10 @@ const String& Scheme_xmlHandler::getDefaultResourceGroup() const
 void Scheme_xmlHandler::elementStart(const String& element,
                                      const XMLAttributes& attributes)
 {
+    if ((element == GUISchemeElement) == (d_scheme != nullptr))
+        throw InvalidRequestException("Element <" + element + "> is not allowed here, a scheme file has exactly one <" +
+            GUISchemeElement + "> around all other elements.");
+
     if (element == WindowAliasElement)
         elementWindowAliasStart(attributes);
     else if (element == ImagesetElement)
@@ -237,9 +241,10 @@ void Scheme_xmlHandler::elementWindowSetStart(const XMLAttributes& attributes)
 void Scheme_xmlHandler::elementWindowFactoryStart(
     const XMLAttributes& attributes)
 {
-    d_scheme->d_widgetModules[d_scheme->
-        d_widgetModules.size() - 1].types.push_back(
-            attributes.getValueAsString(NameAttribute));
+    if (d_scheme->d_widgetModules.empty())
+        throw InvalidRequestException("Element <" + WindowFactoryElement + "> is only allowed in <" + WindowSetElement + ">.");
+
+    d_scheme->d_widgetModules.back().types.push_back(attributes.getValueAsString(NameAttribute));
 }
 
 //----------------------------------------------------------------------------//
@@ -258,9 +263,10 @@ void Scheme_xmlHandler::elementWindowRendererSetStart(
 void Scheme_xmlHandler::elementWindowRendererFactoryStart(
     const XMLAttributes& attributes)
 {
-    d_scheme->
-        d_windowRendererModules[d_scheme->d_windowRendererModules.size() - 1].
-            types.push_back(attributes.getValueAsString(NameAttribute));
+    if (d_scheme->d_windowRendererModules.empty())
+        throw InvalidRequestException("Element <" + WindowRendererFactoryElement + "> is only allowed in <" + WindowRendererSetElement + ">.");
+
+    d_scheme->d_windowRendererModules.back().types.push_back(attributes.getValueAsString(NameAttribute));
 }
 
 //----------------------------------------------------------------------------//
