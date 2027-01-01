@@ -61,4 +61,27 @@ BOOST_AUTO_TEST_CASE(AliasOfMappedTypeIsResolved)
     BOOST_CHECK_THROW(manager.getFactory("CycleTest/Alias"), UnknownObjectException);
 }
 
+BOOST_AUTO_TEST_CASE(TypeWithoutFactoryIsNotPresent)
+{
+    WindowFactoryManager& manager = WindowFactoryManager::getSingleton();
+    manager.addFalagardWindowMapping("PresentTest/Mapped", "PresentTest/Unknown", "TaharezLook/Label", "Core/Default");
+    manager.addWindowTypeAlias("PresentTest/Alias", "TaharezLook/Button");
+    BOOST_TEST(!manager.isFactoryPresent("PresentTest/Mapped"));
+    BOOST_TEST(!manager.isFactoryPresent("PresentTest/Unknown"));
+    BOOST_TEST(manager.isFactoryPresent("PresentTest/Alias"));
+    BOOST_TEST(manager.isFactoryPresent("DefaultWindow"));
+    manager.removeWindowTypeAlias("PresentTest/Alias", "TaharezLook/Button");
+    manager.removeFalagardWindowMapping("PresentTest/Mapped");
+}
+
+BOOST_AUTO_TEST_CASE(CyclicMappingIsNotPresent)
+{
+    WindowFactoryManager& manager = WindowFactoryManager::getSingleton();
+    manager.addFalagardWindowMapping("CycleTest/A", "CycleTest/B", "TaharezLook/Label", "Core/Default");
+    manager.addFalagardWindowMapping("CycleTest/B", "CycleTest/A", "TaharezLook/Label", "Core/Default");
+    BOOST_TEST(!manager.isFactoryPresent("CycleTest/A"));
+    manager.removeFalagardWindowMapping("CycleTest/A");
+    manager.removeFalagardWindowMapping("CycleTest/B");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

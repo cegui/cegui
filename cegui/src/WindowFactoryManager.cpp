@@ -222,19 +222,29 @@ WindowFactory* WindowFactoryManager::getFactory(const String& type) const
 *************************************************************************/
 bool WindowFactoryManager::isFactoryPresent(const String& name) const
 {
-    // first, dereference aliased types, as needed.
-    String targetType(getDereferencedAliasType(name));
+    String targetType = name;
 
-    // now try for a 'real' type
-    if (d_factoryRegistry.find(targetType) != d_factoryRegistry.end())
+    // Stop after 32 steps because aliases and mappings can form an endless loop (A -> B -> A)
+    for (int depth = 0; depth < 32; ++depth)
     {
-        return true;
+        if (d_factoryRegistry.find(targetType) != d_factoryRegistry.end())
+            return true;
+
+        const auto alias = d_aliasRegistry.find(targetType);
+        if (alias != d_aliasRegistry.end())
+        {
+            targetType = alias->second.getActiveTarget();
+            continue;
+        }
+
+        const auto falagard = d_falagardRegistry.find(targetType);
+        if (falagard == d_falagardRegistry.end())
+            return false;
+
+        targetType = falagard->second.d_baseType;
     }
-    // not a concrete type, so return whether it's a Falagard mapped type.
-    else
-    {
-        return (d_falagardRegistry.find(targetType) != d_falagardRegistry.end());
-    }
+
+    return false;
 }
 
 
