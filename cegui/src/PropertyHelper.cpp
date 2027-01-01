@@ -227,29 +227,64 @@ namespace
 #endif
 
     template <typename T>
-    void valueFromString(const String& str, T& val)
+    void readValue(std::istream& stream, T& val) { stream >> val; }
+
+    void readValue(std::istream& stream, glm::vec2& val)
     {
-#ifdef __cpp_lib_to_chars
-#if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
-        const std::string chars = String::convertUtf32ToUtf8(str.getString());
-#elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
-        const std::string& chars = str.getString();
-#else
-        const std::string& chars = str;
-#endif
-        T result;
-        ValueReader reader(chars);
-        if (reader.value(result).finished())
+        stream >> MandatoryString(" x :") >> val.x >> MandatoryString(" y :") >> val.y;
+    }
+
+    void readValue(std::istream& stream, glm::vec3& val)
+    {
+        stream >> MandatoryString(" x :") >> val.x >> MandatoryString(" y :") >> val.y >> MandatoryString(" z :") >> val.z;
+    }
+
+    void readValue(std::istream& stream, glm::quat& val)
+    {
+        stream >> MandatoryString(" w :") >> val.w >> MandatoryString(" x :") >> val.x >>
+            MandatoryString(" y :") >> val.y >> MandatoryString(" z :") >> val.z;
+    }
+
+    //! Reads a value, returns \a defaultValue if the text is empty and throws if it is invalid
+    template <typename T>
+    T valueFromString(const String& str, const T& defaultValue)
+    {
+        if constexpr (std::is_arithmetic_v<T>)
         {
-            val = result;
-            return;
+            const bool isZero = std::is_integral_v<T> ?
+                ParserHelper::IsEmptyOrContainingSign(str) : ParserHelper::IsEmptyOrContainingOnlyDecimalPointOrSign(str);
+            return isZero ? defaultValue : numberFromString<T>(str);
         }
+        else
+        {
+            if (str.empty())
+                return defaultValue;
+
+#ifdef __cpp_lib_to_chars
+            if constexpr (std::is_same_v<T, UDim> || std::is_same_v<T, UVector2> || std::is_same_v<T, USize> || std::is_same_v<T, URect>)
+            {
+#if CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
+                const std::string chars = String::convertUtf32ToUtf8(str.getString());
+#elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8
+                const std::string& chars = str.getString();
+#else
+                const std::string& chars = str;
+#endif
+                T result;
+                ValueReader reader(chars);
+                if (reader.value(result).finished())
+                    return result;
+            }
 #endif
 
-        std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-        sstream >> val;
-        if (sstream.fail())
-            throwParsingException(PropertyHelper<T>::getDataTypeName(), str);
+            T val = defaultValue;
+            std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
+            readValue(sstream, val);
+            if (sstream.fail())
+                throwParsingException(PropertyHelper<T>::getDataTypeName(), str);
+
+            return val;
+        }
     }
 
     template <typename T>
@@ -464,12 +499,7 @@ const String& PropertyHelper<float>::getDataTypeName()
 PropertyHelper<float>::return_type
 PropertyHelper<float>::fromString(const String& str)
 {
-    if (ParserHelper::IsEmptyOrContainingOnlyDecimalPointOrSign(str))
-    {
-        return 0.0f;
-    }
-
-    return numberFromString<float>(str);
+    return valueFromString(str, 0.0f);
 }
 
 PropertyHelper<float>::string_return_type PropertyHelper<float>::toString(
@@ -488,14 +518,7 @@ const String& PropertyHelper<UDim>::getDataTypeName()
 PropertyHelper<UDim>::return_type
 PropertyHelper<UDim>::fromString(const String& str)
 {
-    UDim ud(0.0f, 0.0f);
-
-    if (str.empty())
-        return ud;
-
-    valueFromString(str, ud);
-
-    return ud;
+    return valueFromString(str, UDim(0.0f, 0.0f));
 }
 
 PropertyHelper<UDim>::string_return_type PropertyHelper<UDim>::toString(
@@ -514,14 +537,7 @@ const String& PropertyHelper<UVector2>::getDataTypeName()
 PropertyHelper<UVector2>::return_type
 PropertyHelper<UVector2>::fromString(const String& str)
 {
-    UVector2 uv(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f));
-
-    if (str.empty())
-        return uv;
-
-    valueFromString(str, uv);
-
-    return uv;
+    return valueFromString(str, UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
 PropertyHelper<UVector2>::string_return_type PropertyHelper<UVector2>::toString(
@@ -540,17 +556,7 @@ const String& PropertyHelper<UVector3>::getDataTypeName()
 PropertyHelper<UVector3>::return_type
 PropertyHelper<UVector3>::fromString(const String& str)
 {
-    UVector3 uv(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f));
-
-    if (str.empty())
-        return uv;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> uv;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return uv;
+    return valueFromString(str, UVector3(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
 PropertyHelper<UVector3>::string_return_type PropertyHelper<UVector3>::toString(
@@ -572,14 +578,7 @@ const String& PropertyHelper<USize>::getDataTypeName()
 PropertyHelper<USize>::return_type
 PropertyHelper<USize>::fromString(const String& str)
 {
-    USize uv(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f));
-
-    if (str.empty())
-        return uv;
-
-    valueFromString(str, uv);
-
-    return uv;
+    return valueFromString(str, USize(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
 PropertyHelper<USize>::string_return_type PropertyHelper<USize>::toString(
@@ -598,14 +597,7 @@ const String& PropertyHelper<URect>::getDataTypeName()
 PropertyHelper<URect>::return_type
 PropertyHelper<URect>::fromString(const String& str)
 {
-    URect ur(UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)), UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
-
-    if (str.empty())
-        return ur;
-
-    valueFromString(str, ur);
-
-    return ur;
+    return valueFromString(str, URect(UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)), UVector2(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f))));
 }
 
 PropertyHelper<URect>::string_return_type PropertyHelper<URect>::toString(
@@ -624,17 +616,7 @@ const String& PropertyHelper<UBox>::getDataTypeName()
 PropertyHelper<UBox>::return_type
 PropertyHelper<UBox>::fromString(const String& str)
 {
-    UBox ret(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f));
-
-    if (str.empty())
-        return ret;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> ret;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return ret;
+    return valueFromString(str, UBox(UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f), UDim(0.0f, 0.0f)));
 }
 
 PropertyHelper<UBox>::string_return_type PropertyHelper<UBox>::toString(
@@ -656,33 +638,10 @@ const String& PropertyHelper<ColourRect>::getDataTypeName()
 PropertyHelper<ColourRect>::return_type
 PropertyHelper<ColourRect>::fromString(const String& str)
 {
-    ColourRect val(Colour(0xFF000000));
-
-    if (str.empty())
-         return val;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-
     if (str.length() == 8)
-    {
-        CEGUI::Colour colourForEntireRect(0xFF000000);
+        return ColourRect(valueFromString(str, Colour(0xFF000000)));
 
-        sstream >> colourForEntireRect;
-        if (sstream.fail())
-            throwParsingException(getDataTypeName(), str);
-
-        val = ColourRect(colourForEntireRect);
-
-        return val;
-    }
-    else
-    {
-        sstream >> val;
-        if (sstream.fail())
-            throwParsingException(getDataTypeName(), str);
-
-        return val;
-    }
+    return valueFromString(str, ColourRect(Colour(0xFF000000)));
 }
 
 PropertyHelper<ColourRect>::string_return_type PropertyHelper<ColourRect>::toString(
@@ -708,18 +667,7 @@ const String& PropertyHelper<Colour>::getDataTypeName()
 PropertyHelper<Colour>::return_type
 PropertyHelper<Colour>::fromString(const String& str)
 {
-    Colour val(0xFF000000);
-
-    if (str.empty())
-        return val;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-    
-
-    return Colour(val);
+    return valueFromString(str, Colour(0xFF000000));
 }
 
 PropertyHelper<Colour>::string_return_type PropertyHelper<Colour>::toString(
@@ -741,17 +689,7 @@ const String& PropertyHelper<Rectf>::getDataTypeName()
 PropertyHelper<Rectf>::return_type
 PropertyHelper<Rectf>::fromString(const String& str)
 {
-    Rectf val(0.0f, 0.0f, 0.0f, 0.0f);
-
-    if (str.empty())
-        return val;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return valueFromString(str, Rectf(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
 PropertyHelper<Rectf>::string_return_type PropertyHelper<Rectf>::toString(
@@ -773,17 +711,7 @@ const String& PropertyHelper<Sizef>::getDataTypeName()
 PropertyHelper<Sizef>::return_type
 PropertyHelper<Sizef>::fromString(const String& str)
 {
-    Sizef val(0.0f, 0.0f);
-
-    if (str.empty())
-        return val;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> val;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return valueFromString(str, Sizef(0.0f, 0.0f));
 }
 
 PropertyHelper<Sizef>::string_return_type PropertyHelper<Sizef>::toString(
@@ -805,12 +733,7 @@ const String& PropertyHelper<double>::getDataTypeName()
 PropertyHelper<double>::return_type
 PropertyHelper<double>::fromString(const String& str)
 {
-    if (ParserHelper::IsEmptyOrContainingOnlyDecimalPointOrSign(str))
-    {
-        return 0.0;
-    }
-
-    return numberFromString<double>(str);
+    return valueFromString(str, 0.0);
 }
 
 
@@ -831,12 +754,7 @@ const String& PropertyHelper<std::int16_t>::getDataTypeName()
 PropertyHelper<std::int16_t>::return_type
 PropertyHelper<std::int16_t>::fromString(const String& str)
 {
-    if (ParserHelper::IsEmptyOrContainingSign(str))
-    {
-        return 0;
-    }
-
-    return numberFromString<std::int16_t>(str);
+    return valueFromString(str, std::int16_t(0));
 }
 
 
@@ -857,12 +775,7 @@ const String& PropertyHelper<std::int32_t>::getDataTypeName()
 PropertyHelper<std::int32_t>::return_type
 PropertyHelper<std::int32_t>::fromString(const String& str)
 {
-    if (ParserHelper::IsEmptyOrContainingSign(str))
-    {
-        return 0;
-    }
-
-    return numberFromString<std::int32_t>(str);
+    return valueFromString(str, std::int32_t(0));
 }
 
 
@@ -882,12 +795,7 @@ const String& PropertyHelper<std::int64_t>::getDataTypeName()
 PropertyHelper<std::int64_t>::return_type
 PropertyHelper<std::int64_t>::fromString(const String& str)
 {
-    if (ParserHelper::IsEmptyOrContainingSign(str))
-    {
-        return 0;
-    }
-
-    return numberFromString<std::int64_t>(str);
+    return valueFromString(str, std::int64_t(0));
 }
 
 
@@ -908,12 +816,7 @@ const String& PropertyHelper<std::uint32_t>::getDataTypeName()
 PropertyHelper<std::uint32_t>::return_type
 PropertyHelper<std::uint32_t>::fromString(const String& str)
 {
-    if (ParserHelper::IsEmptyOrContainingSign(str))
-    {
-        return 0;
-    }
-
-    return numberFromString<std::uint32_t>(str);
+    return valueFromString(str, std::uint32_t(0));
 }
 
 
@@ -933,12 +836,7 @@ const String& PropertyHelper<std::uint64_t>::getDataTypeName()
 PropertyHelper<std::uint64_t>::return_type
 PropertyHelper<std::uint64_t>::fromString(const String& str)
 {
-    if (ParserHelper::IsEmptyOrContainingSign(str))
-    {
-        return 0;
-    }
-
-    return numberFromString<std::uint64_t>(str);
+    return valueFromString(str, std::uint64_t(0));
 }
 
 
@@ -958,17 +856,7 @@ const String& PropertyHelper<glm::vec2>::getDataTypeName()
 PropertyHelper<glm::vec2>::return_type
 PropertyHelper<glm::vec2>::fromString(const String& str)
 {
-    glm::vec2 val(0, 0);
-
-    if (str.empty())
-        return val;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> MandatoryString(" x :") >> val.x >> MandatoryString(" y :") >> val.y;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return valueFromString(str, glm::vec2(0, 0));
 }
 
 PropertyHelper<glm::vec2>::string_return_type PropertyHelper<glm::vec2>::toString(
@@ -990,17 +878,7 @@ const String& PropertyHelper<glm::vec3>::getDataTypeName()
 PropertyHelper<glm::vec3>::return_type
 PropertyHelper<glm::vec3>::fromString(const String& str)
 {
-    glm::vec3 val(0, 0, 0);
-
-    if (str.empty())
-        return val;
-
-    std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-    sstream >> MandatoryString(" x :") >> val.x >> MandatoryString(" y :") >> val.y >> MandatoryString(" z :") >> val.z;
-    if (sstream.fail())
-        throwParsingException(getDataTypeName(), str);
-
-    return val;
+    return valueFromString(str, glm::vec3(0, 0, 0));
 }
 
 PropertyHelper<glm::vec3>::string_return_type PropertyHelper<glm::vec3>::toString(
@@ -1022,37 +900,12 @@ const String& PropertyHelper<glm::quat>::getDataTypeName()
 PropertyHelper<glm::quat>::return_type
 PropertyHelper<glm::quat>::fromString(const String& str)
 {
-    glm::quat val(1, 0, 0, 0);
+    if (str.empty() || str.find('w') != String::npos || str.find('W') != String::npos)
+        return valueFromString(str, glm::quat(1, 0, 0, 0));
 
-    if (str.empty())
-        return val;
-#if (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_ASCII) || (CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_8)
-    else if (str.find("w", 0) != std::string::npos || 
-             str.find("W", 0) != std::string::npos)
-#elif CEGUI_STRING_CLASS == CEGUI_STRING_CLASS_UTF_32
-    else if (str.getString().find(String("w").c_str(), 0) != std::string::npos || 
-             str.getString().find(String("W").c_str(), 0) != std::string::npos)
-#endif
-    {
-        std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-        sstream >> MandatoryString(" w :") >> val.w >> MandatoryString(" x :") >> val.x >> MandatoryString(" y :") >> val.y >> MandatoryString(" z :") >> val.z;
-        if (sstream.fail())
-            throwParsingException(getDataTypeName(), str);
-        return val;
-    }
-    else
-    {
-        float x, y, z;
-        // CEGUI takes degrees because it's easier to work with
-        std::stringstream& sstream = SharedStringstream::GetPreparedStream(str);
-        sstream >> MandatoryString(" x :") >> x >> MandatoryString(" y :") >> y >> MandatoryString(" z :") >> z;
-        if (sstream.fail())
-            throwParsingException(getDataTypeName(), str);
-
-        // glm::radians converts from degrees to radians
-        // Angles are negated to be consistent with pre-GLM rotation directions
-        return glm::quat(glm::vec3(glm::radians(-x), glm::radians(-y), glm::radians(-z)));
-    }
+    // CEGUI takes degrees because it's easier to work with
+    // Angles are negated to be consistent with pre-GLM rotation directions
+    return glm::quat(glm::radians(-valueFromString(str, glm::vec3(0, 0, 0))));
 }
 
 PropertyHelper<glm::quat>::string_return_type PropertyHelper<glm::quat>::toString(

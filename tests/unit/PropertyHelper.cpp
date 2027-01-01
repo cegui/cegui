@@ -60,7 +60,7 @@ std::ostream& operator <<(std::ostream& stream, const ValueSample<T>& sample)
 template <typename T>
 void checkValue(const ValueSample<T>& sample)
 {
-    BOOST_TEST(PropertyHelper<T>::fromString(sample.text) == sample.value);
+    BOOST_TEST((PropertyHelper<T>::fromString(sample.text) == sample.value)); // the vectors of GLM cannot be printed
     if (sample.isWritten)
         BOOST_TEST(PropertyHelper<T>::toString(sample.value) == sample.text);
 }
@@ -241,6 +241,23 @@ BOOST_DATA_TEST_CASE(UnifiedValuesAreReadLikeAStream, bdata::make(UnifiedTexts),
 {
     checkReadLikeAStream<CEGUI::USize>(text);
     checkReadLikeAStream<CEGUI::UVector2>(text);
+}
+
+BOOST_AUTO_TEST_CASE(Vectors)
+{
+    checkValue<glm::vec2>({"x:0.25 y:-3", glm::vec2(0.25f, -3.f)});
+    checkValue<glm::vec3>({"x:0.25 y:-3 z:7", glm::vec3(0.25f, -3.f, 7.f)});
+    BOOST_TEST((PropertyHelper<glm::vec3>::fromString("") == glm::vec3(0.f, 0.f, 0.f)));
+    BOOST_CHECK_THROW(PropertyHelper<glm::vec3>::fromString("x:1 y:2"), InvalidRequestException);
+}
+
+BOOST_AUTO_TEST_CASE(Rotations)
+{
+    checkValue<glm::quat>({"w:0.5 x:0.25 y:-3 z:7", glm::quat(0.5f, 0.25f, -3.f, 7.f)});
+    BOOST_TEST((PropertyHelper<glm::quat>::fromString("") == glm::quat(1.f, 0.f, 0.f, 0.f)));
+    const glm::quat rotation = glm::quat(glm::radians(glm::vec3(-10.f, 20.f, -30.f)));
+    BOOST_TEST((PropertyHelper<glm::quat>::fromString("x:10 y:-20 z:30") == rotation));
+    BOOST_CHECK_THROW(PropertyHelper<glm::quat>::fromString("w:1 x:2"), InvalidRequestException);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
