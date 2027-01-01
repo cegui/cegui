@@ -29,6 +29,7 @@
 
 #include "../ChainedXMLHandler.h"
 #include "./Dimensions.h"
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -74,6 +75,9 @@ namespace CEGUI
             Destructor for Falagard_xmlHandler objects
         */
         ~Falagard_xmlHandler();
+
+        Falagard_xmlHandler(const Falagard_xmlHandler&) = delete;
+        Falagard_xmlHandler& operator=(const Falagard_xmlHandler&) = delete;
         
         //! Stores the native version, the only version we are supposed to load
         static const String NativeVersion;
@@ -601,24 +605,24 @@ namespace CEGUI
         ElementStartHandlerMap  d_startHandlersMap;
         ElementEndHandlerMap    d_endHandlersMap;
 
-        // these hold pointers to various objects under construction.
-        WidgetLookFeel*     d_widgetlook;
-        WidgetComponent*    d_childcomponent;
-        ImagerySection*     d_imagerysection;
-        StateImagery*       d_stateimagery;
-        LayerSpecification* d_layer;
-        SectionSpecification* d_section;
-        ImageryComponent*   d_imagerycomponent;
-        ComponentArea*   d_area;
+        // Objects under construction. They are also destroyed if an invalid file stops the parser with an exception.
+        std::unique_ptr<WidgetLookFeel> d_widgetlook;
+        std::unique_ptr<WidgetComponent> d_childcomponent;
+        std::unique_ptr<ImagerySection> d_imagerysection;
+        std::unique_ptr<StateImagery> d_stateimagery;
+        std::unique_ptr<LayerSpecification> d_layer;
+        std::unique_ptr<SectionSpecification> d_section;
+        std::unique_ptr<ImageryComponent> d_imagerycomponent;
+        std::unique_ptr<ComponentArea> d_area;
         Dimension       d_dimension;
-        TextComponent*  d_textcomponent;
-        NamedArea*      d_namedArea;
-        FrameComponent*  d_framecomponent;
+        std::unique_ptr<TextComponent> d_textcomponent;
+        std::unique_ptr<NamedArea> d_namedArea;
+        std::unique_ptr<FrameComponent> d_framecomponent;
 
-        std::vector<BaseDim*> d_dimStack;
+        std::vector<std::unique_ptr<BaseDim>> d_dimStack;
 
-        PropertyDefinitionBase* d_propertyLink;
-        EventLinkDefinition* d_eventLink;
+        std::unique_ptr<PropertyDefinitionBase> d_propertyLink;
+        std::unique_ptr<EventLinkDefinition> d_eventLink;
     };
 
 } // End of  CEGUI namespace section

@@ -227,20 +227,7 @@ namespace CEGUI
 
 
     Falagard_xmlHandler::Falagard_xmlHandler(WidgetLookManager* mgr) :
-        d_manager(mgr),
-        d_widgetlook(nullptr),
-        d_childcomponent(nullptr),
-        d_imagerysection(nullptr),
-        d_stateimagery(nullptr),
-        d_layer(nullptr),
-        d_section(nullptr),
-        d_imagerycomponent(nullptr),
-        d_area(nullptr),
-        d_textcomponent(nullptr),
-        d_namedArea(nullptr),
-        d_framecomponent(nullptr),
-        d_propertyLink(nullptr),
-        d_eventLink(nullptr)
+        d_manager(mgr)
     {
         // register element start handlers
         registerElementStartHandler(FalagardElement, &Falagard_xmlHandler::elementFalagardStart);
@@ -423,8 +410,7 @@ namespace CEGUI
     *************************************************************************/
     void Falagard_xmlHandler::doBaseDimStart(const BaseDim* dim)
     {
-        BaseDim* cloned = dim->clone();
-        d_dimStack.push_back(cloned);
+        d_dimStack.emplace_back(dim->clone());
     }
 
     /*************************************************************************
@@ -453,11 +439,11 @@ namespace CEGUI
     {
         if (d_widgetlook != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, WidgetLookElement, attributes.getValueAsString(NameAttribute));
+            throwExceptionChildOfSameNode(d_widgetlook.get(), WidgetLookElement, attributes.getValueAsString(NameAttribute));
         }
 
 
-        d_widgetlook = new WidgetLookFeel(attributes.getValueAsString(NameAttribute),
+        d_widgetlook = std::make_unique<WidgetLookFeel>(attributes.getValueAsString(NameAttribute),
                                                    attributes.getValueAsString(InheritsAttribute));
 
         Logger::getSingleton().logEvent("---> Start of definition for widget look '" + d_widgetlook->getName() + "'.", LoggingLevel::Informative);
@@ -470,10 +456,10 @@ namespace CEGUI
     {
         if (d_childcomponent != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, ChildElement, attributes.getValueAsString(NameAttribute));
+            throwExceptionChildOfSameNode(d_widgetlook.get(), ChildElement, attributes.getValueAsString(NameAttribute));
         }
 
-        d_childcomponent = new WidgetComponent(
+        d_childcomponent = std::make_unique<WidgetComponent>(
             attributes.getValueAsString(TypeAttribute),
             attributes.getValueAsString(NameSuffixAttribute),
             attributes.getValueAsString(RendererAttribute),
@@ -492,10 +478,10 @@ namespace CEGUI
     {
         if (d_imagerysection != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, ImagerySectionElement, attributes.getValueAsString(NameAttribute));
+            throwExceptionChildOfSameNode(d_widgetlook.get(), ImagerySectionElement, attributes.getValueAsString(NameAttribute));
         }
 
-        d_imagerysection = new ImagerySection(attributes.getValueAsString(NameAttribute));
+        d_imagerysection = std::make_unique<ImagerySection>(attributes.getValueAsString(NameAttribute));
 
         CEGUI_LOGINSANE("-----> Start of definition for imagery section '" + d_imagerysection->getName() + "'.");
     }
@@ -507,10 +493,10 @@ namespace CEGUI
     {
         if (d_stateimagery != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, StateImageryElement, attributes.getValueAsString(NameAttribute));
+            throwExceptionChildOfSameNode(d_widgetlook.get(), StateImageryElement, attributes.getValueAsString(NameAttribute));
         }
 
-        d_stateimagery = new StateImagery(attributes.getValueAsString(NameAttribute));
+        d_stateimagery = std::make_unique<StateImagery>(attributes.getValueAsString(NameAttribute));
         d_stateimagery->setClippedToDisplay(!attributes.getValueAsBool(ClippedAttribute, true));
 
         CEGUI_LOGINSANE("-----> Start of definition for imagery for state '" + d_stateimagery->getName() + "'.");
@@ -523,14 +509,14 @@ namespace CEGUI
     {
         if (d_layer != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, LayerElement, CEGUI::String("Priority: ") + attributes.getValueAsString(PriorityAttribute, "nullptr"));
+            throwExceptionChildOfSameNode(d_widgetlook.get(), LayerElement, CEGUI::String("Priority: ") + attributes.getValueAsString(PriorityAttribute, "nullptr"));
         }
         if (d_stateimagery == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, LayerElement, CEGUI::String("Priority: ") + attributes.getValueAsString(PriorityAttribute, "nullptr"), StateImageryElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), LayerElement, CEGUI::String("Priority: ") + attributes.getValueAsString(PriorityAttribute, "nullptr"), StateImageryElement);
         }
 
-        d_layer = new LayerSpecification(attributes.getValueAsInteger(PriorityAttribute, 0));
+        d_layer = std::make_unique<LayerSpecification>(attributes.getValueAsInteger(PriorityAttribute, 0));
 
         CEGUI_LOGINSANE("-------> Start of definition of new imagery layer, priority: " + attributes.getValueAsString(PriorityAttribute, "nullptr"));
     }
@@ -542,22 +528,21 @@ namespace CEGUI
     {
         if (d_section != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, SectionElement, attributes.getValueAsString(SectionNameAttribute));
+            throwExceptionChildOfSameNode(d_widgetlook.get(), SectionElement, attributes.getValueAsString(SectionNameAttribute));
         }
 
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, SectionElement, attributes.getValueAsString(SectionNameAttribute), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), SectionElement, attributes.getValueAsString(SectionNameAttribute), WidgetLookElement);
         }
 
         if (d_layer == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, SectionElement, attributes.getValueAsString(SectionNameAttribute), LayerElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), SectionElement, attributes.getValueAsString(SectionNameAttribute), LayerElement);
         }
 
         String owner(attributes.getValueAsString(LookAttribute));
-        d_section =
-            new SectionSpecification(owner.empty() ? d_widgetlook->getName() : owner,
+        d_section = std::make_unique<SectionSpecification>(owner.empty() ? d_widgetlook->getName() : owner,
                                      attributes.getValueAsString(SectionNameAttribute),
                                      attributes.getValueAsString(ControlPropertyAttribute),
                                      attributes.getValueAsString(ControlValueAttribute),
@@ -573,15 +558,15 @@ namespace CEGUI
     {
         if (d_imagerycomponent != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, ImageryComponentElement);
+            throwExceptionChildOfSameNode(d_widgetlook.get(), ImageryComponentElement);
         }
 
         if (d_imagerysection == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, ImageryComponentElement, ImagerySectionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), ImageryComponentElement, ImagerySectionElement);
         }
 
-        d_imagerycomponent = new ImageryComponent();
+        d_imagerycomponent = std::make_unique<ImageryComponent>();
 
         CEGUI_LOGINSANE("-------> Image component definition...");
     }
@@ -593,15 +578,15 @@ namespace CEGUI
     {
         if (d_textcomponent != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, TextComponentElement);
+            throwExceptionChildOfSameNode(d_widgetlook.get(), TextComponentElement);
         }
 
         if (d_imagerysection == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, TextComponentElement, ImagerySectionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), TextComponentElement, ImagerySectionElement);
         }
 
-        d_textcomponent = new TextComponent();
+        d_textcomponent = std::make_unique<TextComponent>();
 
         CEGUI_LOGINSANE("-------> Text component definition...");
     }
@@ -613,15 +598,15 @@ namespace CEGUI
     {
         if (d_framecomponent != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, FrameComponentElement);
+            throwExceptionChildOfSameNode(d_widgetlook.get(), FrameComponentElement);
         }
 
         if (d_imagerysection == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, FrameComponentElement, ImagerySectionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), FrameComponentElement, ImagerySectionElement);
         }
 
-        d_framecomponent = new FrameComponent();
+        d_framecomponent = std::make_unique<FrameComponent>();
 
         CEGUI_LOGINSANE("-------> Frame component definition...");
     }
@@ -633,16 +618,16 @@ namespace CEGUI
     {
         if (d_area != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, AreaElement);
+            throwExceptionChildOfSameNode(d_widgetlook.get(), AreaElement);
         }
 
         if ((d_childcomponent == nullptr) && (d_imagerycomponent == nullptr) && (d_textcomponent == nullptr) && d_namedArea == nullptr && d_framecomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, AreaElement, ChildElement + " or " + ImageryComponentElement + " or " +
+            throwExceptionNotChildOfNode(d_widgetlook.get(), AreaElement, ChildElement + " or " + ImageryComponentElement + " or " +
                 TextComponentElement + " or " + NamedAreaElement + " or " + FrameComponentElement);
         }
 
-        d_area = new ComponentArea();
+        d_area = std::make_unique<ComponentArea>();
     }
 
     /*************************************************************************
@@ -784,7 +769,7 @@ namespace CEGUI
     void Falagard_xmlHandler::elementWordWrapStart(const XMLAttributes& attributes)
     {
         if (!d_textcomponent)
-            throwExceptionNotChildOfNode(d_widgetlook, WordWrapElement, TextComponentElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), WordWrapElement, TextComponentElement);
 
         if (attributes.exists(PropertyAttribute))
             d_textcomponent->setWordWrapProperty(attributes.getValueAsString(PropertyAttribute));
@@ -798,7 +783,7 @@ namespace CEGUI
     void Falagard_xmlHandler::elementParagraphDirStart(const XMLAttributes& attributes)
     {
         if (!d_textcomponent)
-            throwExceptionNotChildOfNode(d_widgetlook, ParagraphDirElement, TextComponentElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), ParagraphDirElement, TextComponentElement);
 
         d_textcomponent->setParagraphDir(
             FalagardXMLHelper<DefaultParagraphDirection>::fromString(
@@ -812,7 +797,7 @@ namespace CEGUI
     {
         if (d_childcomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, VertAlignmentElement, ChildElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), VertAlignmentElement, ChildElement);
         }
 
         d_childcomponent->setVerticalWidgetAlignment(
@@ -827,7 +812,7 @@ namespace CEGUI
     {
         if (d_childcomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, HorzAlignmentElement, ChildElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), HorzAlignmentElement, ChildElement);
         }
 
         d_childcomponent->setHorizontalWidgetAlignment(
@@ -842,7 +827,7 @@ namespace CEGUI
     {
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, PropertyElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), PropertyElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
         }
 
         PropertyInitialiser prop(attributes.getValueAsString(NameAttribute), attributes.getValueAsString(ValueAttribute));
@@ -969,7 +954,7 @@ namespace CEGUI
     {
         if (d_textcomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, TextElement, attributes.getValueAsString(NameAttribute), TextComponentElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), TextElement, attributes.getValueAsString(NameAttribute), TextComponentElement);
         }
 
         d_textcomponent->setText(attributes.getValueAsString(StringAttribute));
@@ -1012,10 +997,10 @@ namespace CEGUI
     {
         if (d_namedArea != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, NamedAreaElement, attributes.getValueAsString(NameAttribute));
+            throwExceptionChildOfSameNode(d_widgetlook.get(), NamedAreaElement, attributes.getValueAsString(NameAttribute));
         }
 
-        d_namedArea = new NamedArea(attributes.getValueAsString(NameAttribute));
+        d_namedArea = std::make_unique<NamedArea>(attributes.getValueAsString(NameAttribute));
 
         CEGUI_LOGINSANE("-----> Creating named area: " + d_namedArea->getName());
     }
@@ -1027,7 +1012,7 @@ namespace CEGUI
     {
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, PropertyDefinitionElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), PropertyDefinitionElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
         }
 
 
@@ -1135,12 +1120,12 @@ namespace CEGUI
     {
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, PropertyLinkDefinitionElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), PropertyLinkDefinitionElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
         }
         
         if (d_propertyLink != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, PropertyLinkDefinitionElement);
+            throwExceptionChildOfSameNode(d_widgetlook.get(), PropertyLinkDefinitionElement);
         }
 
 
@@ -1154,120 +1139,120 @@ namespace CEGUI
         const String eventName(attributes.getValueAsString(FireEventAttribute));
 
         if (type == PropertyHelper<Colour>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<Colour>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<Colour>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<ColourRect>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<ColourRect>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<ColourRect>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<UBox>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<UBox>(name, widget,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<UBox>>(name, widget,
                     target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<URect>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<URect>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<URect>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<USize>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<USize>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<USize>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<UDim>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<UDim>(name, widget,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<UDim>>(name, widget,
                     target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<UVector2>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<UVector2>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<UVector2>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<Sizef>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<Sizef>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<Sizef>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<glm::vec2>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<glm::vec2>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<glm::vec2>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<glm::vec3>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<glm::vec3>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<glm::vec3>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<Rectf>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<Rectf>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<Rectf>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<Font*>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<Font*>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<Font*>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<Image*>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<Image*>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<Image*>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<glm::quat>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<glm::quat>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<glm::quat>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<AspectMode>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<AspectMode>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<AspectMode>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<HorizontalAlignment>::getDataTypeName())
-            d_propertyLink =new PropertyLinkDefinition<HorizontalAlignment>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<HorizontalAlignment>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<VerticalAlignment>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<VerticalAlignment>(
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<VerticalAlignment>>(
                     name, widget, target, init, d_widgetlook->getName(), redraw,
                     layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<HorizontalTextFormatting>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<
-                    HorizontalTextFormatting>(name, widget, target, init,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<
+                    HorizontalTextFormatting>>(name, widget, target, init,
                     d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<VerticalTextFormatting>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<
-                    VerticalTextFormatting>(name, widget, target, init,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<
+                    VerticalTextFormatting>>(name, widget, target, init,
                     d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<WindowUpdateMode>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<WindowUpdateMode>(
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<WindowUpdateMode>>(
                     name, widget, target, init, d_widgetlook->getName(), redraw,
                     layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<bool>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<bool>(name, widget,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<bool>>(name, widget,
                     target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<std::uint32_t>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<std::uint32_t>(name, widget,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<std::uint32_t>>(name, widget,
                     target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<std::uint64_t>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<std::uint64_t>(
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<std::uint64_t>>(
                     name, widget, target, init, d_widgetlook->getName(), redraw,
                     layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<std::int16_t>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<std::int16_t>(name, widget,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<std::int16_t>>(name, widget,
                 target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<std::int32_t>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<std::int32_t>(name, widget,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<std::int32_t>>(name, widget,
                     target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<std::int64_t>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<std::int64_t>(name, widget,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<std::int64_t>>(name, widget,
                 target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<float>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<float>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<float>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<double>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<double>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<double>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<TabControl::TabPanePosition>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<
-                    TabControl::TabPanePosition>(name, widget, target, init,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<
+                    TabControl::TabPanePosition>>(name, widget, target, init,
                     d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<Spinner::TextInputMode>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<
-                    Spinner::TextInputMode>(name, widget, target, init,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<
+                    Spinner::TextInputMode>>(name, widget, target, init,
                     d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<ItemListBase::SortMode>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<
-                    ItemListBase::SortMode>(name, widget, target, init,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<
+                    ItemListBase::SortMode>>(name, widget, target, init,
                     d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<ListHeaderSegment::SortDirection>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<
-                    ListHeaderSegment::SortDirection>(name, widget, target, init,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<
+                    ListHeaderSegment::SortDirection>>(name, widget, target, init,
                     d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<MultiColumnList::SelectionMode>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<
-                    MultiColumnList::SelectionMode>(name, widget, target, init,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<
+                    MultiColumnList::SelectionMode>>(name, widget, target, init,
                     d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         else if (type == PropertyHelper<VerticalImageFormatting>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<VerticalImageFormatting>(
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<VerticalImageFormatting>>(
                     name, widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName()
             );
         else if (type == PropertyHelper<HorizontalFormatting>::getDataTypeName())
-            d_propertyLink = new PropertyLinkDefinition<HorizontalFormatting>(
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<HorizontalFormatting>>(
                     name, widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName()
             );
         else
@@ -1278,7 +1263,7 @@ namespace CEGUI
                 Logger::getSingleton().logEvent("Type '" + type + "' wasn't recognized in property link definition (name: '" + name + "').", LoggingLevel::Warning);
             }
 
-            d_propertyLink = new PropertyLinkDefinition<String>(name,
+            d_propertyLink = std::make_unique<PropertyLinkDefinition<String>>(name,
                     widget, target, init, d_widgetlook->getName(), redraw, layout, eventName, d_widgetlook->getName());
         }
         CEGUI_LOGINSANE("-----> Adding PropertyLinkDefiniton. Name: " +
@@ -1388,7 +1373,7 @@ namespace CEGUI
     void Falagard_xmlHandler::elementParagraphDirPropertyStart(const XMLAttributes& attributes)
     {
         if (!d_textcomponent)
-            throwExceptionNotChildOfNode(d_widgetlook, FontPropertyElement, attributes.getValueAsString(NameAttribute), ParagraphDirPropertyElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), FontPropertyElement, attributes.getValueAsString(NameAttribute), ParagraphDirPropertyElement);
 
         d_textcomponent->setParagraphDirPropertySource(attributes.getValueAsString(NameAttribute));
     }
@@ -1399,7 +1384,7 @@ namespace CEGUI
     void Falagard_xmlHandler::elementAreaPropertyStart(const XMLAttributes& attributes)
     {
         if (!d_area)
-            throwExceptionNotChildOfNode(d_widgetlook, AreaPropertyElement, AreaElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), AreaPropertyElement, AreaElement);
         d_area->setAreaPropertySource(attributes.getValueAsString(NameAttribute));
     }
 
@@ -1410,7 +1395,7 @@ namespace CEGUI
     {
         if (d_imagerycomponent == nullptr && d_framecomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, ImagePropertyElement, attributes.getValueAsString(NameAttribute), 
+            throwExceptionNotChildOfNode(d_widgetlook.get(), ImagePropertyElement, attributes.getValueAsString(NameAttribute), 
                 ImageryComponentElement + " or " + FrameComponentElement);
         }
 
@@ -1442,7 +1427,7 @@ namespace CEGUI
     {
         if (d_textcomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, FontPropertyElement, attributes.getValueAsString(NameAttribute), TextComponentElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), FontPropertyElement, attributes.getValueAsString(NameAttribute), TextComponentElement);
         }
 
         d_textcomponent->setTextPropertySource(attributes.getValueAsString(NameAttribute));
@@ -1455,7 +1440,7 @@ namespace CEGUI
     {
         if (d_textcomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, FontPropertyElement, attributes.getValueAsString(NameAttribute), TextComponentElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), FontPropertyElement, attributes.getValueAsString(NameAttribute), TextComponentElement);
         }
 
         d_textcomponent->setFontPropertySource(attributes.getValueAsString(NameAttribute));
@@ -1487,8 +1472,7 @@ namespace CEGUI
 
         Logger::getSingleton().logEvent("---< End of definition for widget look '" + d_widgetlook->getName() + "'.", LoggingLevel::Informative);
         d_manager->addWidgetLook(std::move(*d_widgetlook));
-        delete d_widgetlook;
-        d_widgetlook = nullptr;
+        d_widgetlook.reset();
     }
 
     /*************************************************************************
@@ -1500,13 +1484,12 @@ namespace CEGUI
 
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, ChildElement, d_childcomponent->getWidgetName(), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), ChildElement, d_childcomponent->getWidgetName(), WidgetLookElement);
         }
 
         CEGUI_LOGINSANE("-----< End of definition for child widget. Type: " + d_childcomponent->getTargetType() + ".");
         d_widgetlook->addWidgetComponent(*d_childcomponent);
-        delete d_childcomponent;
-        d_childcomponent = nullptr;
+        d_childcomponent.reset();
     }
 
     /*************************************************************************
@@ -1518,13 +1501,12 @@ namespace CEGUI
 
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, ImagerySectionElement, d_imagerysection->getName(), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), ImagerySectionElement, d_imagerysection->getName(), WidgetLookElement);
         }
 
         CEGUI_LOGINSANE("-----< End of definition for imagery section '" + d_imagerysection->getName() + "'.");
         d_widgetlook->addImagerySection(std::move(*d_imagerysection));
-        delete d_imagerysection;
-        d_imagerysection = nullptr;
+        d_imagerysection.reset();
     }
 
     /*************************************************************************
@@ -1534,15 +1516,14 @@ namespace CEGUI
     {
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, StateImageryElement, d_stateimagery ? d_stateimagery->getName() : "", WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), StateImageryElement, d_stateimagery ? d_stateimagery->getName() : "", WidgetLookElement);
         }
 
         if (d_stateimagery)
         {
             CEGUI_LOGINSANE("-----< End of definition for imagery for state '" + d_stateimagery->getName() + "'.");
             d_widgetlook->addStateImagery(*d_stateimagery);
-            delete d_stateimagery;
-            d_stateimagery = nullptr;
+            d_stateimagery.reset();
         }
     }
 
@@ -1555,13 +1536,12 @@ namespace CEGUI
 
         if (d_stateimagery == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, LayerElement, StateImageryElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), LayerElement, StateImageryElement);
         }
 
         CEGUI_LOGINSANE("-------< End of definition of imagery layer.");
         d_stateimagery->addLayer(*d_layer);
-        delete d_layer;
-        d_layer = nullptr;
+        d_layer.reset();
     }
 
     /*************************************************************************
@@ -1573,12 +1553,11 @@ namespace CEGUI
 
         if (d_layer == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, SectionElement, d_section->getSectionName(), LayerElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), SectionElement, d_section->getSectionName(), LayerElement);
         }
 
         d_layer->addSectionSpecification(*d_section);
-        delete d_section;
-        d_section = nullptr;
+        d_section.reset();
     }
 
     /*************************************************************************
@@ -1590,12 +1569,11 @@ namespace CEGUI
 
         if (d_imagerysection == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, ImageryComponentElement, ImagerySectionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), ImageryComponentElement, ImagerySectionElement);
         }
 
         d_imagerysection->addImageryComponent(*d_imagerycomponent);
-        delete d_imagerycomponent;
-        d_imagerycomponent = nullptr;
+        d_imagerycomponent.reset();
     }
 
     /*************************************************************************
@@ -1607,12 +1585,11 @@ namespace CEGUI
 
         if (d_imagerysection == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, TextComponentElement, ImagerySectionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), TextComponentElement, ImagerySectionElement);
         }
 
         d_imagerysection->addTextComponent(std::move(*d_textcomponent));
-        delete d_textcomponent;
-        d_textcomponent = nullptr;
+        d_textcomponent.reset();
     }
 
     /*************************************************************************
@@ -1624,12 +1601,11 @@ namespace CEGUI
 
         if (d_imagerysection == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, FrameComponentElement, ImagerySectionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), FrameComponentElement, ImagerySectionElement);
         }
 
         d_imagerysection->addFrameComponent(*d_framecomponent);
-        delete d_framecomponent;
-        d_framecomponent = nullptr;
+        d_framecomponent.reset();
     }
 
     /*************************************************************************
@@ -1641,7 +1617,7 @@ namespace CEGUI
 
         if ((d_childcomponent == nullptr) && (d_imagerycomponent == nullptr) && (d_textcomponent == nullptr) && d_namedArea == nullptr && d_framecomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, AreaElement, ChildElement + " or " + ImageryComponentElement + " or " +
+            throwExceptionNotChildOfNode(d_widgetlook.get(), AreaElement, ChildElement + " or " + ImageryComponentElement + " or " +
                 TextComponentElement + " or " + NamedAreaElement + " or " + FrameComponentElement);
         }   
 
@@ -1666,8 +1642,7 @@ namespace CEGUI
             d_namedArea->setArea(*d_area);
         }
 
-        delete d_area;
-        d_area = nullptr;
+        d_area.reset();
     }
 
     /*************************************************************************
@@ -1679,12 +1654,11 @@ namespace CEGUI
 
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, NamedAreaElement, d_namedArea->getName(), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), NamedAreaElement, d_namedArea->getName(), WidgetLookElement);
         }
 
         d_widgetlook->addNamedArea(*d_namedArea);
-        delete d_namedArea;
-        d_namedArea = nullptr;
+        d_namedArea.reset();
     }
 
     /*************************************************************************
@@ -1694,22 +1668,19 @@ namespace CEGUI
     {
         if (!d_dimStack.empty())
         {
-            BaseDim* currDim = d_dimStack.back();
+            const std::unique_ptr<BaseDim> currDim = std::move(d_dimStack.back());
             d_dimStack.pop_back();
 
             if (!d_dimStack.empty())
             {
-                if (OperatorDim* op = dynamic_cast<OperatorDim*>(d_dimStack.back()))
-                   op->setNextOperand(currDim);
+                if (OperatorDim* op = dynamic_cast<OperatorDim*>(d_dimStack.back().get()))
+                   op->setNextOperand(currDim.get());
             }
             else
             {
                 d_dimension.setBaseDimension(*currDim);
                 assignAreaDimension(d_dimension);
             }
-
-            // release the dim we popped.
-            delete currDim;
         }
     }
 
@@ -1717,18 +1688,16 @@ namespace CEGUI
     {
         assert(d_propertyLink);
 
-        d_widgetlook->addPropertyLinkDefinition(d_propertyLink);
-
         CEGUI_LOGINSANE("<----- End of PropertyLinkDefiniton. Name: " +
                         d_propertyLink->getPropertyName());
-        d_propertyLink = nullptr;
+        d_widgetlook->addPropertyLinkDefinition(d_propertyLink.release());
     }
 
     void Falagard_xmlHandler::elementPropertyLinkTargetStart(const XMLAttributes& attributes)
     {
         if (d_propertyLink == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, PropertyLinkTargetElement, attributes.getValueAsString(PropertyAttribute), PropertyLinkDefinitionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), PropertyLinkTargetElement, attributes.getValueAsString(PropertyAttribute), PropertyLinkDefinitionElement);
         }
 
         const String w(attributes.getValueAsString(WidgetAttribute));
@@ -1736,80 +1705,80 @@ namespace CEGUI
 
         if (!w.empty() || !p.empty())
         {
-            const String type(dynamic_cast<Property*>(d_propertyLink)->getDataType());
+            const String type(dynamic_cast<Property*>(d_propertyLink.get())->getDataType());
 
             if(type == PropertyHelper<Colour>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<Colour>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<Colour>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<ColourRect>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<ColourRect>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<ColourRect>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<UBox>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<UBox>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<UBox>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<URect>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<URect>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<URect>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<USize>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<USize>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<USize>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<UDim>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<UDim>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<UDim>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<UVector2>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<UVector2>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<UVector2>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<Sizef>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<Sizef>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<Sizef>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<glm::vec2>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<glm::vec2>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<glm::vec2>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<glm::vec3>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<glm::vec3>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<glm::vec3>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<Rectf>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<Rectf>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<Rectf>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<Font*>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<Font*>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<Font*>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<Image*>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<Image*>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<Image*>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<glm::quat>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<glm::quat>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<glm::quat>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<AspectMode>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<AspectMode>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<AspectMode>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<HorizontalAlignment>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<HorizontalAlignment>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<HorizontalAlignment>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<VerticalAlignment>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<VerticalAlignment>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<VerticalAlignment>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<HorizontalTextFormatting>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<HorizontalTextFormatting>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<HorizontalTextFormatting>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<VerticalTextFormatting>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<VerticalTextFormatting>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<VerticalTextFormatting>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<WindowUpdateMode>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<WindowUpdateMode>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<WindowUpdateMode>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<bool>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<bool>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<bool>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<std::uint32_t>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<std::uint32_t>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<std::uint32_t>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<std::uint64_t>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<std::uint64_t>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<std::uint64_t>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if (type == PropertyHelper<std::int16_t>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<std::int16_t>*>(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<std::int16_t>*>(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<std::int32_t>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<std::int32_t>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<std::int32_t>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if (type == PropertyHelper<std::int64_t>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<std::int64_t>*>(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<std::int64_t>*>(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<float>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<float>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<float>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<double>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<double>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<double>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<TabControl::TabPanePosition>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<TabControl::TabPanePosition>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<TabControl::TabPanePosition>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<Spinner::TextInputMode>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<Spinner::TextInputMode>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<Spinner::TextInputMode>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<ItemListBase::SortMode>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<ItemListBase::SortMode>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<ItemListBase::SortMode>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<ListHeaderSegment::SortDirection>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<ListHeaderSegment::SortDirection>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<ListHeaderSegment::SortDirection>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<MultiColumnList::SelectionMode>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<MultiColumnList::SelectionMode>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<MultiColumnList::SelectionMode>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<VerticalImageFormatting>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<VerticalImageFormatting>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<VerticalImageFormatting>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else if(type == PropertyHelper<HorizontalFormatting>::getDataTypeName())
-                dynamic_cast<PropertyLinkDefinition<HorizontalFormatting>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<HorizontalFormatting>* >(d_propertyLink.get())->addLinkTarget(w, p);
             else
-                dynamic_cast<PropertyLinkDefinition<String>* >(d_propertyLink)->addLinkTarget(w, p);
+                dynamic_cast<PropertyLinkDefinition<String>* >(d_propertyLink.get())->addLinkTarget(w, p);
 
             CEGUI_LOGINSANE("-------> Adding link target to property: " + p +
                         " on widget: " + w);
@@ -1820,7 +1789,7 @@ namespace CEGUI
     {
         if (!d_widgetlook)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, AnimationDefinitionHandler::ElementName, attributes.getValueAsString(NameAttribute), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), AnimationDefinitionHandler::ElementName, attributes.getValueAsString(NameAttribute), WidgetLookElement);
             return;
         }
 
@@ -1842,18 +1811,18 @@ namespace CEGUI
     {
         if (d_widgetlook == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, EventLinkDefinitionElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), EventLinkDefinitionElement, attributes.getValueAsString(NameAttribute), WidgetLookElement);
         }
 
         if (d_eventLink != nullptr)
         {
-            throwExceptionChildOfSameNode(d_widgetlook, EventLinkDefinitionElement);
+            throwExceptionChildOfSameNode(d_widgetlook.get(), EventLinkDefinitionElement);
         }
 
         const String widget(attributes.getValueAsString(WidgetAttribute));
         const String event(attributes.getValueAsString(EventAttribute));
 
-        d_eventLink = new EventLinkDefinition(
+        d_eventLink = std::make_unique<EventLinkDefinition>(
             attributes.getValueAsString(NameAttribute));
 
         CEGUI_LOGINSANE("-----> Adding EventLinkDefiniton. Name: " +
@@ -1866,7 +1835,7 @@ namespace CEGUI
     {
         if (d_eventLink == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, EventLinkTargetElement, EventLinkDefinitionElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), EventLinkTargetElement, EventLinkDefinitionElement);
         }
 
         if (!widget.empty() || !event.empty())
@@ -1895,15 +1864,14 @@ namespace CEGUI
         CEGUI_LOGINSANE("<----- End of EventLinkDefiniton. Name: " +
                         d_eventLink->getName());
 
-        delete d_eventLink;
-        d_eventLink = nullptr;
+        d_eventLink.reset();
     }
 
     void Falagard_xmlHandler::elementNamedAreaSourceStart(const XMLAttributes& attributes)
     {
         if (d_area == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, NamedAreaElement, AreaElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), NamedAreaElement, AreaElement);
         }
 
         const String look(attributes.getValueAsString(LookAttribute));
@@ -1916,7 +1884,7 @@ namespace CEGUI
     {
         if (d_childcomponent == nullptr)
         {
-            throwExceptionNotChildOfNode(d_widgetlook, EventActionElement, ChildElement);
+            throwExceptionNotChildOfNode(d_widgetlook.get(), EventActionElement, ChildElement);
         }
 
         const EventAction action(
