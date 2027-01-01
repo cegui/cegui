@@ -176,4 +176,30 @@ BOOST_AUTO_TEST_CASE(ValuesThatDifferFromTheStartValueAreSaved)
     }
 }
 
+BOOST_AUTO_TEST_CASE(ClonedWidgetsAreTheSame)
+{
+    WindowManager& windows = WindowManager::getSingleton();
+    for (auto it = WindowFactoryManager::getSingleton().getFalagardMappingIterator(); !it.isAtEnd(); ++it)
+    {
+        const String type = it.getCurrentKey();
+        // The children of a colour picker are not auto windows, so they would be created twice
+        if (type.find("ColourPicker") != String::npos)
+            continue;
+
+        BOOST_TEST_CONTEXT(type)
+        {
+            Window* const window = windows.createWindow(type, "Widget");
+            window->setArea(cegui_absdim(1.f), cegui_absdim(2.f), cegui_absdim(200.f), cegui_absdim(100.f));
+            window->setText("Some text");
+            window->setAlpha(0.5f);
+            window->setEnabled(false);
+            Window* const copy = window->clone();
+            BOOST_CHECK_EQUAL(windows.getLayoutAsString(*copy), windows.getLayoutAsString(*window));
+            windows.destroyWindow(copy);
+            windows.destroyWindow(window);
+            windows.cleanDeadPool();
+        }
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()

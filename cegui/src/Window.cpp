@@ -2965,6 +2965,10 @@ void Window::clonePropertiesTo(Window& target) const
         if (isPropertyBannedFromXML(propertyIt.getCurrentValue()))
             continue;
 
+        // Setting the same visibility again would start the show animation of the target
+        if (propertyIt.getCurrentKey() == "Visible" && target.isVisible() == isVisible())
+            continue;
+
         // some cases when propertyValue is "" could lead to exception throws
         const String propertyValue = propertyIt.getCurrentValue()->get(this);
         if (propertyValue.empty())
