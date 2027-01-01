@@ -413,4 +413,18 @@ BOOST_AUTO_TEST_CASE(MultiLineEditboxDestroyedByScrollbar)
     BOOST_TEST(!d_window);
 }
 
+BOOST_AUTO_TEST_CASE(SiblingsDestroyedByInvalidation)
+{
+    Window* const parent = d_root->createChild("DefaultWindow");
+    Window* const first = parent->createChild("DefaultWindow");
+    create("DefaultWindow");
+    parent->addChild(d_window);
+    destroyOn(*first, Window::EventInvalidated);
+    first->subscribeEvent(Window::EventInvalidated, [] { WindowManager::getSingleton().cleanDeadPool(); });
+
+    parent->invalidate(true);
+    BOOST_TEST(!d_window);
+    BOOST_TEST(parent->getChildCount() == 1u);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

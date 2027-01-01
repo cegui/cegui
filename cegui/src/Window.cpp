@@ -1222,9 +1222,10 @@ void Window::invalidate_impl(bool recursive)
     WindowEventArgs args(this);
     onInvalidated(args);
 
+    // Event handlers can change the list
     if (recursive)
-        for (Element* child : d_children)
-            static_cast<Window*>(child)->invalidate_impl(true);
+        for (size_t i = 0; i < d_children.size(); ++i)
+            static_cast<Window*>(d_children[i])->invalidate_impl(true);
 }
 
 //----------------------------------------------------------------------------//
