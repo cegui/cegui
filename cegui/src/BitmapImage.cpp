@@ -88,19 +88,17 @@ void BitmapImage::createRenderGeometry(std::vector<GeometryBuffer*>& out,
     if (!createVertices(vbuffer, renderSettings))
         return;
 
-    // Try to find an existing buffer suitable for combining. Note that we
-    // don't check the whole 'out' because geometry ordering may be important.
+    // Combine only with the last buffer, otherwise this image would be
+    // drawn below the images that were added after the other buffer.
     GeometryBuffer* buffer = nullptr;
     if (canCombineFromIdx < out.size())
     {
-        // TODO: need more checks than just a texture? Clipping region, alpha.
-        auto it = std::find_if(out.cbegin() + canCombineFromIdx, out.cend(),
-            [tex = d_texture](const GeometryBuffer* buffer)
-        {
-            return tex == buffer->getMainTexture();
-        });
-        if (it != out.end())
-            buffer = *it;
+        GeometryBuffer* const last = out.back();
+        const bool hasSameClipping = renderSettings.d_clipArea ?
+            (last->isClippingActive() && last->getClippingRegion() == *renderSettings.d_clipArea) :
+            !last->isClippingActive();
+        if (hasSameClipping && last->getMainTexture() == d_texture && last->getAlpha() == renderSettings.d_alpha)
+            buffer = last;
     }
 
     if (!buffer)
