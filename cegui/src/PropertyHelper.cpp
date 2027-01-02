@@ -105,11 +105,11 @@ namespace
         return !sstream.fail();
     }
 
-    //! Writes a number, floating point values with up to 8 significant digits
+    //! Writes the shortest text that gives exactly the same number when it is read again
     template <typename T>
     String numberToString(T val)
     {
-        char buffer[32];
+        char buffer[64];
 
         if constexpr (std::is_integral_v<T>)
         {
@@ -119,8 +119,8 @@ namespace
         else
         {
 #ifdef __cpp_lib_to_chars
-            const auto res = std::to_chars(buffer, buffer + sizeof(buffer), val, std::chars_format::general, 8);
-            return String(buffer, static_cast<std::size_t>(res.ptr - buffer));
+            const char* const end = SharedStringstream::WriteNumber(buffer, buffer + sizeof(buffer), val);
+            return String(buffer, static_cast<std::size_t>(end - buffer));
 #else
             std::stringstream& sstream = SharedStringstream::GetPreparedStream();
             sstream << val;
@@ -207,7 +207,7 @@ namespace
 
         ValueWriter& number(float val)
         {
-            d_pos = std::to_chars(d_pos, d_buffer + sizeof(d_buffer), val, std::chars_format::general, 8).ptr;
+            d_pos = SharedStringstream::WriteNumber(d_pos, d_buffer + sizeof(d_buffer), val);
             return *this;
         }
 

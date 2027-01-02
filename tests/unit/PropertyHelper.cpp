@@ -300,9 +300,12 @@ BOOST_AUTO_TEST_CASE(ValidityOfValues)
     checkValidity<CEGUI::String>({"", "anything"}, {});
 }
 
-BOOST_AUTO_TEST_CASE(NumbersAreWrittenWith8Digits)
+BOOST_AUTO_TEST_CASE(NumbersAreWrittenExactly)
 {
-    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(1234567890.0) == "1.2345679e+09");
+    BOOST_TEST(CEGUI::PropertyHelper<float>::toString(0.0001f) == "0.0001");
+    BOOST_TEST(CEGUI::PropertyHelper<float>::toString(1.f / 3.f) == "0.33333334");
+    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(0.1 + 0.2) == "0.30000000000000004");
+    BOOST_TEST(CEGUI::PropertyHelper<double>::toString(1234567890.0) == "1.23456789e+09");
 }
 
 BOOST_DATA_TEST_CASE(InvalidColoursAreRejected, bdata::make({"text", "1ffaa00c9", "#ffaa00"}), text)
@@ -322,13 +325,10 @@ BOOST_AUTO_TEST_CASE(InvalidNumbersAreRejected)
     BOOST_CHECK_THROW(Double::fromString("nan"), CEGUI::InvalidRequestException);
 }
 
-BOOST_DATA_TEST_CASE(UnifiedValuesAreWrittenLikeAStream, bdata::make(UnusualNumbers) * bdata::make(UnusualNumbers), scale, offset)
+BOOST_DATA_TEST_CASE(UnifiedValuesAreWrittenExactly, bdata::make(UnusualNumbers) * bdata::make(UnusualNumbers), scale, offset)
 {
     const CEGUI::URect rect(CEGUI::UVector2(CEGUI::UDim(scale, offset), CEGUI::UDim(offset, scale)), CEGUI::UVector2(CEGUI::UDim(offset, offset), CEGUI::UDim(scale, scale)));
-    std::stringstream stream;
-    stream.precision(8);
-    stream << rect;
-    BOOST_TEST(CEGUI::PropertyHelper<CEGUI::URect>::toString(rect) == CEGUI::String(stream.str()));
+    BOOST_TEST((CEGUI::PropertyHelper<CEGUI::URect>::fromString(CEGUI::PropertyHelper<CEGUI::URect>::toString(rect)) == rect));
 }
 
 BOOST_DATA_TEST_CASE(UnifiedValuesAreReadLikeAStream, bdata::make(UnifiedTexts), text)

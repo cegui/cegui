@@ -26,14 +26,60 @@
  ***************************************************************************/
 #include "CEGUI/SharedStringStream.h"
 
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <locale>
+
 namespace CEGUI
 {
 thread_local SharedStringstream SharedStringstream::s_sharedStreamInstance;
 
+#ifdef __cpp_lib_to_chars
+namespace
+{
+template <typename T>
+char* writeShortest(char* begin, char* end, T value)
+{
+    const T size = std::abs(value);
+    const auto format = (size == T(0) || (size >= T(0.99e-4) && size < T(1e9))) ?
+        std::chars_format::fixed : std::chars_format::scientific;
+    return std::to_chars(begin, end, value, format).ptr;
+}
+
+//! Streams write numbers like SharedStringstream::WriteNumber()
+class ShortestNumberPut : public std::num_put<char>
+{
+protected:
+    iter_type do_put(iter_type out, std::ios_base& stream, char_type fill, double value) const override
+    {
+        // A requested format (Spinner) is kept
+        if (!std::isfinite(value) || (stream.flags() & std::ios_base::floatfield))
+            return std::num_put<char>::do_put(out, stream, fill, value);
+
+        // Streams convert floats to double, nearly all of our numbers are floats
+        const float floatValue = static_cast<float>(value);
+        const bool isFloat = static_cast<double>(floatValue) == value;
+
+        char buffer[64];
+        char* const end = buffer + sizeof(buffer);
+        return std::copy(buffer, isFloat ? writeShortest(buffer, end, floatValue) : writeShortest(buffer, end, value), out);
+    }
+};
+}
+
+char* SharedStringstream::WriteNumber(char* begin, char* end, float value) { return writeShortest(begin, end, value); }
+char* SharedStringstream::WriteNumber(char* begin, char* end, double value) { return writeShortest(begin, end, value); }
+#endif
+
 SharedStringstream::SharedStringstream()
 {
     // We only want to use the "C" locale for our stringstreams internally in CEGUI
-    d_sharedStream.imbue(std::locale("C"));
+#ifdef __cpp_lib_to_chars
+    d_sharedStream.imbue(std::locale(std::locale::classic(), new ShortestNumberPut));
+#else
+    d_sharedStream.imbue(std::locale::classic());
+#endif
     d_sharedStream.setf(std::ios_base::skipws);
 
     d_sharedStream.unsetf(std::ios_base::floatfield);

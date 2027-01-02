@@ -28,6 +28,7 @@
 #define _SharedStringstream_h_
 
 #include "CEGUI/String.h"
+#include <charconv> // defines __cpp_lib_to_chars
 #include <sstream>
 
 namespace CEGUI
@@ -81,6 +82,12 @@ public:
         A String containing the memory address representation.
     */
     static String GetPointerAddressAsString(const void* addressPointer);
+
+#ifdef __cpp_lib_to_chars
+    //! Writes the shortest text that gives exactly the same number when it is read again, returns its end
+    static char* WriteNumber(char* begin, char* end, float value);
+    static char* WriteNumber(char* begin, char* end, double value);
+#endif
 
     static CEGUI::String::value_type GetDecimalPoint() { return s_sharedStreamInstance.d_decimalPoint; }
     static CEGUI::String::value_type GetNegativeSign() { return s_sharedStreamInstance.d_negativeSign; }
