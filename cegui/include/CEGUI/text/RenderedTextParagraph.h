@@ -51,6 +51,8 @@ struct RenderedGlyph
 {
     glm::vec2 offset; //!< Offset from the current pen position where the content must be drawn
     float advance;    //!< Shift to be applied to the pen after drawing this glyph
+    float leftPadding = 0.f;  //!< Space before the glyph if it starts a padded part of its line
+    float rightPadding = 0.f; //!< Space after the advance if the glyph ends a padded part of its line
 
     uint32_t fontGlyphIndex; //!< Actual font glyph, may be invalid for missing glyphs and for embedded objects
     uint32_t sourceIndex;    //!< Starting index of the corresponding sequence in the logical text
@@ -61,6 +63,8 @@ struct RenderedGlyph
     bool isBreakable : 1;    //!< This glyph can be transferred to the next line due to word wrapping
     bool isWhitespace : 1;   //!< This glyph is a whitespace that should not be rendered at the wrapped line start
     bool isRightToLeft : 1;  //!< Is this glyph directed from right to left? This affects caret etc.
+
+    float getPaddedAdvance() const { return leftPadding + advance + rightPadding; }
 };
 
 //! One paragraph of visualized text. It is an internal class, you don't need to use it directly.
@@ -103,7 +107,6 @@ public:
     //! Extends a rect with total extents of this paragraph
     void accumulateExtents(Rectf& extents) const;
     float getHeight() const { return d_height; }
-    float getLineHeight() const { return d_height + d_padding_y; }
 
     void onElementWidthChanged(size_t elementIndex, float diff);
     void onElementHeightChanged(size_t elementIndex, float diff);
@@ -169,7 +172,6 @@ protected:
         uint32_t glyphEndIdx = std::numeric_limits<uint32_t>().max();
         uint32_t glyphSkipStartIdx = std::numeric_limits<uint32_t>().max();
         Sizef    extents;
-        float    padding_y = 0.f;
         float    horzOffset = 0.f;
         float    justifySpaceSize = 0.f;
         uint16_t justifiableCount = 0;
@@ -179,13 +181,17 @@ protected:
 
     size_t getGlyphLineIndex(size_t glyphIndex) const;
 
+    //! Checks if a padded part of the line ends between the glyph and the next one.
+    bool isPaddingEnd(size_t glyphIndex, const std::vector<RenderedTextElementPtr>& elements) const;
+    //! Sets the space around the glyphs, which depends on where the lines are wrapped.
+    void updateGlyphPadding(const std::vector<RenderedTextElementPtr>& elements);
+
     std::vector<RenderedGlyph> d_glyphs;
     std::vector<Line> d_lines;
 
     uint32_t d_sourceStartIndex = 0;  //!< Starting index of the paragraph in the logical text
     uint32_t d_sourceEndIndex = 0;  //!< Starting index of the paragraph in the logical text
     float d_height = 0.f;
-    float d_padding_y = 0.f;
 
     DefaultParagraphDirection d_bidiDir = DefaultParagraphDirection::Automatic;
     HorizontalTextFormatting d_horzFormatting = HorizontalTextFormatting::LeftAligned;

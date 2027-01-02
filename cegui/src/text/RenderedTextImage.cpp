@@ -35,7 +35,7 @@ namespace CEGUI
 void RenderedTextImage::setupGlyph(RenderedGlyph& glyph, uint32_t /*codePoint*/) const
 {
     glyph.fontGlyphIndex = std::numeric_limits<uint32_t>().max();
-    glyph.offset = getPadding().getPosition();
+    glyph.offset = glm::vec2(0.f, getTopPadding());
     glyph.advance = d_effectiveSize.d_width;
 
     glyph.isJustifiable = false;
@@ -49,10 +49,8 @@ Sizef RenderedTextImage::updateMetrics(const Window* /*hostWindow*/)
     const Sizef oldSize = d_effectiveSize;
     if (d_image)
     {
-        d_effectiveSize.d_width = ((d_size.d_width > 0.f) ? d_size.d_width : d_image->getRenderedSize().d_width)
-            + getLeftPadding() + getRightPadding();
-        d_effectiveSize.d_height = ((d_size.d_height > 0.f) ? d_size.d_height : d_image->getRenderedSize().d_height)
-            + getTopPadding() + getBottomPadding();
+        d_effectiveSize.d_width = (d_size.d_width > 0.f) ? d_size.d_width : d_image->getRenderedSize().d_width;
+        d_effectiveSize.d_height = (d_size.d_height > 0.f) ? d_size.d_height : d_image->getRenderedSize().d_height;
     }
     else
     {

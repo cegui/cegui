@@ -137,6 +137,7 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
         style.setBackgroundColour(d_bgColours);
         style.setUseModulateColour(d_useModColour);
         style.setPadding(d_padding);
+        style.setPaddingGroup(getPaddingGroup());
         style.setVerticalFormatting(d_vertFormatting);
         style.setOutlineColour(d_outlineColours);
         style.setOutlineSize(d_outlineSize);
@@ -341,6 +342,7 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
         element->setSize(d_imageSize, d_imageAspectLock);
         element->setFont(d_font);
         element->setPadding(d_padding);
+        element->setPaddingGroup(getPaddingGroup());
         element->setVerticalFormatting(d_vertFormatting);
         const auto elementIndex = static_cast<uint16_t>(outElements.size());
         outElements.push_back(std::move(element));
@@ -360,6 +362,7 @@ void LegacyTextParser::processControlString(const std::u32string& ctrlStr, std::
         element->setFont(d_font);
         element->setBackgroundColour(d_bgColours);
         element->setPadding(d_padding);
+        element->setPaddingGroup(getPaddingGroup());
         element->setVerticalFormatting(d_vertFormatting);
         const auto elementIndex = static_cast<uint16_t>(outElements.size());
         outElements.push_back(std::move(element));
@@ -427,6 +430,7 @@ void LegacyTextParser::handleVertFormatting(const String& value)
 void LegacyTextParser::handlePadding(const String& value)
 {
     d_padding = PropertyHelper<Rectf>::fromString(value);
+    ++d_paddingGroup;
 }
 
 //----------------------------------------------------------------------------//
@@ -445,12 +449,20 @@ void LegacyTextParser::handleBottomPadding(const String& value)
 void LegacyTextParser::handleLeftPadding(const String& value)
 {
     d_padding.d_min.x = PropertyHelper<float>::fromString(value);
+    ++d_paddingGroup;
 }
 
 //----------------------------------------------------------------------------//
 void LegacyTextParser::handleRightPadding(const String& value)
 {
     d_padding.d_max.x = PropertyHelper<float>::fromString(value);
+    ++d_paddingGroup;
+}
+
+//----------------------------------------------------------------------------//
+uint32_t LegacyTextParser::getPaddingGroup() const
+{
+    return (d_padding.d_min.x != 0.f || d_padding.d_max.x != 0.f) ? d_paddingGroup : 0;
 }
 
 //----------------------------------------------------------------------------//
@@ -497,6 +509,7 @@ void LegacyTextParser::resetStyle(bool color, bool font, bool image, bool others
     }
     if (others) {
         d_padding = Rectf(0.f, 0.f, 0.f, 0.f);
+        ++d_paddingGroup;
         d_vertFormatting = VerticalImageFormatting::BottomAligned;
         d_outlineSize = 0.f;
     }

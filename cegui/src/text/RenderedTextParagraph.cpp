@@ -130,7 +130,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
 
     // Advance the pen to the start of the next paragraph
     auto initialPenPos = penPosition;
-    penPosition.y += d_height + d_padding_y;
+    penPosition.y += d_height;
 
     // Determine the range of visible lines
     const auto lineCount = d_lines.size();
@@ -151,7 +151,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
                 break;
             }
 
-            penPos.y += line.extents.d_height + line.padding_y;
+            penPos.y += line.extents.d_height;
             if (penPos.y <= clipRect->top())
             {
                 lineStart = lineIdx + 1;
@@ -183,7 +183,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
     for (size_t lineIdx = lineStart; lineIdx < lineEnd; ++lineIdx)
     {
         const auto& line = d_lines[lineIdx];
-        const float lineBottom = penPos.y + line.extents.d_height + line.padding_y;
+        const float lineBottom = penPos.y + line.extents.d_height;
 
         penPos.x = initialPenPos.x + line.horzOffset;
 
@@ -194,7 +194,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
             rect.d_min.x = penPos.x;
             do
             {
-                penPos.x += d_glyphs[i].advance;
+                penPos.x += d_glyphs[i].getPaddedAdvance();
                 if (i < line.glyphSkipStartIdx && d_glyphs[i].isJustifiable)
                     penPos.x += line.justifySpaceSize;
 
@@ -221,7 +221,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
         for (size_t lineIdx = lineStart; lineIdx < lineEnd; ++lineIdx)
         {
             const auto& line = d_lines[lineIdx];
-            const float lineBottom = penPos.y + line.extents.d_height + line.padding_y;
+            const float lineBottom = penPos.y + line.extents.d_height;
 
             penPos.x = initialPenPos.x + line.horzOffset;
 
@@ -233,7 +233,7 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
                 const auto& glyph = d_glyphs[i];
                 const bool hasSelection = !settings.d_destArea.empty();
 
-                float glyphWidth = glyph.advance;
+                float glyphWidth = glyph.getPaddedAdvance();
                 if (i < line.glyphSkipStartIdx && glyph.isJustifiable)
                     glyphWidth += line.justifySpaceSize;
 
@@ -290,11 +290,14 @@ void RenderedTextParagraph::createRenderGeometry(std::vector<GeometryBuffer*>& o
             const auto start = i;
             do ++i; while (i < line.glyphSkipStartIdx && d_glyphs[i].elementIndex == startElementIdx);
 
+            // Only the first and the last glyph of an element can have padding
+            penPos.x += d_glyphs[start].leftPadding;
             elements[startElementIdx]->createRenderGeometry(out, &d_glyphs[start], i - start, penPos, modColours,
                 clipRect, line.extents.d_height, line.justifySpaceSize, canCombineFromIdx, selection);
+            penPos.x += d_glyphs[i - 1].rightPadding;
         }
 
-        penPos.y += line.extents.d_height + line.padding_y;
+        penPos.y += line.extents.d_height;
     }
 }
 
@@ -327,6 +330,15 @@ void RenderedTextParagraph::updateLines(const std::vector<RenderedTextElementPtr
     // This difference may be e.g. due to kerning at the line break point.
     float widthAdvanceDiff = 0.f;
 
+    // Returns the right padding of the previous and the left padding of this part of the line
+    const auto getPaddingBefore = [&](size_t i, size_t lineStartIdx)
+    {
+        const float left = elements[d_glyphs[i].elementIndex]->getLeftPadding();
+        if (i == lineStartIdx)
+            return left;
+        return isPaddingEnd(i - 1, elements) ? elements[d_glyphs[i - 1].elementIndex]->getRightPadding() + left : 0.f;
+    };
+
     size_t breakIdx = std::numeric_limits<size_t>().max();
     size_t skipStartIdx = std::numeric_limits<size_t>().max();
     uint16_t breakJustifiableCount = 0;
@@ -341,8 +353,10 @@ void RenderedTextParagraph::updateLines(const std::vector<RenderedTextElementPtr
         // Break too long lines if word wrapping is enabled
         if (d_wordWrap)
         {
-            const float glyphWidth = elements[d_glyphs[i].elementIndex]->getGlyphWidth(d_glyphs[i]);
-            const float lineWidth = currLine->extents.d_width + glyphWidth;
+            const auto& element = *elements[d_glyphs[i].elementIndex];
+            const float glyphWidth = element.getGlyphWidth(d_glyphs[i]);
+            const float lineWidth = currLine->extents.d_width + getPaddingBefore(i, currLine->glyphStartIdx) +
+                glyphWidth + element.getRightPadding();
             if (lineWidth > areaWidth)
             {
                 uint32_t wrapIdx = std::numeric_limits<uint32_t>().max();
@@ -366,7 +380,7 @@ void RenderedTextParagraph::updateLines(const std::vector<RenderedTextElementPtr
                     if (i > currLine->glyphStartIdx)
                     {
                         wrapIdx = static_cast<uint32_t>(i);
-                        currLine->extents.d_width += widthAdvanceDiff;
+                        currLine->extents.d_width += widthAdvanceDiff + elements[d_glyphs[i - 1].elementIndex]->getRightPadding();
                     }
                 }
 
@@ -439,7 +453,7 @@ void RenderedTextParagraph::updateLines(const std::vector<RenderedTextElementPtr
 
         // Count the current glyph in the current line
         // NB: 'i' might have changed in the word wrapping code
-        currLine->extents.d_width += d_glyphs[i].advance;
+        currLine->extents.d_width += getPaddingBefore(i, currLine->glyphStartIdx) + d_glyphs[i].advance;
         if (d_glyphs[i].isJustifiable)
             ++currLine->justifiableCount;
     }
@@ -452,13 +466,41 @@ void RenderedTextParagraph::updateLines(const std::vector<RenderedTextElementPtr
     }
 
     auto currLine = &(*currLineIt);
-    currLine->extents.d_width += widthAdvanceDiff;
+    currLine->extents.d_width += widthAdvanceDiff + elements[d_glyphs.back().elementIndex]->getRightPadding();
     currLine->glyphEndIdx = static_cast<uint32_t>(glyphCount);
     currLine->glyphSkipStartIdx = static_cast<uint32_t>(glyphCount);
 
     // Track the paragraph exceeding an area width
     if (!d_wordWrap && currLine->extents.d_width > areaWidth)
         d_fitsIntoAreaWidth = false;
+
+    updateGlyphPadding(elements);
+}
+
+//----------------------------------------------------------------------------//
+bool RenderedTextParagraph::isPaddingEnd(size_t glyphIndex, const std::vector<RenderedTextElementPtr>& elements) const
+{
+    const auto elementIdx = d_glyphs[glyphIndex].elementIndex;
+    const auto nextElementIdx = d_glyphs[glyphIndex + 1].elementIndex;
+    return elementIdx != nextElementIdx && !elements[elementIdx]->isInSamePaddingGroup(*elements[nextElementIdx]);
+}
+
+//----------------------------------------------------------------------------//
+void RenderedTextParagraph::updateGlyphPadding(const std::vector<RenderedTextElementPtr>& elements)
+{
+    for (const auto& line : d_lines)
+    {
+        // Whitespace at the end of a wrapped line is not drawn
+        const auto visibleEndIdx = std::max(line.glyphStartIdx, line.glyphSkipStartIdx);
+        for (auto i = line.glyphStartIdx; i < line.glyphEndIdx; ++i)
+        {
+            auto& glyph = d_glyphs[i];
+            const auto& element = *elements[glyph.elementIndex];
+            const bool isVisible = i < visibleEndIdx;
+            glyph.leftPadding = (isVisible && (i == line.glyphStartIdx || isPaddingEnd(i - 1, elements))) ? element.getLeftPadding() : 0.f;
+            glyph.rightPadding = (isVisible && (i + 1 == visibleEndIdx || isPaddingEnd(i, elements))) ? element.getRightPadding() : 0.f;
+        }
+    }
 }
 
 //----------------------------------------------------------------------------//
@@ -469,8 +511,6 @@ void RenderedTextParagraph::updateLineHeights(const std::vector<RenderedTextElem
 
     // TODO: get the whole style (not only font height) from the corresponding element of '\n'! There can be 
     //       a string like this: "\n\n[colour="..."][font="..."]\n\n", last two paragraphs must honor style changes!
-
-    d_padding_y = 0.f;
 
     if (d_lines.empty())
     {
@@ -485,7 +525,6 @@ void RenderedTextParagraph::updateLineHeights(const std::vector<RenderedTextElem
         if (!line.heightDirty)
         {
             d_height += line.extents.d_height;
-            d_padding_y += line.padding_y;
             continue;
         }
 
@@ -497,8 +536,8 @@ void RenderedTextParagraph::updateLineHeights(const std::vector<RenderedTextElem
             if (line.glyphStartIdx)
             {
                 const auto fontSrc = elements[d_glyphs[line.glyphStartIdx - 1].elementIndex].get();
-                line.extents.d_height = fontSrc->getFont()->getFontHeight();
-                line.padding_y = fontSrc->getTopPadding() + fontSrc->getBottomPadding();
+                line.extents.d_height = std::max(0.f,
+                    fontSrc->getTopPadding() + fontSrc->getFont()->getFontHeight() + fontSrc->getBottomPadding());
             }
             else
             {
@@ -513,12 +552,7 @@ void RenderedTextParagraph::updateLineHeights(const std::vector<RenderedTextElem
             {
                 // Count height of the current element
                 const auto elementIdx = d_glyphs[i].elementIndex;
-                const float height = elements[elementIdx]->getHeight();
-                if (line.extents.d_height < height)
-                {
-                    line.extents.d_height = height;
-                    line.padding_y = elements[elementIdx]->getTopPadding() + elements[elementIdx]->getBottomPadding();
-                }
+                line.extents.d_height = std::max(line.extents.d_height, elements[elementIdx]->getPaddedHeight());
 
                 // Skip to the next element
                 do ++i; while (i < line.glyphEndIdx && d_glyphs[i].elementIndex == elementIdx);
@@ -526,7 +560,6 @@ void RenderedTextParagraph::updateLineHeights(const std::vector<RenderedTextElem
         }
 
         d_height += line.extents.d_height;
-        d_padding_y += line.padding_y;
     }
 }
 
@@ -578,7 +611,7 @@ void RenderedTextParagraph::accumulateExtents(Rectf& extents) const
 
     for (const auto& line : d_lines)
     {
-        extents.d_max.y += line.extents.d_height + line.padding_y;
+        extents.d_max.y += line.extents.d_height;
 
         if(extents.d_max.x < line.extents.d_width)
             extents.d_max.x = line.extents.d_width;
@@ -750,7 +783,7 @@ bool RenderedTextParagraph::getTextIndexBounds(Rectf& out, bool* outRtl, size_t 
         out.d_min.y = d_height - lastLine.extents.d_height;
         out.d_min.x = lastLine.horzOffset;
         if (d_bidiDir != DefaultParagraphDirection::RightToLeft)
-            out.d_min.x += lastLine.extents.d_width;
+            out.d_min.x += lastLine.extents.d_width - (d_glyphs.empty() ? 0.f : d_glyphs.back().rightPadding);
     }
 
     out.d_max.y = d_height;
@@ -810,12 +843,13 @@ bool RenderedTextParagraph::getGlyphBounds(Rectf& out, bool* outRtl, size_t glyp
         float scale = 1.f;
         element->applyVerticalFormatting(line.extents.d_height, out.d_min.y, scale);
 
-        out.setHeight(element->getHeight());
+        out.d_min.y += element->getTopPadding();
+        out.setHeight(element->getHeight() * scale);
 
-        out.d_min.x = line.horzOffset;
+        out.d_min.x = line.horzOffset + glyph.leftPadding;
         for (auto i = line.glyphStartIdx; i < glyphIndex; ++i)
         {
-            out.d_min.x += d_glyphs[i].advance;
+            out.d_min.x += d_glyphs[i].getPaddedAdvance();
             if (i < line.glyphSkipStartIdx)
             {
                 // Only not skipped glyphs participate in justification
@@ -921,7 +955,7 @@ size_t RenderedTextParagraph::getNearestGlyphIndex(size_t lineIndex, float offse
     for (auto i = line.glyphStartIdx; i < line.glyphEndIdx; ++i)
     {
         const float currGlyphStart = nextGlyphStart;
-        nextGlyphStart += d_glyphs[i].advance;
+        nextGlyphStart += d_glyphs[i].getPaddedAdvance();
         if (i < line.glyphSkipStartIdx)
         {
             if (d_glyphs[i].isJustifiable)
@@ -939,7 +973,10 @@ size_t RenderedTextParagraph::getNearestGlyphIndex(size_t lineIndex, float offse
         {
             if (outRelPos)
             {
-                const float relPos = (offsetX - currGlyphStart) / (nextGlyphStart - currGlyphStart);
+                const float glyphStart = currGlyphStart + d_glyphs[i].leftPadding;
+                const float glyphEnd = nextGlyphStart - d_glyphs[i].rightPadding;
+                const float relPos = (glyphEnd > glyphStart) ?
+                    std::clamp((offsetX - glyphStart) / (glyphEnd - glyphStart), 0.f, 1.f) : 0.f;
                 *outRelPos = d_glyphs[i].isRightToLeft ? (1.f - relPos) : relPos;
             }
             return i;
@@ -974,7 +1011,7 @@ float RenderedTextParagraph::getLineOffsetY(size_t lineIndex) const
         const auto& line = d_lines[i];
         if (line.heightDirty)
             break;
-        lineOffsetY += line.extents.d_height + line.padding_y;
+        lineOffsetY += line.extents.d_height;
     }
 
     return lineOffsetY;
@@ -985,7 +1022,7 @@ float RenderedTextParagraph::getLineHeight(size_t lineIndex) const
 {
     if (d_linesDirty || d_lines.size() <= lineIndex || d_lines[lineIndex].heightDirty)
         return 0.f;
-    return d_lines[lineIndex].extents.d_height + d_lines[lineIndex].padding_y;
+    return d_lines[lineIndex].extents.d_height;
 }
 
 //----------------------------------------------------------------------------//

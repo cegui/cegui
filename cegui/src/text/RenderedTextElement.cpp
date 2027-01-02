@@ -36,22 +36,20 @@ void RenderedTextElement::applyVerticalFormatting(float lineHeight, float& posY,
     {
         case VerticalImageFormatting::BottomAligned:
         {
-            const float heightPadded = getHeight();
-            posY += lineHeight - heightPadded;
+            posY += lineHeight - getPaddedHeight();
             heightScale = 1.f;
             break;
         }
         case VerticalImageFormatting::CentreAligned:
         {
-            const float heightPadded = getHeight();
-            posY += (lineHeight - heightPadded) * 0.5f;
+            posY += (lineHeight - getPaddedHeight()) * 0.5f;
             heightScale = 1.f;
             break;
         }
         case VerticalImageFormatting::Stretched:
         {
             const float padding = getTopPadding() + getBottomPadding();
-            const float height = getHeight() - padding;
+            const float height = getHeight();
             heightScale = (height > 0.f) ? ((lineHeight - padding) / height) : 0.f;
             break;
         }

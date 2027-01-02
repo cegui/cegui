@@ -56,6 +56,7 @@ public:
     virtual void setupGlyph(RenderedGlyph& glyph, uint32_t codePoint) const = 0;
     virtual Sizef updateMetrics(const Window* hostWindow) = 0;
     virtual float getGlyphWidth(const RenderedGlyph& glyph) const = 0;
+    //! Returns the height of the content without its padding.
     virtual float getHeight() const = 0;
 
     virtual void createRenderGeometry(std::vector<GeometryBuffer*>& out, const RenderedGlyph* begin,
@@ -74,10 +75,21 @@ public:
     float getRightPadding() const { return d_padding.d_max.x; }
     float getTopPadding() const { return d_padding.d_min.y; }
     float getBottomPadding() const { return d_padding.d_max.y; }
+    float getPaddedHeight() const { return getTopPadding() + getHeight() + getBottomPadding(); }
+
+    //! Neighbours with the same group and padding have left padding before the first and right padding after the last one.
+    void setPaddingGroup(uint32_t group) { d_paddingGroup = group; }
+    uint32_t getPaddingGroup() const { return d_paddingGroup; }
+    bool isInSamePaddingGroup(const RenderedTextElement& other) const
+    {
+        return d_paddingGroup == other.d_paddingGroup &&
+            getLeftPadding() == other.getLeftPadding() && getRightPadding() == other.getRightPadding();
+    }
 
     void setVerticalFormatting(VerticalImageFormatting fmt) { d_verticalFormatting = fmt; }
     VerticalImageFormatting getVerticalFormatting() const { return d_verticalFormatting; }
 
+    //! Moves \a posY to the top of the element including its padding.
     void applyVerticalFormatting(float lineHeight, float& posY, float& heightScale) const;
 
     void setFont(Font* font) { d_font = font; }
@@ -92,6 +104,7 @@ protected:
     Font*                   d_font = nullptr;
     ColourRect              d_backgroundColours = ColourRect(0x00000000);
     Rectf                   d_padding = Rectf(0.f, 0.f, 0.f, 0.f);
+    uint32_t                d_paddingGroup = 0;
     VerticalImageFormatting d_verticalFormatting = VerticalImageFormatting::BottomAligned;
 };
 

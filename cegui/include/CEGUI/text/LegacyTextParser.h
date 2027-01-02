@@ -52,7 +52,9 @@ namespace CEGUI
     - 'image' value is a CEGUI image property value.
     - 'window' value is the name of a window.
     - 'vert-formatting' value is either TopAligned, BottomAligned, CentreAligned or Stretched.
-    - 'padding' value is a CEGUI Rect property value.
+    - 'padding' value is a CEGUI Rect property value, the space around the text and images up to the next 'padding',
+      'left-padding', 'right-padding' or full 'reset' tag. Other tags in between do not add it again.
+      Left and right padding are added at both ends of every line, top and bottom padding to the height of the line.
     - 'top-padding' value is a float.
     - 'bottom-padding' value is a float.
     - 'left-padding' value is a float.
@@ -108,6 +110,8 @@ protected:
     void processControlString(const std::u32string& ctrlStr, std::u32string& outText,
         std::vector<uint16_t>& outElementIndices, std::vector<RenderedTextElementPtr>& outElements);
 
+    //! Returns 0 without left and right padding, so that equal styles are found again.
+    uint32_t getPaddingGroup() const;
     void resetStyle(bool color, bool font, bool image, bool others);
 
     //! handlers for the various tags supported
@@ -136,6 +140,8 @@ protected:
 
     //! active padding values.
     Rectf d_padding;
+    //! Number of the current left and right padding, text with another number gets its own padding
+    uint32_t d_paddingGroup = 0;
     //! active colour values.
     ColourRect d_colours;
     ColourRect d_bgColours;
