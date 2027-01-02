@@ -47,10 +47,45 @@ XMLSerializer::~XMLSerializer(void)
 
 
 
+XMLSerializer& XMLSerializer::openOptionalTag(const String& name)
+{
+    if (!d_error)
+        d_pendingTags.push_back({name, {}});
+    return *this;
+}
+
+bool XMLSerializer::closeOptionalTag()
+{
+    if (!d_pendingTags.empty())
+    {
+        d_pendingTags.pop_back();
+        return false;
+    }
+
+    closeTag();
+    return !d_error;
+}
+
+void XMLSerializer::flushPendingTags()
+{
+    if (d_pendingTags.empty())
+        return;
+
+    auto pending = std::move(d_pendingTags);
+    d_pendingTags.clear();
+    for (const auto& tag : pending)
+    {
+        openTag(tag.name);
+        for (const auto& attr : tag.attributes)
+            attribute(attr.first, attr.second);
+    }
+}
+
 XMLSerializer& XMLSerializer::openTag(const String& name)
 {
     if (! d_error)
     {
+        flushPendingTags();
         ++d_tagCount;
         if (d_needClose)
         {
@@ -102,6 +137,13 @@ XMLSerializer& XMLSerializer::closeTag(void)
 
 XMLSerializer& XMLSerializer::attribute(const String& name, const String& value)
 {
+    if (!d_pendingTags.empty())
+    {
+        if (!d_error)
+            d_pendingTags.back().attributes.emplace_back(name, value);
+        return *this;
+    }
+
     if (!d_needClose)
     {
         d_error = true;
@@ -122,6 +164,7 @@ XMLSerializer& XMLSerializer::text(const String& text)
 {
     if (! d_error)
     {
+        flushPendingTags();
         if (d_needClose)
         {
             d_stream << '>';
@@ -141,12 +184,16 @@ unsigned int XMLSerializer::getTagCount() const
 
 void XMLSerializer::indentLine(void)
 {
-    size_t spaceCount = d_depth * d_indentSpace;
-    // There's for sure a best way to do this but it works 
-    for (size_t i = 0 ; i < spaceCount ; ++i)
+    static constexpr char spaces[] =
+        "                                                                ";
+    constexpr size_t chunkMax = sizeof(spaces) - 1;
+    size_t remaining = d_depth * d_indentSpace;
+    while (remaining > 0)
     {
-        d_stream << ' ';
-    }  
+        const size_t chunk = remaining < chunkMax ? remaining : chunkMax;
+        d_stream.write(spaces, static_cast<std::streamsize>(chunk));
+        remaining -= chunk;
+    }
 }
 
 String XMLSerializer::convertEntityInText(const String& text)

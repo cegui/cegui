@@ -143,14 +143,16 @@ namespace CEGUI
         return d_widgetLooks.find(widget) != d_widgetLooks.end();
     }
 
-    const WidgetLookFeel& WidgetLookManager::getWidgetLook(const String& widget) const
+    const WidgetLookFeel* WidgetLookManager::findWidgetLook(const String& widget) const
     {
         WidgetLookList::const_iterator wlf = d_widgetLooks.find(widget);
+        return (wlf != d_widgetLooks.end()) ? &wlf->second : nullptr;
+    }
 
-        if (wlf != d_widgetLooks.end())
-        {
-            return (*wlf).second;
-        }
+    const WidgetLookFeel& WidgetLookManager::getWidgetLook(const String& widget) const
+    {
+        if (const WidgetLookFeel* wlf = findWidgetLook(widget))
+            return *wlf;
 
         throw UnknownObjectException(
             "WidgetLook '" + widget + "' does not exist.");

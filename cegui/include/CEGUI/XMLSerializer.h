@@ -109,6 +109,8 @@ namespace CEGUI
             A reference to the current object for chaining operation 
         */
         XMLSerializer& openTag(const String& name);
+        //! Starts a tag that is written only if a child tag or text follows before closeOptionalTag().
+        XMLSerializer& openOptionalTag(const String& name);
         /*!
         \brief Close the current tag. 
         
@@ -116,6 +118,8 @@ namespace CEGUI
             A reference to the current object for chaining operation 
         */
         XMLSerializer& closeTag(void);
+        //! Closes the tag started with openOptionalTag(), returning true if it was written.
+        bool closeOptionalTag();
         /*!
         \brief After an opening tag you can populate attribute list with this function 
         
@@ -175,6 +179,14 @@ namespace CEGUI
         bool d_lastIsText; //!< Store whether the last operation was a text node or not 
         OutStream& d_stream; //!< A reference to the stream object use
         std::vector<String> d_tagStack; //!< Store the tag stack for correct closing of the tags. 
+        struct PendingTag
+        {
+            String name;
+            std::vector<std::pair<String, String>> attributes;
+        };
+        std::vector<PendingTag> d_pendingTags; //!< Open optional tags, written as soon as they get a child tag or text.
+
+        void flushPendingTags();
   
         /*!
         \brief put padding in the stream before line data 

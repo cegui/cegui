@@ -1722,24 +1722,71 @@ void Window::writeXMLToStream(XMLSerializer& xml_stream) const
 }
 
 //----------------------------------------------------------------------------//
+static bool isWindowPropertyAtDefault(const Window& window, const Property* property,
+    const WidgetLookFeel* look, const WidgetLookFeel* parentLook, const WidgetComponent* widgetComp)
+{
+    // The area of a new window depends on its type and look, so save it even if it is empty
+    if (!window.isAutoWindow() && property->getName() == "Area")
+        return false;
+
+    if (look)
+    {
+        if (parentLook)
+        {
+            // If this property is a target of a PropertyLink, we always report it as being at default.
+            if (parentLook->isPropertyLinkDefinitionPresent(property->getName()))
+                return true;
+
+            if (widgetComp)
+            {
+                if (const PropertyInitialiser* const propInitialiser = widgetComp->findPropertyInitialiser(property->getName()))
+                    return (property->get(&window) == propInitialiser->getInitialiserValue());
+            }
+        }
+
+        if (const PropertyInitialiser* const propinit = look->findPropertyInitialiser(property->getName()))
+            return (property->get(&window) == propinit->getInitialiserValue());
+    }
+
+    return property->isDefault(&window);
+}
+
+//----------------------------------------------------------------------------//
 int Window::writePropertiesXML(XMLSerializer& xml_stream) const
 {
     int propertiesWritten = 0;
+
+    const WidgetLookFeel* look = nullptr;
+    const WidgetLookFeel* parentLook = nullptr;
+    const WidgetComponent* widgetComp = nullptr;
+    if (!d_lookName.empty())
+    {
+        const auto& wlm = WidgetLookManager::getSingleton();
+        look = wlm.findWidgetLook(d_lookName);
+        if (d_autoWindow && d_parent && !getParent()->getLookNFeel().empty())
+        {
+            parentLook = wlm.findWidgetLook(getParent()->getLookNFeel());
+            if (parentLook)
+                widgetComp = parentLook->findWidgetComponent(getName());
+        }
+    }
 
     for (PropertySet::PropertyIterator propertyIt = getPropertyIterator();
         !propertyIt.isAtEnd();
         ++propertyIt)
     {
+        const Property* const prop = propertyIt.getCurrentValue();
+
         // first we check to make sure the property is'nt banned from XML
-        if (isPropertyBannedFromXML(propertyIt.getCurrentValue()))
+        if (isPropertyBannedFromXML(prop))
             continue;
 
         try
         {
             // only write property if it's not at the default state
-            if (!isPropertyAtDefault(propertyIt.getCurrentValue()))
+            if (!isWindowPropertyAtDefault(*this, prop, look, parentLook, widgetComp))
             {
-                propertyIt.getCurrentValue()->writeXMLToStream(this, xml_stream);
+                prop->writeXMLToStream(this, xml_stream);
                 ++propertiesWritten;
             }
         }
@@ -1789,32 +1836,11 @@ bool Window::writeAutoChildWindowXML(XMLSerializer& xml_stream) const
     if (!d_allowWriteXML)
         return false;
 
-    // we temporarily output to this string stream to see if have to do the tag
-    // at all.  Make sure this stream does UTF-8
-    std::ostringstream ss;
-    XMLSerializer xml(ss);
-    xml.openTag(AutoWindowXMLElementName);
-    // Create the XML Child Tree
-    // write out properties.
-    writePropertiesXML(xml);
-    // write out attached child windows.
-    writeChildWindowsXML(xml);
-    xml.closeTag();
-    if (xml.getTagCount() <= 1)
-        return false;
-
-    // output opening AutoWindow tag
-    xml_stream.openTag(AutoWindowXMLElementName);
-    // write name suffix attribute
-    xml_stream.attribute(AutoWindowNamePathXMLAttributeName, getName());
-    // Inefficient : do the XML serialization again
-    // write out properties.
+    xml_stream.openOptionalTag(AutoWindowXMLElementName)
+        .attribute(AutoWindowNamePathXMLAttributeName, getName());
     writePropertiesXML(xml_stream);
-    // write out attached child windows.
     writeChildWindowsXML(xml_stream);
-    xml_stream.closeTag();
-
-    return true;
+    return xml_stream.closeOptionalTag();
 }
 
 //----------------------------------------------------------------------------//
@@ -2356,59 +2382,40 @@ bool Window::isPropertyBannedFromXML(const Property* property) const
     if (!property || !property->doesWriteXML() || !property->isWritable())
         return true;
 
-    auto it = std::lower_bound(d_bannedXMLProperties.begin(), d_bannedXMLProperties.end(), property->getName());
-    return (it != d_bannedXMLProperties.end() && (*it) == property->getName());
+    if (d_bannedXMLProperties.empty())
+        return false;
+
+    const String& name = property->getName();
+    if (d_bannedXMLProperties.size() <= 16)
+    {
+        for (const String& banned : d_bannedXMLProperties)
+            if (banned == name)
+                return true;
+        return false;
+    }
+
+    auto it = std::lower_bound(d_bannedXMLProperties.begin(), d_bannedXMLProperties.end(), name);
+    return (it != d_bannedXMLProperties.end() && (*it) == name);
 }
 
 //----------------------------------------------------------------------------//
 bool Window::isPropertyAtDefault(const Property* property) const
 {
-    // The area of a new window depends on its type and look, so save it even if it is empty
-    if (!d_autoWindow && property->getName() == "Area")
-        return false;
-
-    // if we have a looknfeel we examine it for defaults
+    const WidgetLookFeel* look = nullptr;
+    const WidgetLookFeel* parentLook = nullptr;
+    const WidgetComponent* widgetComp = nullptr;
     if (!d_lookName.empty())
     {
-        // Only auto-windows are defined by the look of the parent
+        const auto& wlm = WidgetLookManager::getSingleton();
+        look = wlm.findWidgetLook(d_lookName);
         if (d_autoWindow && d_parent && !getParent()->getLookNFeel().empty())
         {
-            const WidgetLookFeel& wlf =
-                WidgetLookManager::getSingleton().
-                    getWidgetLook(getParent()->getLookNFeel());
-
-            // If this property is a target of a PropertyLink, we always report it as being at default.
-            if (wlf.isPropertyLinkDefinitionPresent(property->getName()))
-                return true;
-
-            // see if the property is set via a Property tag within
-            // the WidgetComponent that defines it.
-            // Check if a widget component with the name was added to the look
-            if(wlf.isWidgetComponentPresent(getName()))
-            {
-                const WidgetComponent& widgetComp = wlf.getWidgetComponent(getName());
-
-                const PropertyInitialiser* const propInitialiser = widgetComp.findPropertyInitialiser(property->getName());
-
-                if (propInitialiser)
-                    return (getProperty(property->getName()) == propInitialiser->getInitialiserValue());
-            }
+            parentLook = wlm.findWidgetLook(getParent()->getLookNFeel());
+            if (parentLook)
+                widgetComp = parentLook->findWidgetComponent(getName());
         }
-
-        // if the looknfeel has a new default for this property we compare
-        // against that
-        const WidgetLookFeel& wlf =
-            WidgetLookManager::getSingleton().getWidgetLook(d_lookName);
-        const PropertyInitialiser* const propinit =
-            wlf.findPropertyInitialiser(property->getName());
-        if (propinit)
-            return (getProperty(property->getName()) ==
-                    propinit->getInitialiserValue());
     }
-
-    // we don't have a looknfeel with a new value for this property so we rely
-    // on the hardcoded default
-    return property->isDefault(this);
+    return isWindowPropertyAtDefault(*this, property, look, parentLook, widgetComp);
 }
 
 //----------------------------------------------------------------------------//

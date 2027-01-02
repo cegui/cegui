@@ -175,6 +175,8 @@ public:
         Thrown if a WidgetComponent with the given name could not be found.
     */
     const WidgetComponent& getWidgetComponent(const String& name, bool includeInheritedLook = true) const;
+    //! Returns the WidgetComponent with the specified name, or nullptr if not found.
+    const WidgetComponent* findWidgetComponent(const String& name, bool includeInheritedLook = true) const;
 
     /*!
     \brief

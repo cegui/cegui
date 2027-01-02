@@ -37,7 +37,7 @@ namespace CEGUI
 {
 //---------------------------------------------------------------------------//
 template <typename T>
-static auto findWidgetComponent(T& components, const String& name)
+static auto findWidgetComponentInList(T& components, const String& name)
 {
     return std::find_if(components.begin(), components.end(),
         [&name](const WidgetComponent& component) { return component.getWidgetName() == name; });
@@ -151,17 +151,27 @@ const PropertyDefinitionBase& WidgetLookFeel::getPropertyLinkDefinition(const St
 }
 
 //---------------------------------------------------------------------------//
-const WidgetComponent& WidgetLookFeel::getWidgetComponent(const String& name, bool includeInheritedLook) const
+const WidgetComponent* WidgetLookFeel::findWidgetComponent(const String& name, bool includeInheritedLook) const
 {
-    auto widgetComponentIter = findWidgetComponent(d_widgetComponents, name);
+    auto widgetComponentIter = findWidgetComponentInList(d_widgetComponents, name);
 
     if (widgetComponentIter != d_widgetComponents.end())
-        return *widgetComponentIter;
+        return &(*widgetComponentIter);
 
     if (!includeInheritedLook || d_inheritedLookName.empty())
-        throw UnknownObjectException("WidgetComponent with name '" + name + "' was not found in WidgetLookFeel '" + d_lookName + "'.");
+        return nullptr;
 
-    return WidgetLookManager::getSingleton().getWidgetLook(d_inheritedLookName).getWidgetComponent(name, true);
+    const WidgetLookFeel* inherited = WidgetLookManager::getSingleton().findWidgetLook(d_inheritedLookName);
+    return inherited ? inherited->findWidgetComponent(name, true) : nullptr;
+}
+
+//---------------------------------------------------------------------------//
+const WidgetComponent& WidgetLookFeel::getWidgetComponent(const String& name, bool includeInheritedLook) const
+{
+    if (const WidgetComponent* component = findWidgetComponent(name, includeInheritedLook))
+        return *component;
+
+    throw UnknownObjectException("WidgetComponent with name '" + name + "' was not found in WidgetLookFeel '" + d_lookName + "'.");
 }
 
 //---------------------------------------------------------------------------//
@@ -225,7 +235,7 @@ void WidgetLookFeel::addWidgetComponent(const WidgetComponent& widget)
     d_widgetComponents.push_back(widget);
 
     const auto last = std::prev(d_widgetComponents.end());
-    const auto old = findWidgetComponent(d_widgetComponents, last->getWidgetName());
+    const auto old = findWidgetComponentInList(d_widgetComponents, last->getWidgetName());
     if (old != last)
     {
         Logger::getSingleton().logEvent("WidgetLookFeel::addWidgetComponent - Entry for WidgetComponent '" +
@@ -469,15 +479,7 @@ bool WidgetLookFeel::isNamedAreaPresent(const String& name, bool includeInherite
 //---------------------------------------------------------------------------//
 bool WidgetLookFeel::isWidgetComponentPresent(const String& name, bool includeInheritedLook) const
 {
-    auto widgetComponentIter = findWidgetComponent(d_widgetComponents, name);
-
-    if (widgetComponentIter != d_widgetComponents.end())
-        return true;
-
-    if (d_inheritedLookName.empty() || !includeInheritedLook)
-        return false;
-
-    return WidgetLookManager::getSingleton().getWidgetLook(d_inheritedLookName).isWidgetComponentPresent(name, true);
+    return findWidgetComponent(name, includeInheritedLook) != nullptr;
 }
 
 //---------------------------------------------------------------------------//
@@ -511,9 +513,8 @@ bool WidgetLookFeel::isPropertyDefinitionPresent(const String& name, bool includ
 //---------------------------------------------------------------------------//
 bool WidgetLookFeel::isPropertyLinkDefinitionPresent(const String& name, bool includeInheritedLook) const
 {
-    auto propLinkDefIter = d_propertyLinkDefinitionMap.find(name);
-
-    if (propLinkDefIter != d_propertyLinkDefinitionMap.end())
+    if (!d_propertyLinkDefinitionMap.empty() &&
+        d_propertyLinkDefinitionMap.find(name) != d_propertyLinkDefinitionMap.end())
         return true;
 
     if (d_inheritedLookName.empty() || !includeInheritedLook)

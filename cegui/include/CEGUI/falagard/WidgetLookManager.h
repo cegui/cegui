@@ -146,6 +146,8 @@ namespace CEGUI
         \exception UnknownObjectException   thrown if no WidgetLookFeel is available with the requested name.
         */
         const WidgetLookFeel& getWidgetLook(const String& widget) const;
+        //! Returns the WidgetLookFeel with the specified name, or nullptr if not found.
+        const WidgetLookFeel* findWidgetLook(const String& widget) const;
 
         //! Returns a number that changes when looks or imagery sections are added, renamed or removed.
         static std::uint64_t getGeneration() { return s_generation; }
