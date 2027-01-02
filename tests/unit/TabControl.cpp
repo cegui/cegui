@@ -28,6 +28,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <cmath>
 #include <utility>
 
 struct TabControlFixture : TestContext
@@ -342,6 +343,23 @@ BOOST_AUTO_TEST_CASE(RemovedByHandlerWhenAdded)
     BOOST_TEST(!d_tabControl->getTabContentsAtIndex(3));
     checkSelected(d_first);
     CEGUI::WindowManager::getSingleton().destroyWindow(added);
+}
+
+BOOST_AUTO_TEST_CASE(TabButtonsHaveNoGaps)
+{
+    d_tabControl->setTabTextPadding(CEGUI::UDim(0.f, 14.f));
+    for (const char* label : {"Game", "Video", "Audio", "Controls"})
+        d_tabControl->createChild("DefaultWindow", label)->setText(label);
+
+    const CEGUI::Window* const pane = d_tabControl->getChild("__auto_TabPane__Buttons");
+    for (const char* label : {"Game", "Video", "Audio", "Controls"})
+    {
+        const CEGUI::Window* const button = pane->getChild(CEGUI::String("__auto_btn") + label);
+        const CEGUI::Window* const previous = pane->getChildAtIndex(pane->getChildIndex(button) - 1);
+        const CEGUI::Rectf area = button->getUnclippedOuterRect().get();
+        BOOST_TEST(area.left() == previous->getUnclippedOuterRect().get().right());
+        BOOST_TEST(area.left() == std::round(area.left()));
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

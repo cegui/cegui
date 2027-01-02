@@ -34,6 +34,7 @@
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/Logger.h"
 #include <algorithm>
+#include <cmath>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -672,18 +673,19 @@ void TabControl::calculateTabButtonSizePosition(size_t index)
 {
     TabButton* btn = d_tabButtonVector[index];
 
-    // x position is based on previous button
-    const UVector2 position(
-        index ? (d_tabButtonVector[index - 1]->getArea().d_max.d_x) : cegui_absdim(d_firstTabOffset),
-        cegui_absdim(0.0f));
+    const float paneWidth = getTabButtonPane()->getPixelSize().d_width;
+    // Pixel-align position and width so fractional content sizes never leave a 1px gap or overlap between adjacent tabs
+    const float x = index
+        ? CoordConverter::asAbsolute(d_tabButtonVector[index - 1]->getArea().d_max.d_x, paneWidth)
+        : CoordConverter::alignToPixels(d_firstTabOffset);
 
     // height is always 100% for buttons since they are embedded in a panel of the correct height already
-    const USize size(cegui_absdim(btn->getContentSize().d_width) + d_tabPadding + d_tabPadding, cegui_reldim(1.0f));
+    const float contentWidth = std::ceil(btn->getContentSize().d_width);
+    const float pixelWidth = CoordConverter::asAbsolute(
+        cegui_absdim(contentWidth) + d_tabPadding + d_tabPadding, paneWidth);
 
-    btn->setArea(position, size);
+    btn->setArea(UVector2(cegui_absdim(x), cegui_absdim(0.0f)), USize(cegui_absdim(pixelWidth), cegui_reldim(1.0f)));
 
-    // The position has a relative part if the padding is relative
-    const float x = CoordConverter::asAbsolute(position.d_x, getTabButtonPane()->getPixelSize().d_width);
     btn->setVisible((x < getPixelSize().d_width) && (x + btn->getPixelSize().d_width > 0));
     btn->invalidate();
 }
