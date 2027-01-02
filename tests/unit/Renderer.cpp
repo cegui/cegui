@@ -24,6 +24,7 @@
 #include "CEGUI/GeometryBuffer.h"
 #include "CEGUI/RenderMaterial.h"
 #include "CEGUI/Renderer.h"
+#include "CEGUI/RenderTarget.h"
 #include "CEGUI/ShaderParameterBindings.h"
 #include "CEGUI/System.h"
 
@@ -117,6 +118,31 @@ BOOST_AUTO_TEST_CASE(CurveTextNeedsSupport)
     BOOST_CHECK_EQUAL(bindings.getBandTexture(), &texture);
     bindings.removeParameter(ShaderParameterBindings::BandTextureName);
     BOOST_CHECK(!bindings.hasBandTexture());
+}
+
+BOOST_AUTO_TEST_CASE(ViewProjectionMatricesDifferOnlyInDepth)
+{
+    RenderTarget& target = *System::getSingleton().getRenderer()->createViewportTarget(Rectf(0.f, 0.f, 800.f, 600.f));
+    for (const float fovY : { glm::radians(30.f), glm::radians(75.f) })
+    {
+        target.setFovY(fovY);
+        const glm::mat4 openGL = target.createViewProjMatrixForOpenGL();
+        const glm::mat4 direct3D = target.createViewProjMatrixForDirect3D();
+        for (const glm::vec3& position : { glm::vec3(0.f, 0.f, 0.f), glm::vec3(800.f, 600.f, 0.f), glm::vec3(200.f, 500.f, 90.f) })
+        {
+            const glm::vec4 a = openGL * glm::vec4(position, 1.f);
+            const glm::vec4 b = direct3D * glm::vec4(position, 1.f);
+            BOOST_CHECK_SMALL(a.x / a.w - b.x / b.w, 1e-4f);
+            BOOST_CHECK_SMALL(a.y / a.w - b.y / b.w, 1e-4f);
+            BOOST_CHECK_SMALL((a.z / a.w + 1.f) / 2.f - b.z / b.w, 1e-4f);
+        }
+
+        // The area fills the screen if nothing is rotated
+        const glm::vec4 corner = direct3D * glm::vec4(0.f, 0.f, 0.f, 1.f);
+        BOOST_CHECK_SMALL(corner.x / corner.w + 1.f, 1e-4f);
+        BOOST_CHECK_SMALL(corner.y / corner.w - 1.f, 1e-4f);
+    }
+    System::getSingleton().getRenderer()->destroyViewportTarget(&target);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

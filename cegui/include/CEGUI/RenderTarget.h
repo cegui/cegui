@@ -213,6 +213,8 @@ public:
         Creates a view projection matrix for the Direct3D graphics library (Depth Range from 0 to 1) based
         on this RenderTarget's current settings.
 
+        It is also correct for Vulkan if the viewport has a negative height, because y points down there.
+
     \return
         A freshly created Direct3D view projection matrix for this RenderTarget.
     */
@@ -241,6 +243,9 @@ public:
     void setFovY(const float fovY);
 
 protected:
+    //! Creates the view projection matrix for a depth range from 0 to 1, or from -1 to 1.
+    glm::mat4 createViewProjMatrix(bool isDepthFromZeroToOne) const;
+
     /*!
     \brief
         The current number of activation of this RenderTarget. This is increased on every call to activate() and
