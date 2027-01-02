@@ -91,8 +91,8 @@ void Direct3D11GeometryBuffer::draw(std::uint32_t drawModeMask) const
  
     // Set the uniform variables for this GeometryBuffer in the Shader
     auto shaderParameterBindings = d_renderMaterial->getShaderParamBindings();
-    shaderParameterBindings->setParameter("modelViewProjMatrix", d_matrix);
-    shaderParameterBindings->setParameter("alphaPercentage", d_alpha);
+    shaderParameterBindings->setModelViewProjMatrix(d_matrix);
+    shaderParameterBindings->setAlphaFactor(d_alpha);
 
     // set our buffer as the vertex source.
     const UINT stride = getVertexAttributeElementCount() * sizeof(float);

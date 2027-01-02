@@ -93,8 +93,8 @@ void OpenGL3GeometryBuffer::draw(std::uint32_t drawModeMask) const
     CEGUI::ShaderParameterBindings* shaderParameterBindings = (*d_renderMaterial).getShaderParamBindings();
 
     // Set the uniform variables for this GeometryBuffer in the Shader
-    shaderParameterBindings->setParameter("modelViewProjMatrix", d_matrix);
-    shaderParameterBindings->setParameter("alphaFactor", d_alpha);
+    shaderParameterBindings->setModelViewProjMatrix(d_matrix);
+    shaderParameterBindings->setAlphaFactor(d_alpha);
 
     // activate desired blending mode
     d_owner.setupRenderingBlendMode(d_blendMode);

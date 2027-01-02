@@ -62,6 +62,11 @@ void OpenGLBaseShaderWrapper::addUniformVariable(const std::string& uniformName)
                                       "the name \"" + uniformName + "\" was not found in the OpenGL shader.");
 
     d_uniformVariables.insert(std::pair<std::string, GLint>(uniformName, variable_location));
+
+    if (uniformName == ShaderParameterBindings::ModelViewProjMatrixName)
+        d_modelViewProjMatrix.d_location = variable_location;
+    else if (uniformName == ShaderParameterBindings::AlphaFactorName)
+        d_alphaFactor.d_location = variable_location;
 }
 
 //----------------------------------------------------------------------------//
@@ -74,6 +79,8 @@ void OpenGLBaseShaderWrapper::addTextureUniformVariable(const std::string& unifo
                                       "the name \"" + uniformName + "\" was not found in the OpenGL shader.");
 
     d_uniformVariables.insert(std::pair<std::string, GLint>(uniformName, textureUnitIndex));
+    if (uniformName == ShaderParameterBindings::MainTextureName)
+        d_mainTextureUnit = textureUnitIndex;
 
     d_shader.bind();
     glUniform1i(variable_location, textureUnitIndex);
@@ -95,6 +102,7 @@ void OpenGLBaseShaderWrapper::addAttributeVariable(const std::string& attributeN
 void OpenGLBaseShaderWrapper::prepareForRendering(const ShaderParameterBindings* shaderParameterBindings)
 {
     d_shader.bind();
+    prepareDirectParameters(*shaderParameterBindings);
 
     const ShaderParameterBindings::ShaderParameterBindingsMap& shader_parameter_bindings = shaderParameterBindings->getShaderParameterBindings();
     ShaderParameterBindings::ShaderParameterBindingsMap::const_iterator iter = shader_parameter_bindings.begin();
@@ -103,6 +111,7 @@ void OpenGLBaseShaderWrapper::prepareForRendering(const ShaderParameterBindings*
     while(iter != end)
     {
         const CEGUI::ShaderParameter* parameter = iter->second;
+        const GLint location = getUniformLocation(iter->first);
 
         if(parameter->getType() != ShaderParamType::Texture)
         {
@@ -132,9 +141,6 @@ void OpenGLBaseShaderWrapper::prepareForRendering(const ShaderParameterBindings*
             }
         }
 
-        const GLint& location = d_uniformVariables.find(iter->first)->second;
-
-
         CEGUI::ShaderParamType parameter_type = parameter->getType();
 
         switch(parameter_type)
@@ -163,7 +169,7 @@ void OpenGLBaseShaderWrapper::prepareForRendering(const ShaderParameterBindings*
                 const CEGUI::OpenGLTexture* openglTexture = static_cast<const CEGUI::OpenGLTexture*>(parameterTexture->d_parameterValue);
 
                 d_glStateChangeWrapper->activeTexture(location);
-                d_glStateChangeWrapper->bindTexture(GL_TEXTURE_2D, openglTexture->getOpenGLTexture());
+                d_glStateChangeWrapper->bindTexture(GL_TEXTURE_2D, openglTexture ? openglTexture->getOpenGLTexture() : 0);
             }
             break;
         default:
@@ -171,6 +177,23 @@ void OpenGLBaseShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         }
 
         ++iter;
+    }
+}
+
+//----------------------------------------------------------------------------//
+void OpenGLBaseShaderWrapper::prepareDirectParameters(const ShaderParameterBindings& bindings)
+{
+    if (bindings.hasModelViewProjMatrix() && d_modelViewProjMatrix.change(bindings.getModelViewProjMatrix()))
+        glUniformMatrix4fv(d_modelViewProjMatrix.d_location, 1, GL_FALSE, glm::value_ptr(bindings.getModelViewProjMatrix()));
+
+    if (bindings.hasAlphaFactor() && d_alphaFactor.change(bindings.getAlphaFactor()))
+        glUniform1f(d_alphaFactor.d_location, bindings.getAlphaFactor());
+
+    if (bindings.hasMainTexture() && d_mainTextureUnit != -1)
+    {
+        const auto texture = static_cast<const OpenGLTexture*>(bindings.getMainTexture());
+        d_glStateChangeWrapper->activeTexture(d_mainTextureUnit);
+        d_glStateChangeWrapper->bindTexture(GL_TEXTURE_2D, texture ? texture->getOpenGLTexture() : 0);
     }
 }
 

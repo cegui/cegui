@@ -45,39 +45,19 @@ OpenGLShaderWrapper::~OpenGLShaderWrapper()
 //----------------------------------------------------------------------------//
 void OpenGLShaderWrapper::prepareForRendering(const ShaderParameterBindings* shaderParameterBindings)
 {
-    const ShaderParameterBindings::ShaderParameterBindingsMap& shader_parameter_bindings = shaderParameterBindings->getShaderParameterBindings();
-    ShaderParameterBindings::ShaderParameterBindingsMap::const_iterator iter = shader_parameter_bindings.begin();
-    ShaderParameterBindings::ShaderParameterBindingsMap::const_iterator end = shader_parameter_bindings.end();
-
     bool is_textured = false;
 
-    while(iter != end)
+    shaderParameterBindings->forEachParameter([&](const std::string&, const ShaderParameter& parameter)
     {
-        const CEGUI::ShaderParameter* parameter = iter->second;
+        if (parameter.getType() != ShaderParamType::Texture)
+            return;
 
-        CEGUI::ShaderParamType parameter_type = parameter->getType();
-
-        switch(parameter_type)
-        {
-        case ShaderParamType::Texture:
-            {
-                const CEGUI::ShaderParameterTexture* parameterTexture = static_cast<const CEGUI::ShaderParameterTexture*>(parameter);
-                const CEGUI::OpenGLTexture* openglTexture = static_cast<const CEGUI::OpenGLTexture*>(parameterTexture->d_parameterValue);
-
-                glActiveTexture(GL_TEXTURE0);
-                glClientActiveTexture(GL_TEXTURE0);
-
-                glBindTexture(GL_TEXTURE_2D, openglTexture->getOpenGLTexture());
-
-                is_textured = true;
-            }
-            break;
-        default:
-            break;
-        }
-
-        ++iter;
-    }
+        const auto texture = static_cast<const OpenGLTexture*>(static_cast<const ShaderParameterTexture&>(parameter).d_parameterValue);
+        glActiveTexture(GL_TEXTURE0);
+        glClientActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture ? texture->getOpenGLTexture() : 0);
+        is_textured = true;
+    });
 
     if(is_textured)
     {

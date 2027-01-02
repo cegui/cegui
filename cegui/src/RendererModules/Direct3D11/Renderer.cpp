@@ -456,7 +456,7 @@ void Direct3D11Renderer::initialiseStandardTexturedShaderWrapper()
     d_shaderWrapperTextured->addUniformVariable("texture0", ShaderType::PIXEL, ShaderParamType::Texture);
 
     d_shaderWrapperTextured->addUniformVariable("modelViewProjMatrix", ShaderType::VERTEX, ShaderParamType::Matrix4X4);
-    d_shaderWrapperTextured->addUniformVariable("alphaPercentage", ShaderType::PIXEL, 
+    d_shaderWrapperTextured->addUniformVariable("alphaFactor", ShaderType::PIXEL, 
         ShaderParamType::Float);
 }
 
@@ -467,7 +467,7 @@ void Direct3D11Renderer::initialiseStandardColouredShaderWrapper()
     d_shaderWrapperSolid = new Direct3D11ShaderWrapper(std::move(shader_standard_solid), this);
 
     d_shaderWrapperSolid->addUniformVariable("modelViewProjMatrix", ShaderType::VERTEX, ShaderParamType::Matrix4X4);
-    d_shaderWrapperSolid->addUniformVariable("alphaPercentage", ShaderType::PIXEL, 
+    d_shaderWrapperSolid->addUniformVariable("alphaFactor", ShaderType::PIXEL, 
         ShaderParamType::Float);
 }
 

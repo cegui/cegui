@@ -93,19 +93,14 @@ void Direct3D11ShaderWrapper::prepareForRendering(const ShaderParameterBindings*
     unsigned char* resourceDataPS = 0;
     prepareUniformVariableMapping(resourceDataVS, resourceDataPS);
 
-    const ShaderParameterBindings::ShaderParameterBindingsMap& shader_parameter_bindings = shaderParameterBindings->getShaderParameterBindings();
-    ShaderParameterBindings::ShaderParameterBindingsMap::const_iterator iter = shader_parameter_bindings.begin();
-    ShaderParameterBindings::ShaderParameterBindingsMap::const_iterator end = shader_parameter_bindings.end();
-
-    while(iter != end)
+    shaderParameterBindings->forEachParameter([&](const std::string& name, const ShaderParameter& parameter)
     {
-        const CEGUI::ShaderParameter* parameter = iter->second;
-        const ShaderParamType parameterType = parameter->getType();
+        const ShaderParamType parameterType = parameter.getType();
 
-        std::map<std::string, Direct3D11ParamDesc>::iterator foundIter = d_uniformVariables.find(iter->first);
+        std::map<std::string, Direct3D11ParamDesc>::iterator foundIter = d_uniformVariables.find(name);
         if(foundIter == d_uniformVariables.end())
         {
-            std::string errorMessage = std::string("Variable was not found in the set of uniform variables of the shader. Variable name was: \"") + iter->first + "\"";
+            std::string errorMessage = std::string("Variable was not found in the set of uniform variables of the shader. Variable name was: \"") + name + "\"";
             throw RendererException(errorMessage);
         }
 
@@ -113,28 +108,27 @@ void Direct3D11ShaderWrapper::prepareForRendering(const ShaderParameterBindings*
 
         if(parameterType != parameterDescription.d_shaderParamType)
         {
-            std::string errorMessage = std::string("Supplied parameter type doesn't match the shader parameter type for variable \"") + iter->first + "\"";
+            std::string errorMessage = std::string("Supplied parameter type doesn't match the shader parameter type for variable \"") + name + "\"";
             throw RendererException(errorMessage);
         }
 
-        std::map<std::string, ShaderParameter*>::iterator found_iterator = d_shaderParameterStates.find(iter->first);
+        std::map<std::string, ShaderParameter*>::iterator found_iterator = d_shaderParameterStates.find(name);
         if(found_iterator != d_shaderParameterStates.end())
         {
             ShaderParameter* last_shader_parameter = found_iterator->second;
                             
             if(last_shader_parameter->getType() != parameterDescription.d_shaderParamType)
             {
-                std::string errorMessage = std::string("The last shader parameter type doesn't match the shader parameter type for variable \"") + iter->first + "\"";
+                std::string errorMessage = std::string("The last shader parameter type doesn't match the shader parameter type for variable \"") + name + "\"";
                 throw RendererException(errorMessage);
             }
 
-            if(parameter->equal(last_shader_parameter))
+            if(parameter.equal(last_shader_parameter))
             {
-                ++iter;
-                continue;
+                return;
             }
             else
-                last_shader_parameter->takeOverParameterValue(parameter);
+                last_shader_parameter->takeOverParameterValue(&parameter);
         }
 
         // Get the data pointer pointing to the memory position of our current uniform variable
@@ -148,7 +142,7 @@ void Direct3D11ShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         {
         case ShaderParamType::Int:
             {
-                const CEGUI::ShaderParameterInt* parameterInt = static_cast<const CEGUI::ShaderParameterInt*>(parameter);
+                const CEGUI::ShaderParameterInt* parameterInt = static_cast<const CEGUI::ShaderParameterInt*>(&parameter);
 
                 //Copy the data
                 memcpy(paramDataPointer, &(parameterInt->d_parameterValue), parameterDescription.d_boundSize);
@@ -156,7 +150,7 @@ void Direct3D11ShaderWrapper::prepareForRendering(const ShaderParameterBindings*
             break;
         case ShaderParamType::Float:
             {
-                const CEGUI::ShaderParameterFloat* parameterFloat = static_cast<const CEGUI::ShaderParameterFloat*>(parameter);
+                const CEGUI::ShaderParameterFloat* parameterFloat = static_cast<const CEGUI::ShaderParameterFloat*>(&parameter);
 
                 //Copy the data
                 memcpy(paramDataPointer, &(parameterFloat->d_parameterValue), parameterDescription.d_boundSize);
@@ -164,7 +158,7 @@ void Direct3D11ShaderWrapper::prepareForRendering(const ShaderParameterBindings*
             break;
         case ShaderParamType::Matrix4X4:
             {
-                const CEGUI::ShaderParameterMatrix* parameterMatrix = static_cast<const CEGUI::ShaderParameterMatrix*>(parameter);
+                const CEGUI::ShaderParameterMatrix* parameterMatrix = static_cast<const CEGUI::ShaderParameterMatrix*>(&parameter);
 
                 //Copy the data
                 memcpy(paramDataPointer, glm::value_ptr(parameterMatrix->d_parameterValue), parameterDescription.d_boundSize);
@@ -172,7 +166,7 @@ void Direct3D11ShaderWrapper::prepareForRendering(const ShaderParameterBindings*
             break;
         case ShaderParamType::Texture:
             {
-                const CEGUI::ShaderParameterTexture* parameterTexture = static_cast<const CEGUI::ShaderParameterTexture*>(parameter);
+                const CEGUI::ShaderParameterTexture* parameterTexture = static_cast<const CEGUI::ShaderParameterTexture*>(&parameter);
                 const CEGUI::Direct3D11Texture* texture = static_cast<const CEGUI::Direct3D11Texture*>(parameterTexture->d_parameterValue);
 
                 ID3D11ShaderResourceView* shaderResourceView = texture->getDirect3DShaderResourceView();
@@ -186,9 +180,7 @@ void Direct3D11ShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         default:
             break;
         }
-
-        ++iter; 
-    }
+    });
 
     finishUniformVariableMapping();
 }

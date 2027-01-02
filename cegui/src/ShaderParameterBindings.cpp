@@ -25,6 +25,9 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/ShaderParameterBindings.h"
+#include "CEGUI/Exceptions.h"
+
+#include <type_traits>
 
 namespace CEGUI
 {
@@ -86,6 +89,11 @@ void ShaderParameterMatrix::takeOverParameterValue(const ShaderParameter* other_
 }
 
 //----------------------------------------------------------------------------//
+const std::string ShaderParameterBindings::MainTextureName("texture0");
+const std::string ShaderParameterBindings::ModelViewProjMatrixName("modelViewProjMatrix");
+const std::string ShaderParameterBindings::AlphaFactorName("alphaFactor");
+
+//----------------------------------------------------------------------------//
 ShaderParameterBindings::~ShaderParameterBindings()
 {
     for (auto& pair : d_shaderParameterBindings)
@@ -93,8 +101,27 @@ ShaderParameterBindings::~ShaderParameterBindings()
 }
 
 //----------------------------------------------------------------------------//
+template <typename Function>
+bool ShaderParameterBindings::visitDirectParameter(const std::string& name, Function&& function)
+{
+    if (name == MainTextureName)
+        function(d_mainTexture);
+    else if (name == ModelViewProjMatrixName)
+        function(d_modelViewProjMatrix);
+    else if (name == AlphaFactorName)
+        function(d_alphaFactor);
+    else
+        return false;
+
+    return true;
+}
+
+//----------------------------------------------------------------------------//
 void ShaderParameterBindings::removeParameter(const std::string& parameter_name)
 {
+    if (visitDirectParameter(parameter_name, [](auto& direct) { direct.d_isSet = false; }))
+        return;
+
     auto it = d_shaderParameterBindings.find(parameter_name);
     if (it != d_shaderParameterBindings.end())
     {
@@ -119,48 +146,56 @@ void ShaderParameterBindings::setNewParameter(const std::string& parameter_name,
 }
 
 //----------------------------------------------------------------------------//
-void ShaderParameterBindings::setParameter(const std::string& parameter_name, const glm::mat4& matrix)
+template <typename Parameter, typename Value>
+void ShaderParameterBindings::setParameterValue(const std::string& name, const Value& value)
 {
-    ShaderParameter* shader_param = getParameter(parameter_name);
-    if (shader_param && ( shader_param->getType() == ShaderParamType::Matrix4X4 ) )
-        static_cast<ShaderParameterMatrix*>(shader_param)->d_parameterValue = matrix;
+    const bool isDirect = visitDirectParameter(name, [&](auto& direct)
+    {
+        if constexpr (std::is_same_v<decltype(direct.d_parameter), Parameter>)
+            direct.set(value);
+        else
+            throw InvalidRequestException("The shader parameter '" + name + "' has another type.");
+    });
+    if (isDirect)
+        return;
+
+    if (auto parameter = dynamic_cast<Parameter*>(getParameter(name)))
+        parameter->d_parameterValue = value;
     else
-        setNewParameter(parameter_name, new ShaderParameterMatrix(matrix));
+        setNewParameter(name, new Parameter(value));
 }
 
 //----------------------------------------------------------------------------//
-void ShaderParameterBindings::setParameter(const std::string& parameter_name, const CEGUI::Texture* texture)
+void ShaderParameterBindings::setParameter(const std::string& parameter_name, const glm::mat4& matrix)
 {
-    ShaderParameter* shader_param = getParameter(parameter_name);
-    if (shader_param && ( shader_param->getType() == ShaderParamType::Texture ) )
-        static_cast<ShaderParameterTexture*>(shader_param)->d_parameterValue = texture;
-    else
-        setNewParameter(parameter_name, new ShaderParameterTexture(texture));
+    setParameterValue<ShaderParameterMatrix>(parameter_name, matrix);
+}
+
+//----------------------------------------------------------------------------//
+void ShaderParameterBindings::setParameter(const std::string& parameter_name, const Texture* texture)
+{
+    setParameterValue<ShaderParameterTexture>(parameter_name, texture);
 }
 
 //----------------------------------------------------------------------------//
 void ShaderParameterBindings::setParameter(const std::string& parameter_name, float fvalue)
 {
-    ShaderParameter* shader_param = getParameter(parameter_name);
-    if (shader_param && (shader_param->getType() == ShaderParamType::Float))
-        static_cast<ShaderParameterFloat*>(shader_param)->d_parameterValue = fvalue;
-    else
-        setNewParameter(parameter_name, new ShaderParameterFloat(fvalue));
+    setParameterValue<ShaderParameterFloat>(parameter_name, fvalue);
 }
 
 //----------------------------------------------------------------------------//
 void ShaderParameterBindings::setParameter(const std::string& parameter_name, int value)
 {
-    ShaderParameter* shader_param = getParameter(parameter_name);
-    if (shader_param && (shader_param->getType() == ShaderParamType::Int))
-        static_cast<ShaderParameterInt*>(shader_param)->d_parameterValue = value;
-    else
-        setNewParameter(parameter_name, new ShaderParameterInt(value));
+    setParameterValue<ShaderParameterInt>(parameter_name, value);
 }
 
 //----------------------------------------------------------------------------//
 ShaderParameter* ShaderParameterBindings::getParameter(const std::string& parameter_name)
 {
+    ShaderParameter* direct_parameter = nullptr;
+    if (visitDirectParameter(parameter_name, [&](auto& direct) { direct_parameter = direct.d_isSet ? &direct.d_parameter : nullptr; }))
+        return direct_parameter;
+
     auto it = d_shaderParameterBindings.find(parameter_name);
     return (it != d_shaderParameterBindings.end()) ? it->second : nullptr;
 }

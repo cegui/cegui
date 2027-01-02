@@ -31,6 +31,7 @@
 #include "CEGUI/ModuleConfig.h"
 #include <glm/glm.hpp>
 #include <map>
+#include <string>
 
 #if defined(_MSC_VER)
 #   pragma warning(push)
@@ -192,14 +193,36 @@ public:
     glm::mat4 d_parameterValue;
 };
 
-//! \brief A set of values associated with shader parameters
+/*!
+\brief
+    A set of values associated with shader parameters
+
+    The parameters that CEGUI sets for every draw call are stored directly. They can also be used by their names, which are
+    "texture0", "modelViewProjMatrix" and "alphaFactor".
+*/
 class CEGUIEXPORT ShaderParameterBindings final
 {
 public:
 
     typedef std::map<std::string, ShaderParameter*> ShaderParameterBindingsMap;
 
+    ShaderParameterBindings() = default;
+    ShaderParameterBindings(const ShaderParameterBindings&) = delete;
+    ShaderParameterBindings& operator=(const ShaderParameterBindings&) = delete;
     ~ShaderParameterBindings();
+
+    void setMainTexture(const Texture* texture) { d_mainTexture.set(texture); }
+    //! Returns nullptr if there is no main texture.
+    const Texture* getMainTexture() const { return d_mainTexture.d_isSet ? d_mainTexture.d_parameter.d_parameterValue : nullptr; }
+    bool hasMainTexture() const { return d_mainTexture.d_isSet; }
+
+    void setModelViewProjMatrix(const glm::mat4& matrix) { d_modelViewProjMatrix.set(matrix); }
+    const glm::mat4& getModelViewProjMatrix() const { return d_modelViewProjMatrix.d_parameter.d_parameterValue; }
+    bool hasModelViewProjMatrix() const { return d_modelViewProjMatrix.d_isSet; }
+
+    void setAlphaFactor(float alpha) { d_alphaFactor.set(alpha); }
+    float getAlphaFactor() const { return d_alphaFactor.d_parameter.d_parameterValue; }
+    bool hasAlphaFactor() const { return d_alphaFactor.d_isSet; }
 
     /*!
     \brief
@@ -272,7 +295,26 @@ public:
     */
     void removeParameter(const std::string& parameter_name);
 
+    //! Returns only the parameters that are not stored directly, see forEachParameter().
     const std::map<std::string, ShaderParameter*>& getShaderParameterBindings() const { return d_shaderParameterBindings; }
+
+    //! Calls the function with the name (const std::string&) and the value (const ShaderParameter&) of every parameter that is set.
+    template <typename Function>
+    void forEachParameter(Function&& function) const
+    {
+        if (d_mainTexture.d_isSet)
+            function(MainTextureName, d_mainTexture.d_parameter);
+        if (d_modelViewProjMatrix.d_isSet)
+            function(ModelViewProjMatrixName, d_modelViewProjMatrix.d_parameter);
+        if (d_alphaFactor.d_isSet)
+            function(AlphaFactorName, d_alphaFactor.d_parameter);
+        for (const auto& parameter : d_shaderParameterBindings)
+            function(parameter.first, *parameter.second);
+    }
+
+    static const std::string MainTextureName;
+    static const std::string ModelViewProjMatrixName;
+    static const std::string AlphaFactorName;
 
 protected:
 
@@ -289,7 +331,33 @@ protected:
     */
     void setNewParameter(const std::string& parameter_name, ShaderParameter* shader_parameter);
 
-    //! Map of the names of the shader parameter and the respective shader parameter value
+    //! A parameter that is stored without an own allocation
+    template <typename Parameter>
+    struct DirectParameter
+    {
+        template <typename Value>
+        void set(const Value& value)
+        {
+            d_parameter.d_parameterValue = value;
+            d_isSet = true;
+        }
+
+        Parameter d_parameter;
+        bool d_isSet = false;
+    };
+
+    template <typename Parameter, typename Value>
+    void setParameterValue(const std::string& name, const Value& value);
+
+    //! Calls the function with the directly stored parameter of this name, returns false if there is none.
+    template <typename Function>
+    bool visitDirectParameter(const std::string& name, Function&& function);
+
+    DirectParameter<ShaderParameterTexture> d_mainTexture{ nullptr };
+    DirectParameter<ShaderParameterMatrix> d_modelViewProjMatrix{ glm::mat4(1.f) };
+    DirectParameter<ShaderParameterFloat> d_alphaFactor{ 1.f };
+
+    //! Map of the names of all other shader parameters and the respective shader parameter value
     std::map<std::string, ShaderParameter*> d_shaderParameterBindings;
 };
 

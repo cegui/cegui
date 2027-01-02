@@ -135,15 +135,14 @@ void OgreGeometryBuffer::draw(std::uint32_t drawModeMask) const
         (*d_renderMaterial).getShaderParamBindings();
 
     // Set the ModelViewProjection matrix in the bindings
-    shaderParameterBindings->setParameter("modelViewProjMatrix", d_matrix);
+    shaderParameterBindings->setModelViewProjMatrix(d_matrix);
 
 
     if (d_alpha != d_previousAlphaValue)
     {
         d_previousAlphaValue = d_alpha;
 
-        shaderParameterBindings->setParameter("alphaPercentage", 
-            d_previousAlphaValue);
+        shaderParameterBindings->setAlphaFactor(d_previousAlphaValue);
     }
 
     // activate the desired blending mode

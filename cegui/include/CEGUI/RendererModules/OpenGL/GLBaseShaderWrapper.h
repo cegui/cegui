@@ -76,8 +76,36 @@ protected:
     std::map<std::string, GLint> d_attributeVariables;
     //! OpenGL state change wrapper
     OpenGLBaseStateChangeWrapper* d_glStateChangeWrapper;
-    //! Last states of the set shader parameters
+    //! Last states of the set shader parameters, without those that ShaderParameterBindings stores directly
     std::map<std::string, ShaderParameter*> d_shaderParameterStates;
+
+    //! A uniform variable that is only sent to OpenGL if it changes
+    template <typename Value>
+    struct CachedUniform
+    {
+        //! Remembers the value and returns whether it has to be sent, which is never the case if the shader does not use it.
+        bool change(const Value& value)
+        {
+            if (d_location == -1 || (d_isSent && d_value == value))
+                return false;
+            d_value = value;
+            d_isSent = true;
+            return true;
+        }
+
+        //! -1 if the shader does not use it
+        GLint d_location = -1;
+        Value d_value{};
+        bool d_isSent = false;
+    };
+
+    //! Sends the parameters that ShaderParameterBindings stores directly.
+    void prepareDirectParameters(const ShaderParameterBindings& bindings);
+
+    CachedUniform<glm::mat4> d_modelViewProjMatrix;
+    CachedUniform<float> d_alphaFactor;
+    //! Texture unit of the main texture, -1 if the shader has none
+    GLint d_mainTextureUnit = -1;
 };
 
 

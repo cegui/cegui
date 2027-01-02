@@ -20,12 +20,17 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
+#include "CEGUI/Exceptions.h"
 #include "CEGUI/GeometryBuffer.h"
 #include "CEGUI/RenderMaterial.h"
 #include "CEGUI/Renderer.h"
+#include "CEGUI/ShaderParameterBindings.h"
 #include "CEGUI/System.h"
 
 #include <boost/test/unit_test.hpp>
+
+#include <string>
+#include <vector>
 
 using namespace CEGUI;
 
@@ -68,6 +73,35 @@ BOOST_AUTO_TEST_CASE(VertexAttributesFormTheLayout)
     buffer.addVertexAttribute(VertexAttributeType::Colour0);
     buffer.addVertexAttribute(VertexAttributeType::TexCoord0);
     BOOST_CHECK(buffer.getVertexLayout() == VertexLayout::Textured);
+}
+
+BOOST_AUTO_TEST_CASE(DirectShaderParametersCanBeUsedByName)
+{
+    ShaderParameterBindings bindings;
+    BOOST_CHECK(!bindings.hasAlphaFactor());
+    BOOST_CHECK(!bindings.getParameter("alphaFactor"));
+
+    bindings.setParameter("alphaFactor", 0.5f);
+    BOOST_CHECK_EQUAL(bindings.getAlphaFactor(), 0.5f);
+    bindings.setAlphaFactor(0.25f);
+    BOOST_REQUIRE(bindings.getParameter("alphaFactor"));
+    BOOST_CHECK_EQUAL(static_cast<ShaderParameterFloat*>(bindings.getParameter("alphaFactor"))->d_parameterValue, 0.25f);
+    BOOST_CHECK_THROW(bindings.setParameter("alphaFactor", 1), InvalidRequestException);
+
+    bindings.setModelViewProjMatrix(glm::mat4(2.f));
+    bindings.setMainTexture(nullptr);
+    bindings.setParameter("own", 3);
+    bindings.setParameter("own", 1.5f); // replaces the integer
+    std::vector<std::string> names;
+    bindings.forEachParameter([&](const std::string& name, const ShaderParameter&) { names.push_back(name); });
+    const std::vector<std::string> expected{ "texture0", "modelViewProjMatrix", "alphaFactor", "own" };
+    BOOST_CHECK_EQUAL_COLLECTIONS(names.begin(), names.end(), expected.begin(), expected.end());
+    BOOST_CHECK(bindings.getParameter("own")->getType() == ShaderParamType::Float);
+
+    bindings.removeParameter("alphaFactor");
+    bindings.removeParameter("own");
+    BOOST_CHECK(!bindings.hasAlphaFactor());
+    BOOST_CHECK(bindings.getShaderParameterBindings().empty());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

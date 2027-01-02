@@ -111,19 +111,9 @@ void OgreShaderWrapper::prepareForRendering(const ShaderParameterBindings*
     d_renderSystem.bindGpuProgram(ps);
 #endif //CEGUI_USE_OGRE_HLMS
 
-    const ShaderParameterBindings::ShaderParameterBindingsMap&
-        shader_parameter_bindings = shaderParameterBindings->
-            getShaderParameterBindings();
-
-    ShaderParameterBindings::ShaderParameterBindingsMap::const_iterator iter =
-        shader_parameter_bindings.begin();
-    ShaderParameterBindings::ShaderParameterBindingsMap::const_iterator end =
-        shader_parameter_bindings.end();
-
-    for (; iter != end; ++iter)
+    shaderParameterBindings->forEachParameter([&](const std::string& name, const ShaderParameter& parameter)
     {
-        const CEGUI::ShaderParameter* parameter = iter->second;
-        const ShaderParamType parameterType = parameter->getType();
+        const ShaderParamType parameterType = parameter.getType();
 
         std::map<int, size_t>::const_iterator find_iter = d_paramTypeToIndex.
             find(static_cast<int>(parameterType));
@@ -131,7 +121,7 @@ void OgreShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         if (find_iter == d_paramTypeToIndex.end())
         {
             std::string errorMessage = std::string("Unknown variable name: \"")+
-            iter->first + "\"";
+            name + "\"";
             throw RendererException(errorMessage);
         }
 
@@ -142,7 +132,7 @@ void OgreShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         case ShaderParamType::Texture:
         {
             const CEGUI::ShaderParameterTexture* parameterTexture =
-                static_cast<const CEGUI::ShaderParameterTexture*>(parameter);
+                static_cast<const CEGUI::ShaderParameterTexture*>(&parameter);
 
             const CEGUI::OgreTexture* texture = static_cast<const
                 CEGUI::OgreTexture*>(parameterTexture->d_parameterValue);
@@ -178,7 +168,7 @@ void OgreShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         {
             // This is the "modelViewProjMatrix"
             const CEGUI::ShaderParameterMatrix* mat = static_cast<const
-                CEGUI::ShaderParameterMatrix*>(parameter);
+                CEGUI::ShaderParameterMatrix*>(&parameter);
 
             if (d_lastMatrix != mat->d_parameterValue)
             {
@@ -193,7 +183,7 @@ void OgreShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         {
             // This is the alpha value
             const CEGUI::ShaderParameterFloat* new_alpha = static_cast<const
-                CEGUI::ShaderParameterFloat*>(parameter);
+                CEGUI::ShaderParameterFloat*>(&parameter);
 
             if (d_previousAlpha != new_alpha->d_parameterValue)
             {
@@ -208,7 +198,7 @@ void OgreShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         default:
             throw RendererException("Invalid parameter type");
         }
-    }
+    });
 #ifdef CEGUI_USE_OGRE_HLMS
 
     // The PSO needs to be bound before we can bind shader parameters

@@ -29,8 +29,6 @@
 
 namespace CEGUI
 {
-const std::string MainTextureParameterName("texture0");
-
 //----------------------------------------------------------------------------//
 RenderMaterial::RenderMaterial(ShaderWrapper* shaderWrapper)
     : d_shaderWrapper(shaderWrapper)
@@ -46,21 +44,13 @@ void RenderMaterial::prepareForRendering() const
 //----------------------------------------------------------------------------//
 void RenderMaterial::setMainTexture(const Texture* texture)
 {
-    if (d_mainTextureParam)
-    {
-        d_mainTextureParam->d_parameterValue = texture;
-    }
-    else
-    {
-        d_shaderParamBindings.setParameter(MainTextureParameterName, texture);
-        d_mainTextureParam = static_cast<ShaderParameterTexture*>(d_shaderParamBindings.getParameter(MainTextureParameterName));
-    }
+    d_shaderParamBindings.setMainTexture(texture);
 }
 
 //----------------------------------------------------------------------------//
 const Texture* RenderMaterial::getMainTexture() const
 {
-    return d_mainTextureParam ? d_mainTextureParam->d_parameterValue : nullptr;
+    return d_shaderParamBindings.getMainTexture();
 }
 
 }
