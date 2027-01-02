@@ -59,6 +59,7 @@ namespace CEGUI
     - 'bottom-padding' value is a float.
     - 'left-padding' value is a float.
     - 'right-padding' value is a float.
+    - 'letter-spacing' value is a float, the additional space between characters. It can be negative.
     - 'image-size' value is a CEGUI size property value.
     - 'image-width' value is a float.
     - 'image-height' value is a float.
@@ -91,6 +92,7 @@ public:
     static const String BottomPaddingTagName;
     static const String LeftPaddingTagName;
     static const String RightPaddingTagName;
+    static const String LetterSpacingTagName;
     static const String ImageSizeTagName;
     static const String ImageWidthTagName;
     static const String ImageHeightTagName;
@@ -129,6 +131,7 @@ protected:
     void handleBottomPadding(const String& value);
     void handleLeftPadding(const String& value);
     void handleRightPadding(const String& value);
+    void handleLetterSpacing(const String& value);
     void handleImageSize(const String& value);
     void handleImageWidth(const String& value);
     void handleImageHeight(const String& value);
@@ -153,6 +156,7 @@ protected:
     //! active image size
     Sizef d_imageSize;
     float d_outlineSize = 0.f;
+    float d_letterSpacing = 0.f;
     bool d_underline = false;
     bool d_strikeout = false;
     bool d_styleChanged = false;

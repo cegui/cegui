@@ -189,10 +189,21 @@ BOOST_FIXTURE_TEST_CASE(BackgroundStartsAtItsText, TextPaddingFixture)
     BOOST_TEST(countVertices("[bg-colour='FF0000FF']aaaa[bg-colour='00000000']b", firstHalf) > count);
 }
 
+BOOST_FIXTURE_TEST_CASE(LetterSpacingIsBetweenCharacters, TextPaddingFixture)
+{
+    const float width = getWidth("aaaa");
+    BOOST_TEST(getWidth("[letter-spacing='3']aaaa") == width + 9.f);
+    BOOST_TEST(getWidth("[letter-spacing='-1']aaaa") == width - 3.f);
+    BOOST_TEST(getWidth("[letter-spacing='3']aaaa[letter-spacing='0']a") == getWidth("aaaaa") + 12.f);
+    BOOST_TEST(getWidth("[letter-spacing='3'][reset='font']aaaa") == width);
+    BOOST_TEST(getWidth("[letter-spacing='3'][reset='full']aaaa") == width);
+    BOOST_TEST(getWidth("[letter-spacing='x']aaaa") == width);
+}
+
 BOOST_DATA_TEST_CASE_F(TextPaddingFixture, ExtremeValuesAreLaidOut,
     bdata::make({"-1000", "0", "0.25", "100000"}), value)
 {
-    for (const char* const tag : {"left-padding", "right-padding", "top-padding", "bottom-padding"})
+    for (const char* const tag : {"left-padding", "right-padding", "top-padding", "bottom-padding", "letter-spacing"})
     {
         BOOST_TEST_CONTEXT(tag)
         {

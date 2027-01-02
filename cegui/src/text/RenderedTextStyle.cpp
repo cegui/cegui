@@ -44,7 +44,7 @@ bool RenderedTextStyle::operator ==(const RenderedTextStyle& other) const
         d_backgroundColours == other.d_backgroundColours && d_outlineColours == other.d_outlineColours &&
         d_outlineSize == other.d_outlineSize && d_underline == other.d_underline && d_strikeout == other.d_strikeout &&
         d_drawBackground == other.d_drawBackground && d_padding == other.d_padding &&
-        d_paddingGroup == other.d_paddingGroup &&
+        d_paddingGroup == other.d_paddingGroup && d_letterSpacing == other.d_letterSpacing &&
         d_verticalFormatting == other.d_verticalFormatting;
 }
 
@@ -52,6 +52,10 @@ bool RenderedTextStyle::operator ==(const RenderedTextStyle& other) const
 void RenderedTextStyle::setupGlyph(RenderedGlyph& glyph, uint32_t codePoint) const
 {
     glyph.offset.y += getTopPadding();
+
+    // Combining marks have no advance and should stay at their character
+    if (glyph.advance > 0.f)
+        glyph.advance = std::max(0.f, glyph.advance + d_letterSpacing);
 
     // Setup traits based on the character
     glyph.isJustifiable = (codePoint == ' ');
@@ -64,7 +68,10 @@ float RenderedTextStyle::getGlyphWidth(const RenderedGlyph& glyph) const
     const FontGlyph* fontGlyph = d_font->getGlyph(glyph.fontGlyphIndex);
     const Image* image = fontGlyph ? fontGlyph->getImage() : nullptr;
     const float visualWidth = image ? image->getRenderedSize().d_width : 0.f;
-    return std::max(glyph.advance, visualWidth);
+
+    // There is no spacing after the last character of a line
+    const float advance = (glyph.advance > 0.f) ? glyph.advance - d_letterSpacing : 0.f;
+    return std::max(advance, visualWidth);
 }
 
 //----------------------------------------------------------------------------//

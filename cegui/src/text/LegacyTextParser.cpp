@@ -61,6 +61,7 @@ const String LegacyTextParser::TopPaddingTagName("top-padding");
 const String LegacyTextParser::BottomPaddingTagName("bottom-padding");
 const String LegacyTextParser::LeftPaddingTagName("left-padding");
 const String LegacyTextParser::RightPaddingTagName("right-padding");
+const String LegacyTextParser::LetterSpacingTagName("letter-spacing");
 const String LegacyTextParser::ImageSizeTagName("image-size");
 const String LegacyTextParser::ImageWidthTagName("image-width");
 const String LegacyTextParser::ImageHeightTagName("image-height");
@@ -92,6 +93,7 @@ LegacyTextParser::LegacyTextParser()
     d_tagHandlers[BottomPaddingTagName] = &LegacyTextParser::handleBottomPadding;
     d_tagHandlers[LeftPaddingTagName] = &LegacyTextParser::handleLeftPadding;
     d_tagHandlers[RightPaddingTagName] = &LegacyTextParser::handleRightPadding;
+    d_tagHandlers[LetterSpacingTagName] = &LegacyTextParser::handleLetterSpacing;
     d_tagHandlers[ImageSizeTagName] = &LegacyTextParser::handleImageSize;
     d_tagHandlers[ImageWidthTagName] = &LegacyTextParser::handleImageWidth;
     d_tagHandlers[ImageHeightTagName] = &LegacyTextParser::handleImageHeight;
@@ -138,6 +140,7 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
         style.setUseModulateColour(d_useModColour);
         style.setPadding(d_padding);
         style.setPaddingGroup(getPaddingGroup());
+        style.setLetterSpacing(d_letterSpacing);
         style.setVerticalFormatting(d_vertFormatting);
         style.setOutlineColour(d_outlineColours);
         style.setOutlineSize(d_outlineSize);
@@ -460,6 +463,12 @@ void LegacyTextParser::handleRightPadding(const String& value)
 }
 
 //----------------------------------------------------------------------------//
+void LegacyTextParser::handleLetterSpacing(const String& value)
+{
+    d_letterSpacing = PropertyHelper<float>::fromString(value);
+}
+
+//----------------------------------------------------------------------------//
 uint32_t LegacyTextParser::getPaddingGroup() const
 {
     return (d_padding.d_min.x != 0.f || d_padding.d_max.x != 0.f) ? d_paddingGroup : 0;
@@ -502,6 +511,7 @@ void LegacyTextParser::resetStyle(bool color, bool font, bool image, bool others
         d_font = nullptr;
         d_underline = false;
         d_strikeout = false;
+        d_letterSpacing = 0.f;
     }
     if (image) {
         d_imageSize = Sizef(0.f, 0.f);

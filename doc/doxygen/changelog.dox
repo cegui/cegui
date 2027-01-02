@@ -28,6 +28,7 @@ Breaking changes:
 - BasicRenderedStringParser renamed to LegacyTextParser
     - Left and right padding is the space around the text and images up to the next padding tag. It is added at both ends of every line, and other tags in between do not add it again.
     - Top and bottom padding increases the height of its line.
+    - New tag "letter-spacing" sets the additional space between characters in pixels, for example [letter-spacing='2']. Negative values move them closer together.
     - Any vertical formatting now affects images, text and widgets, no difference between "vert-image-formatting" and "vert-text-formatting"
 - Event renamed: EventRenderedStringParserChanged -> EventTextParserChanged
 - Method moved and renamed: LayoutContainer::getIdxOfChild -> Window::getChildIndex

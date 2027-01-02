@@ -65,6 +65,8 @@ public:
     void setOutlineColour(const ColourRect& colours) { d_outlineColours = colours; }
     void setOutlineSize(float size) { d_outlineSize = size; }
     void setUseModulateColour(bool value) { d_useModColour = value; }
+    //! Sets the additional space between characters, which can be negative.
+    void setLetterSpacing(float spacing) { d_letterSpacing = spacing; }
 
 protected:
 
@@ -74,6 +76,7 @@ protected:
     ColourRect d_colours = ColourRect(0xFFFFFFFF);
     ColourRect d_outlineColours = ColourRect(0xFF000000);
     float d_outlineSize = 0.f;
+    float d_letterSpacing = 0.f;
     bool d_underline = false;
     bool d_strikeout = false;
     bool d_drawBackground = false;
