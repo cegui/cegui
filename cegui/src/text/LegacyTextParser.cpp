@@ -36,6 +36,7 @@
 #include "CEGUI/text/Font.h"
 #include "CEGUI/Image.h"
 #include "CEGUI/falagard/XMLEnumHelper.h"
+#include <algorithm>
 
 namespace CEGUI
 {
@@ -125,24 +126,37 @@ bool LegacyTextParser::parse(const String& inText, std::u32string& outText,
     uint16_t elementIndex = std::numeric_limits<uint16_t>().max();
     bool escaped = false;
 
-    // Adds an element for the current style if it has changed
+    // Finds or adds the element for the current style
     const auto updateElement = [&]()
     {
         if (!d_styleChanged)
             return;
 
-        //!!!TODO TEXT: try to find the same style first!
+        RenderedTextStyle style(d_font, d_underline, d_strikeout);
+        style.setTextColour(d_colours);
+        style.setBackgroundColour(d_bgColours);
+        style.setUseModulateColour(d_useModColour);
+        style.setPadding(d_padding);
+        style.setVerticalFormatting(d_vertFormatting);
+        style.setOutlineColour(d_outlineColours);
+        style.setOutlineSize(d_outlineSize);
 
-        auto style = std::make_unique<RenderedTextStyle>(d_font, d_underline, d_strikeout);
-        style->setTextColour(d_colours);
-        style->setBackgroundColour(d_bgColours);
-        style->setUseModulateColour(d_useModColour);
-        style->setPadding(d_padding);
-        style->setVerticalFormatting(d_vertFormatting);
-        style->setOutlineColour(d_outlineColours);
-        style->setOutlineSize(d_outlineSize);
-        elementIndex = static_cast<uint16_t>(outElements.size());
-        outElements.push_back(std::move(style));
+        // Texts switch between a few styles, use the last ones again
+        size_t sameStyle = outElements.size();
+        for (size_t i = 0; i < std::min<size_t>(outElements.size(), 8); ++i)
+        {
+            const size_t index = outElements.size() - 1 - i;
+            const auto other = dynamic_cast<const RenderedTextStyle*>(outElements[index].get());
+            if (other && *other == style)
+            {
+                sameStyle = index;
+                break;
+            }
+        }
+
+        elementIndex = static_cast<uint16_t>(sameStyle);
+        if (sameStyle == outElements.size())
+            outElements.push_back(style.clone());
         d_styleChanged = false;
     };
 

@@ -38,6 +38,16 @@ namespace CEGUI
 {
 
 //----------------------------------------------------------------------------//
+bool RenderedTextStyle::operator ==(const RenderedTextStyle& other) const
+{
+    return d_font == other.d_font && d_colours == other.d_colours && d_useModColour == other.d_useModColour &&
+        d_backgroundColours == other.d_backgroundColours && d_outlineColours == other.d_outlineColours &&
+        d_outlineSize == other.d_outlineSize && d_underline == other.d_underline && d_strikeout == other.d_strikeout &&
+        d_drawBackground == other.d_drawBackground && d_padding == other.d_padding &&
+        d_verticalFormatting == other.d_verticalFormatting;
+}
+
+//----------------------------------------------------------------------------//
 void RenderedTextStyle::setupGlyph(RenderedGlyph& glyph, uint32_t codePoint) const
 {
     // Bake padding into glyph metrics. Text glyphs are never resized and will remain actual.

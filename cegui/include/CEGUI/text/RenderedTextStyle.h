@@ -58,6 +58,9 @@ public:
 
     virtual RenderedTextElementPtr clone() const override;
 
+    //! Whether text looks the same with both styles
+    bool operator ==(const RenderedTextStyle& other) const;
+
     void setTextColour(const ColourRect& colours) { d_colours = colours; }
     void setOutlineColour(const ColourRect& colours) { d_outlineColours = colours; }
     void setOutlineSize(float size) { d_outlineSize = size; }
