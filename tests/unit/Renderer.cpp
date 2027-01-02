@@ -49,4 +49,25 @@ BOOST_AUTO_TEST_CASE(DefaultShadersBelongToTheirGeometryBuffers)
     BOOST_CHECK_EQUAL(&reused, &solidBuffer);
 }
 
+BOOST_AUTO_TEST_CASE(VertexAttributesFormTheLayout)
+{
+    Renderer& renderer = *System::getSingleton().getRenderer();
+    BOOST_CHECK(renderer.createGeometryBufferColoured().getVertexLayout() == VertexLayout::Coloured);
+
+    GeometryBuffer& buffer = renderer.createGeometryBufferTextured();
+    BOOST_CHECK(buffer.getVertexLayout() == VertexLayout::Textured);
+    BOOST_CHECK_EQUAL(buffer.getVertexAttributeElementCount(), 9);
+
+    buffer.addVertexAttribute(VertexAttributeType::TexCoord0);
+    BOOST_CHECK(buffer.getVertexLayout() == VertexLayout::Custom);
+    BOOST_CHECK_EQUAL(buffer.getVertexAttributeElementCount(), 11);
+
+    buffer.resetVertexAttributes();
+    BOOST_CHECK_EQUAL(buffer.getVertexAttributeElementCount(), 0);
+    buffer.addVertexAttribute(VertexAttributeType::Position0);
+    buffer.addVertexAttribute(VertexAttributeType::Colour0);
+    buffer.addVertexAttribute(VertexAttributeType::TexCoord0);
+    BOOST_CHECK(buffer.getVertexLayout() == VertexLayout::Textured);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

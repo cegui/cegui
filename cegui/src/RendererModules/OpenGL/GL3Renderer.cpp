@@ -47,8 +47,6 @@
 #include <algorithm>
 #include <iterator>
 
-#define BUFFER_OFFSET(i) ((char *)NULL + (i))
-
 #ifdef DEBUG
 #ifdef GLEW_VERSION_4_3
 // The function must be a C method with the same calling convention as the GL API functions, here this is done using the GLAPIENTRY function prefix
@@ -237,17 +235,18 @@ void OpenGL3Renderer::init()
     initialiseTextureTargetFactory();
     initialiseOpenGLShaders();
 
-    initialiseStandardTexturedVAO();
-    initialiseStandardColouredVAO();
+    initialiseVertexArray(VertexLayout::Coloured, *d_shaderWrapperSolid, { { "inPosition", 3 }, { "inColour", 4 } });
+    initialiseVertexArray(VertexLayout::Textured, *d_shaderWrapperTextured, { { "inPosition", 3 }, { "inColour", 4 }, { "inTexCoord", 2 } });
 }
 
 //----------------------------------------------------------------------------//
 OpenGL3Renderer::~OpenGL3Renderer()
 {
-    glDeleteVertexArrays(1, &d_verticesTexturedVAO);
-    glDeleteVertexArrays(1, &d_verticesSolidVAO);
-    glDeleteBuffers(1, &d_verticesSolidVBO);
-    glDeleteBuffers(1, &d_verticesTexturedVBO);
+    for (const VertexArray& vertexArray : d_vertexArrays)
+    {
+        glDeleteVertexArrays(1, &vertexArray.d_vao);
+        glDeleteBuffers(1, &vertexArray.d_vbo);
+    }
 
     delete d_textureTargetFactory;
     delete d_openGLStateChanger;
@@ -418,86 +417,86 @@ RefCounted<RenderMaterial> OpenGL3Renderer::createRenderMaterial(const DefaultSh
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::uploadBuffers(RenderingSurface& surface)
 {
-    d_vertex_data_solid.clear();
-    d_vertex_data_textured.clear();
-
-    for(auto &queue : surface.getRenderQueueList())
-    {
+    clearVertexData();
+    for (auto& queue : surface.getRenderQueueList())
         addGeometry(queue.second.getBuffers());
-    }
-
-
-    uploadVertexData(d_vertex_data_solid, d_verticesSolidVBO, d_verticesSolidVBOSize);
-    uploadVertexData(d_vertex_data_textured, d_verticesTexturedVBO, d_verticesTexturedVBOSize);
+    uploadVertexData();
 }
 
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::uploadBuffers(const std::vector<GeometryBuffer*>& buffers)
 {
-    // keep the vertex vector reserved memory so it is not constantly recreated
-    d_vertex_data_solid.clear();
-    d_vertex_data_textured.clear();
-
+    clearVertexData();
     addGeometry(buffers);
-    uploadVertexData(d_vertex_data_solid, d_verticesSolidVBO, d_verticesSolidVBOSize);
-    uploadVertexData(d_vertex_data_textured, d_verticesTexturedVBO, d_verticesTexturedVBOSize);
+    uploadVertexData();
+}
+
+//----------------------------------------------------------------------------//
+OpenGL3Renderer::VertexArray& OpenGL3Renderer::getVertexArray(VertexLayout layout)
+{
+    if (layout == VertexLayout::Custom)
+        throw RendererException("The OpenGL 3 renderer does not support this combination of vertex attributes.");
+
+    return d_vertexArrays[static_cast<size_t>(layout)];
+}
+
+//----------------------------------------------------------------------------//
+void OpenGL3Renderer::bindVertexArray(VertexLayout layout)
+{
+    d_openGLStateChanger->bindVertexArray(getVertexArray(layout).d_vao);
 }
 
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::addGeometry(const std::vector<GeometryBuffer*>& buffers)
 {
-    size_t addSolid = 0;
-    size_t addTextured = 0;
-    for (auto buffer : buffers)
-    {
-        const size_t sz = buffer->getVertexData().size();
-        if (!sz)
-            continue;
-        if (buffer->getVertexAttributeElementCount() == 9)
-            addTextured += sz;
-        else
-            addSolid += sz;
-    }
+    std::array<size_t, static_cast<size_t>(VertexLayout::Custom)> floatCounts{};
+    for (const GeometryBuffer* buffer : buffers)
+        if (!buffer->getVertexData().empty() && buffer->getVertexLayout() != VertexLayout::Custom)
+            floatCounts[static_cast<size_t>(buffer->getVertexLayout())] += buffer->getVertexData().size();
 
-    if (addSolid)
-        d_vertex_data_solid.reserve(d_vertex_data_solid.size() + addSolid);
-    if (addTextured)
-        d_vertex_data_textured.reserve(d_vertex_data_textured.size() + addTextured);
+    for (size_t i = 0; i < d_vertexArrays.size(); ++i)
+        d_vertexArrays[i].d_data.reserve(d_vertexArrays[i].d_data.size() + floatCounts[i]);
 
-    for (auto buffer : buffers)
+    for (GeometryBuffer* buffer : buffers)
     {
         const auto& data = buffer->getVertexData();
         if (data.empty())
             continue;
 
-        const auto element_count = buffer->getVertexAttributeElementCount();
-        auto& destBuffer = (element_count == 9) ? d_vertex_data_textured : d_vertex_data_solid;
-
-        static_cast<OpenGL3GeometryBuffer*>(buffer)->d_verticesVBOPosition = destBuffer.size() / element_count;
-        destBuffer.insert(destBuffer.end(), data.begin(), data.end());
+        std::vector<float>& target = getVertexArray(buffer->getVertexLayout()).d_data;
+        static_cast<OpenGL3GeometryBuffer*>(buffer)->d_verticesVBOPosition = target.size() / buffer->getVertexAttributeElementCount();
+        target.insert(target.end(), data.begin(), data.end());
     }
 }
 
 //----------------------------------------------------------------------------//
-void OpenGL3Renderer::uploadVertexData(std::vector<float>& vertex_data, GLuint vbo_id, GLuint &vbo_max_size)
+void OpenGL3Renderer::clearVertexData()
 {
-    if(vertex_data.empty())
-    {
-        return;
-    }
+    for (VertexArray& vertexArray : d_vertexArrays)
+        vertexArray.d_data.clear();
+}
 
-    const GLsizeiptr byteSize = static_cast<GLsizeiptr>(vertex_data.size() * sizeof(float));
-    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, vbo_id);
-    // Orphan previous buffer storage to avoid implicit GPU/CPU pipeline stalls
-    if (static_cast<GLuint>(byteSize) > vbo_max_size)
+//----------------------------------------------------------------------------//
+void OpenGL3Renderer::uploadVertexData()
+{
+    for (VertexArray& vertexArray : d_vertexArrays)
     {
-        glBufferData(GL_ARRAY_BUFFER, byteSize, vertex_data.data(), GL_STREAM_DRAW);
-        vbo_max_size = static_cast<GLuint>(byteSize);
-    }
-    else
-    {
-        glBufferData(GL_ARRAY_BUFFER, vbo_max_size, nullptr, GL_STREAM_DRAW);
-        glBufferSubData(GL_ARRAY_BUFFER, 0, byteSize, vertex_data.data());
+        if (vertexArray.d_data.empty())
+            continue;
+
+        const auto size = static_cast<GLsizeiptr>(vertexArray.d_data.size() * sizeof(float));
+        d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, vertexArray.d_vbo);
+        if (size > vertexArray.d_vboSize)
+        {
+            glBufferData(GL_ARRAY_BUFFER, size, vertexArray.d_data.data(), GL_STREAM_DRAW);
+            vertexArray.d_vboSize = size;
+        }
+        else
+        {
+            // Request new storage so that OpenGL does not wait until the previous vertices are drawn
+            glBufferData(GL_ARRAY_BUFFER, vertexArray.d_vboSize, nullptr, GL_STREAM_DRAW);
+            glBufferSubData(GL_ARRAY_BUFFER, 0, size, vertexArray.d_data.data());
+        }
     }
 }
 
@@ -530,67 +529,27 @@ void OpenGL3Renderer::initialiseStandardColouredShaderWrapper()
     d_shaderWrapperSolid->addAttributeVariable("inColour");
 }
 
-
 //----------------------------------------------------------------------------//
-void OpenGL3Renderer::initialiseStandardTexturedVAO()
+void OpenGL3Renderer::initialiseVertexArray(VertexLayout layout, const OpenGLBaseShaderWrapper& shader, std::initializer_list<ShaderInput> inputs)
 {
-    glGenBuffers(1, &d_verticesTexturedVBO);
-    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, d_verticesTexturedVBO);
-    glBufferData(GL_ARRAY_BUFFER, 0, nullptr, GL_DYNAMIC_DRAW);
-    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);
+    VertexArray& vertexArray = getVertexArray(layout);
+    glGenVertexArrays(1, &vertexArray.d_vao);
+    glGenBuffers(1, &vertexArray.d_vbo);
+    d_openGLStateChanger->bindVertexArray(vertexArray.d_vao);
+    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, vertexArray.d_vbo);
 
+    GLsizei stride = 0;
+    for (const ShaderInput& input : inputs)
+        stride += input.d_floatCount * static_cast<GLsizei>(sizeof(GLfloat));
 
-    glGenVertexArrays(1, &d_verticesTexturedVAO);
-    d_openGLStateChanger->bindVertexArray(d_verticesTexturedVAO);
-
-    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, d_verticesTexturedVBO);
-
-    GLsizei stride = (3 + 4 + 2) * sizeof(GLfloat);
-    //Update the vertex attrib pointers of the vertex array object depending on the saved attributes
-    int dataOffset = 0;
-
-    GLint shader_pos_loc = d_shaderWrapperTextured->getAttributeLocation("inPosition");
-    glEnableVertexAttribArray(shader_pos_loc);
-    glVertexAttribPointer(shader_pos_loc, 3, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-    dataOffset += 3;
-
-    GLint shader_colour_loc = d_shaderWrapperTextured->getAttributeLocation("inColour");
-    glEnableVertexAttribArray(shader_colour_loc);
-    glVertexAttribPointer(shader_colour_loc, 4, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-    dataOffset += 4;
-
-    GLint texture_coord_loc = d_shaderWrapperTextured->getAttributeLocation("inTexCoord");
-    glEnableVertexAttribArray(texture_coord_loc);
-    glVertexAttribPointer(texture_coord_loc, 2, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-    dataOffset += 2;
-
-    d_openGLStateChanger->bindVertexArray(0);
-    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);
-}
-
-//----------------------------------------------------------------------------//
-void OpenGL3Renderer::initialiseStandardColouredVAO()
-{
-    glGenVertexArrays(1, &d_verticesSolidVAO);
-    d_openGLStateChanger->bindVertexArray(d_verticesSolidVAO);
-
-    glGenBuffers(1, &d_verticesSolidVBO);
-    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, d_verticesSolidVBO);
-    glBufferData(GL_ARRAY_BUFFER, 0, nullptr, GL_DYNAMIC_DRAW);
-
-    GLsizei stride = (3 + 4) * sizeof(GLfloat);
-    //Update the vertex attrib pointers of the vertex array object depending on the saved attributes
-    int dataOffset = 0;
-
-    GLint shader_pos_loc = d_shaderWrapperSolid->getAttributeLocation("inPosition");
-    glEnableVertexAttribArray(shader_pos_loc);
-    glVertexAttribPointer(shader_pos_loc, 3, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-    dataOffset += 3;
-
-    GLint shader_colour_loc = d_shaderWrapperSolid->getAttributeLocation("inColour");
-    glEnableVertexAttribArray(shader_colour_loc);
-    glVertexAttribPointer(shader_colour_loc, 4, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-    dataOffset += 4;
+    size_t offset = 0;
+    for (const ShaderInput& input : inputs)
+    {
+        const GLint location = shader.getAttributeLocation(input.d_name);
+        glEnableVertexAttribArray(location);
+        glVertexAttribPointer(location, input.d_floatCount, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offset));
+        offset += input.d_floatCount * sizeof(GLfloat);
+    }
 
     d_openGLStateChanger->bindVertexArray(0);
     d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);

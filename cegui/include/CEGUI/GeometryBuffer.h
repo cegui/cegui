@@ -64,6 +64,19 @@ enum class VertexAttributeType : int
 
 //----------------------------------------------------------------------------//
 
+//! The vertex layouts that CEGUI uses, which are the order and the types of the vertex attributes
+enum class VertexLayout : int
+{
+    //! Position0 and Colour0, see ColouredVertex
+    Coloured,
+    //! Position0, Colour0 and TexCoord0, see TexturedColouredVertex
+    Textured,
+    //! Any other combination of attributes
+    Custom
+};
+
+//----------------------------------------------------------------------------//
+
 /*!
 \brief
     Enumerated type that contains the valid options for the fill rule mode. The
@@ -350,6 +363,9 @@ public:
     */
     virtual int getVertexAttributeElementCount() const;
 
+    //! Returns the vertex layout that the added vertex attributes form.
+    VertexLayout getVertexLayout() const { return d_vertexLayout; }
+
     /*!
     \brief
         Set the RenderEffect to be used by this GeometryBuffer.
@@ -528,6 +544,10 @@ protected:
         vertex data.
     */
     std::vector<VertexAttributeType> d_vertexAttributes;
+    //! The layout that d_vertexAttributes form
+    VertexLayout d_vertexLayout = VertexLayout::Custom;
+    //! Number of floats of one vertex
+    int d_vertexAttributeElementCount = 0;
 
     /*
     \brief  The last clipping region that was set. Negative values in this one are

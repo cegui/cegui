@@ -122,40 +122,40 @@ void GeometryBuffer::appendSolidRect(const Rectf& rect, const ColourRect& colour
 //---------------------------------------------------------------------------//
 int GeometryBuffer::getVertexAttributeElementCount() const
 {
-    int count = 0;
-
-    const auto attribute_count = d_vertexAttributes.size();
-    for (size_t i = 0; i < attribute_count; ++i)
-    {
-        switch (d_vertexAttributes.at(i))
-        {
-            case VertexAttributeType::Position0:
-                count += 3;
-                break;
-            case VertexAttributeType::Colour0:
-                count += 4;
-                break;
-            case VertexAttributeType::TexCoord0:
-                count += 2;
-                break;
-            default:
-                break;
-        }
-    }
-
-    return count;
+    return d_vertexAttributeElementCount;
 }
 
 //---------------------------------------------------------------------------//
 void GeometryBuffer::resetVertexAttributes()
 {
     d_vertexAttributes.clear();
+    d_vertexAttributeElementCount = 0;
+    d_vertexLayout = VertexLayout::Custom;
 }
 
 //---------------------------------------------------------------------------//
 void GeometryBuffer::addVertexAttribute(VertexAttributeType attribute)
 {
     d_vertexAttributes.push_back(attribute);
+
+    switch (attribute)
+    {
+        case VertexAttributeType::Position0:
+            d_vertexAttributeElementCount += 3;
+            break;
+        case VertexAttributeType::Colour0:
+            d_vertexAttributeElementCount += 4;
+            break;
+        case VertexAttributeType::TexCoord0:
+            d_vertexAttributeElementCount += 2;
+            break;
+    }
+
+    using Attributes = std::vector<VertexAttributeType>;
+    static const Attributes coloured{ VertexAttributeType::Position0, VertexAttributeType::Colour0 };
+    static const Attributes textured{ VertexAttributeType::Position0, VertexAttributeType::Colour0, VertexAttributeType::TexCoord0 };
+    d_vertexLayout = (d_vertexAttributes == coloured) ? VertexLayout::Coloured :
+        (d_vertexAttributes == textured) ? VertexLayout::Textured : VertexLayout::Custom;
 }
 
 //---------------------------------------------------------------------------//
@@ -280,7 +280,7 @@ void GeometryBuffer::updateTextureCoordinates(const Texture* texture, float scal
 {
     // Check that the buffer is textured and uses the given texture
     if (!texture || getMainTexture() != texture ||
-        getVertexAttributeElementCount() != static_cast<int>(TEXTURED_VERTEX_FLOAT_COUNT))
+        d_vertexLayout != VertexLayout::Textured)
         return;
 
     for (size_t i = 0; i < d_vertexCount; ++i)

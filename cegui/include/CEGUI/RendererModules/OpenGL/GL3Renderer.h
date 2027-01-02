@@ -28,6 +28,11 @@
 #define _CEGUIOpenGL3Renderer_h_
 
 #include "RendererBase.h"
+#include "CEGUI/GeometryBuffer.h"
+
+#include <array>
+#include <initializer_list>
+#include <vector>
 
 #if defined(_MSC_VER)
 #   pragma warning(push)
@@ -179,15 +184,8 @@ public:
                                  const bool force = false) override;
     RefCounted<RenderMaterial> createRenderMaterial(const DefaultShaderType shaderType) const override;
 
-    //! OpenGL vao used for the vertices
-    GLuint d_verticesSolidVAO = 0;
-    GLuint d_verticesTexturedVAO = 0;
-    //! OpenGL vbo containing all vertex data
-    GLuint d_verticesSolidVBO = 0;
-    GLuint d_verticesTexturedVBO = 0;
-    //! Size of the vertex data buffer that is currently in use
-    GLuint d_verticesSolidVBOSize = 0;
-    GLuint d_verticesTexturedVBOSize = 0;
+    //! Binds the vertices of all geometry buffers with this layout.
+    void bindVertexArray(VertexLayout layout);
 
 protected:
     //! Overrides
@@ -224,9 +222,6 @@ protected:
     //! Initialises the OpenGL ShaderWrapper for coloured objects
     void initialiseStandardColouredShaderWrapper();
 
-    void initialiseStandardTexturedVAO();
-    void initialiseStandardColouredVAO();
-
 
 protected:
     /*!
@@ -242,8 +237,30 @@ private:
     //! restores all relevant OpenGL States CEGUI touches to their default value
     void restoreChangedStatesToDefaults(bool isAfterRendering);
 
+    //! The vertices of all geometry buffers with the same layout
+    struct VertexArray
+    {
+        GLuint d_vao = 0;
+        GLuint d_vbo = 0;
+        //! Size of the vertex buffer object in bytes
+        GLsizeiptr d_vboSize = 0;
+        //! The vertices that are uploaded before drawing, a member so that its memory is reused
+        std::vector<float> d_data;
+    };
+
+    //! An input variable of a shader and the number of its floats
+    struct ShaderInput
+    {
+        const char* d_name;
+        GLint d_floatCount;
+    };
+
+    //! Creates the OpenGL objects for a layout, whose attributes are the inputs in this order.
+    void initialiseVertexArray(VertexLayout layout, const OpenGLBaseShaderWrapper& shader, std::initializer_list<ShaderInput> inputs);
+    VertexArray& getVertexArray(VertexLayout layout);
     void addGeometry(const std::vector<GeometryBuffer*>& buffers);
-    void uploadVertexData(std::vector<float>& vertex_data, GLuint vbo_id, GLuint& vbo_max_size);
+    void clearVertexData();
+    void uploadVertexData();
 
     //! Wrapper of the OpenGL shader we will use for textured geometry
     OpenGLBaseShaderWrapper* d_shaderWrapperTextured = nullptr;
@@ -257,8 +274,8 @@ private:
     //! pointer to a helper that creates TextureTargets supported by the system.
     OGLTextureTargetFactory* d_textureTargetFactory = nullptr;
 
-    std::vector<float> d_vertex_data_solid;
-    std::vector<float> d_vertex_data_textured;
+    //! One for each VertexLayout except Custom
+    std::array<VertexArray, static_cast<size_t>(VertexLayout::Custom)> d_vertexArrays;
 };
 
 }

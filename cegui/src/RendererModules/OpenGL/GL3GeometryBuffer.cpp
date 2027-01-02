@@ -99,10 +99,7 @@ void OpenGL3GeometryBuffer::draw(std::uint32_t drawModeMask) const
     // activate desired blending mode
     d_owner.setupRenderingBlendMode(d_blendMode);
 
-    if (getVertexAttributeElementCount() == 9) // TODO: store vertex type / decl?
-        d_glStateChanger->bindVertexArray(static_cast<OpenGL3Renderer&>(d_owner).d_verticesTexturedVAO);
-    else
-        d_glStateChanger->bindVertexArray(static_cast<OpenGL3Renderer&>(d_owner).d_verticesSolidVAO);
+    static_cast<OpenGL3Renderer&>(d_owner).bindVertexArray(d_vertexLayout);
 
     const int pass_count = d_effect ? d_effect->getPassCount() : 1;
     for (int pass = 0; pass < pass_count; ++pass)
