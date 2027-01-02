@@ -41,7 +41,7 @@ automatically.
 As stated above, when using the boostrapSystem functions, initialising CEGUI is
 as simple as a single function call:
 
-@subsection rendering_tutorial_bootstrap_opengl Old desktop OpenGL 1.2 (Fixed Function)
+@subsection rendering_tutorial_bootstrap_opengl Old desktop OpenGL 1.2 (Fixed Function), deprecated
 - Header: <CEGUI/RendererModules/OpenGL/GLRenderer.h>
 - Library: CEGUIOpenGLRenderer-0
 @code
@@ -61,7 +61,7 @@ CEGUI::OpenGLRenderer& myRenderer =
 - Note: to use this renderer with OpenGL ES 2.0, the Epoxy OpenGL loading library
   (https://github.com/yaronct/libepoxy, major version 1)
   must first be installed, and CEGUI must be configured with
-  "-DCEGUI_BUILD_RENDERER_OPENGL=OFF -DCEGUI_BUILD_RENDERER_OPENGL3=ON
+  "-DCEGUI_BUILD_RENDERER_OPENGL3=ON
    -DCEGUI_USE_EPOXY=ON -DCEGUI_USE_GLEW=OFF".
 @code
 // Bootstrap CEGUI::System with an OpenGL3Renderer object that uses the
@@ -140,7 +140,7 @@ CEGUI::Direct3D10Renderer& myRenderer =
     CEGUI::Direct3D10Renderer::create( myD3D10Device );
 @endcode
 
-@subsubsection rendering_tutorial_renderer_ogl old Desktop OpenGL 1.2 (Fixed Function)
+@subsubsection rendering_tutorial_renderer_ogl old Desktop OpenGL 1.2 (Fixed Function), deprecated
 - Header: <CEGUI/RendererModules/OpenGL/GLRenderer.h>
 - Library: CEGUIOpenGLRenderer-0
 @code

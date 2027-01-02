@@ -35,7 +35,10 @@ namespace CEGUI
     class OpenGLShaderWrapper;
 /*!
 \brief
-    Renderer class to interface with desktop OpenGL
+    Renderer class to interface with desktop OpenGL 1.2 (fixed function pipeline)
+
+\deprecated
+    This renderer will be removed in a future version. Use OpenGL3Renderer instead, which needs OpenGL 3.2.
 */
 class OPENGL_GUIRENDERER_API OpenGLRenderer : public OpenGLRendererBase
 {

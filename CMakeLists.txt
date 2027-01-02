@@ -257,7 +257,7 @@ cegui_dependent_option( CEGUI_BUILD_IMAGECODEC_SDL2 "Specifies whether to build 
 cegui_dependent_option( CEGUI_USE_SDL3_IMAGE "Specifies whether the SDL3 ImageCodec module uses SDL3_image to load JPG and other formats. Without it only PNG and BMP are supported." "SDL3_FOUND;SDL3IMAGE_FOUND" )
 cegui_dependent_option( CEGUI_BUILD_IMAGECODEC_SDL3 "Specifies whether to build the SDL3 ImageCodec module" "SDL3_FOUND;CEGUI_USE_SDL3_IMAGE OR NOT SDL3_VERSION VERSION_LESS 3.4.0" )
 
-cegui_dependent_option( CEGUI_BUILD_RENDERER_OPENGL "Specifies whether to build the old OpenGL 1.2 (fixed pipeline) renderer module." "OPENGL_gl_LIBRARY;GLM_FOUND;GLEW_FOUND" )
+option( CEGUI_BUILD_RENDERER_OPENGL "Specifies whether to build the deprecated OpenGL 1.2 (fixed pipeline) renderer module. Use CEGUI_BUILD_RENDERER_OPENGL3 instead." FALSE )
 cegui_dependent_option( CEGUI_BUILD_RENDERER_OPENGL3 "Specifies whether to build the renderer module that supports OpenGL 3.2 (core profile) and OpenGL ES 2.0." "OPENGL_gl_LIBRARY;GLM_FOUND;OPENGL_LOADER_FOUND")
 option( CEGUI_BUILD_RENDERER_OGRE "Specifies whether to build the Ogre renderer module" ${OGRE_FOUND} )
 # FIXME: defaulted to FALSE because the Irrlicht renderer is outdated and doesn't compile
@@ -332,6 +332,9 @@ if (CEGUI_BUILD_RENDERER_OPENGL OR CEGUI_BUILD_RENDERER_OPENGL3)
     else ()
         set (CEGUI_USE_GLEW "${GLEW_FOUND}")
         set (CEGUI_USE_EPOXY "${EPOXY_FOUND}")
+    endif ()
+    if (CEGUI_BUILD_RENDERER_OPENGL)
+        message (DEPRECATION "The OpenGL 1.2 (fixed pipeline) renderer module is deprecated and will be removed. Please use the OpenGL 3 renderer module.")
     endif ()
     if (CEGUI_BUILD_RENDERER_OPENGL AND NOT CEGUI_USE_GLEW)
         message (FATAL_ERROR "Building the old OpenGL 1.2 (fixed pipeline) renderer module is only supported using GLEW.")

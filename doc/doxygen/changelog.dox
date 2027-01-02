@@ -14,6 +14,7 @@ TODO: how to maintain the changelog now? See GitHub release descriptions? Where 
 Breaking changes:
 - Default GUI context is removed, please create a context explicitly
 - Default render target is deprecated
+- OpenGLRenderer (OpenGL 1.2) is deprecated and only built with CEGUI_BUILD_RENDERER_OPENGL=ON, use OpenGL3Renderer instead
 - NamedElement class removed, use Window class
 - SequentialLayoutContainer class removed, use LayoutContainer class
 - LayoutContainer hierarchy and especially GridLayoutContainer reworked
