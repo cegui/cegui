@@ -88,6 +88,23 @@ private:
     std::vector<unsigned char> d_pixels;
 };
 
+//! Returns how much of the text in the first picture is at another place in the second one, 0 if they are equal.
+double getDifference(const Picture& first, const Picture& second)
+{
+    double sum = 0.0;
+    double difference = 0.0;
+    for (int y = 0; y < Height; ++y)
+    {
+        for (int x = 0; x < Width; ++x)
+        {
+            sum += first.at(x, y)[0];
+            difference += std::abs(first.at(x, y)[0] - second.at(x, y)[0]);
+        }
+    }
+    BOOST_REQUIRE(sum > 0.0);
+    return difference / sum;
+}
+
 //! Checks a colour with a tolerance for the rounding of different drivers.
 void checkPixel(const Picture& picture, int x, int y, const Pixel& expected)
 {
@@ -178,6 +195,21 @@ struct OpenGL3Fixture
                 glm::vec2(corner.x == area.left() ? 0.f : 1.f, corner.y == area.top() ? 0.f : 1.f));
         buffer.appendGeometry(vertices.data(), vertices.size());
         return buffer;
+    }
+
+    //! Draws a text with its first baseline at y = 60.
+    Picture drawText(Font& font, const String& text, float scale = 1.f)
+    {
+        RenderedText renderedText;
+        renderedText.renderText(text, nullptr, &font);
+        renderedText.updateDynamicObjectExtents(nullptr);
+        renderedText.updateFormatting(static_cast<float>(Width));
+
+        std::vector<GeometryBuffer*> buffers;
+        renderedText.createRenderGeometry(buffers, glm::vec2(20.f, 20.f), nullptr, nullptr);
+        for (GeometryBuffer* buffer : buffers)
+            buffer->setScale(glm::vec2(scale, scale));
+        return draw(buffers);
     }
 
     //! Creates a texture with a red, a green, a blue and a white pixel.
@@ -296,6 +328,18 @@ BOOST_FIXTURE_TEST_CASE(DrawsIntoATextureTarget, OpenGL3Fixture)
     checkPixel(picture, 150, 116, { 0, 0, 0 });
 
     d_renderer.destroyTextureTarget(&target);
+}
+
+BOOST_FIXTURE_TEST_CASE(TextWithoutAntialiasingHasTheSameShape, OpenGL3Fixture)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    // Only one letter because hinting changes the distances between letters.
+    const String text("S");
+    const Picture smooth = drawText(fonts.createFreeTypeFont("smooth", 200.f, FontSizeUnit::Pixels, true, "DejaVuSans.ttf"), text);
+    const Picture sharp = drawText(fonts.createFreeTypeFont("sharp", 200.f, FontSizeUnit::Pixels, false, "DejaVuSans.ttf"), text);
+    smooth.save("text");
+    sharp.save("text_without_antialiasing");
+    BOOST_CHECK_LT(getDifference(smooth, sharp), 0.1);
 }
 
 BOOST_FIXTURE_TEST_CASE(DrawsWindows, OpenGL3Fixture)

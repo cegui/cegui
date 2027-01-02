@@ -342,15 +342,14 @@ std::vector<argb_t> FreeTypeFont::createGlyphTextureData(const FT_Bitmap& glyphB
     for (uint32_t i = 0; i < bitmapHeight; ++i)
     {
         argb_t* currentRow =  glyphTextureData.data() + i * bitmapWidth;
+        const std::uint8_t* const src = glyphBitmap.buffer + static_cast<std::ptrdiff_t>(i) * glyphBitmap.pitch;
 
         for (uint32_t j = 0; j < bitmapWidth; ++j)
         {
-            std::uint8_t* src = glyphBitmap.buffer + (i * glyphBitmap.pitch + j);
-
             switch (glyphBitmap.pixel_mode)
             {
                 case FT_PIXEL_MODE_GRAY:
-                    currentRow[j] = Colour::calculateArgb(*src, 0xFF, 0xFF, 0xFF);
+                    currentRow[j] = Colour::calculateArgb(src[j], 0xFF, 0xFF, 0xFF);
                     break;
                 case FT_PIXEL_MODE_MONO:
                     currentRow[j] = (src[j / 8] & (0x80 >> (j & 7))) ? 0xFFFFFFFF : 0x00000000;
@@ -414,7 +413,7 @@ void FreeTypeFont::free()
 //----------------------------------------------------------------------------//
 void FreeTypeFont::findAndThrowFreeTypeError(FT_Error error, const String& errorMessageIntro) const
 {
-    String errorMsg = "Unknown freetype error occurred: " + error;
+    String errorMsg = "Unknown freetype error occurred: " + std::to_string(error);
 
     for (size_t i = 0; i < freeTypeErrorDescriptions.size(); ++i)
     {
@@ -480,7 +479,7 @@ void FreeTypeFont::updateFont()
         tryToCreateFontWithClosestFontHeight(errorResult, fontSize);
     }
 
-    bool initStrikeout = false;
+    bool initStrikeout = true;
     if (d_fontFace->face_flags & FT_FACE_FLAG_SCALABLE)
     {
         const float yScale = d_fontFace->size->metrics.y_scale * s_16dot16_toFloat * s_26dot6_toFloat;
