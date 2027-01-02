@@ -179,7 +179,6 @@ public:
                                  const bool force = false) override;
     RefCounted<RenderMaterial> createRenderMaterial(const DefaultShaderType shaderType) const override;
 
-#ifdef CEGUI_OPENGL_BIG_BUFFER
     //! OpenGL vao used for the vertices
     GLuint d_verticesSolidVAO = 0;
     GLuint d_verticesTexturedVAO = 0;
@@ -189,7 +188,6 @@ public:
     //! Size of the vertex data buffer that is currently in use
     GLuint d_verticesSolidVBOSize = 0;
     GLuint d_verticesTexturedVBOSize = 0;
-#endif
 
 protected:
     //! Overrides

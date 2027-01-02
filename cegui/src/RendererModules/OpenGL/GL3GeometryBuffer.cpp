@@ -41,8 +41,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <cmath>
 
-#define BUFFER_OFFSET(i) ((char *)NULL + (i))
-
 // Start of CEGUI namespace section
 namespace CEGUI
 {
@@ -51,14 +49,10 @@ OpenGL3GeometryBuffer::OpenGL3GeometryBuffer(OpenGL3Renderer& owner, CEGUI::RefC
     OpenGLGeometryBufferBase(owner, renderMaterial),
     d_glStateChanger(owner.getOpenGLStateChanger())
 {
-    initialiseVertexBuffers();
 }
 
 //----------------------------------------------------------------------------//
-OpenGL3GeometryBuffer::~OpenGL3GeometryBuffer()
-{
-    deinitialiseOpenGLBuffers();
-}
+OpenGL3GeometryBuffer::~OpenGL3GeometryBuffer() = default;
 
 //----------------------------------------------------------------------------//
 void OpenGL3GeometryBuffer::draw(std::uint32_t drawModeMask) const
@@ -105,23 +99,10 @@ void OpenGL3GeometryBuffer::draw(std::uint32_t drawModeMask) const
     // activate desired blending mode
     d_owner.setupRenderingBlendMode(d_blendMode);
 
-    if (OpenGLInfo::getSingleton().isVaoSupported())
-    {
-#ifdef CEGUI_OPENGL_BIG_BUFFER
-        if (getVertexAttributeElementCount() == 9) // TODO: store vertex type / decl?
-            d_glStateChanger->bindVertexArray(static_cast<OpenGL3Renderer&>(d_owner).d_verticesTexturedVAO);
-        else
-            d_glStateChanger->bindVertexArray(static_cast<OpenGL3Renderer&>(d_owner).d_verticesSolidVAO);
-#else
-        // Bind our vao
-        d_glStateChanger->bindVertexArray(d_verticesVAO);
-#endif
-    }
+    if (getVertexAttributeElementCount() == 9) // TODO: store vertex type / decl?
+        d_glStateChanger->bindVertexArray(static_cast<OpenGL3Renderer&>(d_owner).d_verticesTexturedVAO);
     else
-    {
-        // This binds and sets up a vbo for rendering
-        finaliseVertexAttributes();
-    }
+        d_glStateChanger->bindVertexArray(static_cast<OpenGL3Renderer&>(d_owner).d_verticesSolidVAO);
 
     const int pass_count = d_effect ? d_effect->getPassCount() : 1;
     for (int pass = 0; pass < pass_count; ++pass)
@@ -141,127 +122,6 @@ void OpenGL3GeometryBuffer::draw(std::uint32_t drawModeMask) const
         d_effect->performPostRenderFunctions();
 
     updateRenderTargetData(d_owner.getActiveRenderTarget());
-}
-
-//----------------------------------------------------------------------------//
-void OpenGL3GeometryBuffer::initialiseVertexBuffers()
-{
-#ifdef CEGUI_OPENGL_BIG_BUFFER
-    // nothing - only append on draw
-#else
-    if (OpenGLInfo::getSingleton().isVaoSupported())
-    {
-        glGenVertexArrays(1, &d_verticesVAO);
-        d_glStateChanger->bindVertexArray(d_verticesVAO);
-    }
-
-    // Generate position vbo
-    glGenBuffers(1, &d_verticesVBO);
-    d_glStateChanger->bindBuffer(GL_ARRAY_BUFFER, d_verticesVBO);
-
-    glBufferData(GL_ARRAY_BUFFER, 0, nullptr, GL_DYNAMIC_DRAW);
-
-    if (OpenGLInfo::getSingleton().isVaoSupported())
-    {
-        // Unbind Vertex Attribute Array (VAO)
-        d_glStateChanger->bindVertexArray(0);
-    }
-
-    // Unbind array and element array buffers
-    d_glStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);
-#endif
-}
-
-
-//----------------------------------------------------------------------------//
-void OpenGL3GeometryBuffer::finaliseVertexAttributes() const
-{
-#ifdef CEGUI_OPENGL_BIG_BUFFER
-    // nothing
-#else
-    //On OpenGL desktop versions we want to bind both of the following calls, otherwise vbos are enough as the following calls
-    //only affect the vbo (which may be tied to a vao)
-    if (OpenGLInfo::getSingleton().isVaoSupported())
-    {
-        d_glStateChanger->bindVertexArray(d_verticesVAO);
-    }
-
-    d_glStateChanger->bindBuffer(GL_ARRAY_BUFFER, d_verticesVBO);
-
-    GLsizei stride = getVertexAttributeElementCount() * sizeof(GLfloat);
-    const CEGUI::OpenGLBaseShaderWrapper* gl3_shader_wrapper = static_cast<const CEGUI::OpenGLBaseShaderWrapper*>(d_renderMaterial->getShaderWrapper());
-    //Update the vertex attrib pointers of the vertex array object depending on the saved attributes
-    int dataOffset = 0;
-    const size_t attribute_count = d_vertexAttributes.size();
-    for (size_t i = 0; i < attribute_count; ++i)
-    {
-        switch(d_vertexAttributes.at(i))
-        {
-        case VertexAttributeType::Position0:
-            {
-                GLint shader_pos_loc = gl3_shader_wrapper->getAttributeLocation("inPosition");
-                glVertexAttribPointer(shader_pos_loc, 3, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-                glEnableVertexAttribArray(shader_pos_loc);
-                dataOffset += 3;
-            }
-            break;
-        case VertexAttributeType::Colour0:
-            {
-                GLint shader_colour_loc = gl3_shader_wrapper->getAttributeLocation("inColour");
-                glVertexAttribPointer(shader_colour_loc, 4, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-                glEnableVertexAttribArray(shader_colour_loc);
-                dataOffset += 4;
-            }
-            break;
-        case VertexAttributeType::TexCoord0:
-            {
-                GLint texture_coord_loc = gl3_shader_wrapper->getAttributeLocation("inTexCoord");
-                glVertexAttribPointer(texture_coord_loc, 2, GL_FLOAT, GL_FALSE, stride, BUFFER_OFFSET(dataOffset * sizeof(GLfloat)));
-                glEnableVertexAttribArray(texture_coord_loc);
-                dataOffset += 2;
-            }
-            break;
-        default:
-            break;
-        }
-    }
-
-    // this is also called when a layout is loaded in user code, so we should not keep the buffer bound (can cause misleading error messages like GL_OUT_OF_MEMORY with glDrawArrays)
-    d_glStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);
-#endif
-}
-
-
-//----------------------------------------------------------------------------//
-void OpenGL3GeometryBuffer::deinitialiseOpenGLBuffers()
-{
-#ifndef CEGUI_OPENGL_BIG_BUFFER
-    if (OpenGLInfo::getSingleton().isVaoSupported())
-        glDeleteVertexArrays(1, &d_verticesVAO);
-    glDeleteBuffers(1, &d_verticesVBO);
-#endif
-}
-
-//----------------------------------------------------------------------------//
-void OpenGL3GeometryBuffer::onGeometryChanged()
-{
-#ifndef CEGUI_OPENGL_BIG_BUFFER
-    const size_t vertexCount = d_vertexData.size();
-
-    bool needNewBuffer = false;
-    if (d_bufferSize < vertexCount)
-    {
-        needNewBuffer = true;
-        d_bufferSize = vertexCount;
-    }
-
-    d_glStateChanger->bindBuffer(GL_ARRAY_BUFFER, d_verticesVBO);
-
-    if (needNewBuffer)
-        glBufferData(GL_ARRAY_BUFFER, vertexCount * sizeof(float), d_vertexData.data(), GL_STATIC_DRAW);
-    else
-        glBufferSubData(GL_ARRAY_BUFFER, 0, vertexCount * sizeof(float), d_vertexData.data());
-#endif
 }
 
 //----------------------------------------------------------------------------//

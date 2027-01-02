@@ -237,21 +237,17 @@ void OpenGL3Renderer::init()
     initialiseTextureTargetFactory();
     initialiseOpenGLShaders();
 
-#ifdef CEGUI_OPENGL_BIG_BUFFER
     initialiseStandardTexturedVAO();
     initialiseStandardColouredVAO();
-#endif
 }
 
 //----------------------------------------------------------------------------//
 OpenGL3Renderer::~OpenGL3Renderer()
 {
-#ifdef CEGUI_OPENGL_BIG_BUFFER
     glDeleteVertexArrays(1, &d_verticesTexturedVAO);
     glDeleteVertexArrays(1, &d_verticesSolidVAO);
     glDeleteBuffers(1, &d_verticesSolidVBO);
     glDeleteBuffers(1, &d_verticesTexturedVBO);
-#endif
 
     delete d_textureTargetFactory;
     delete d_openGLStateChanger;
@@ -422,7 +418,6 @@ RefCounted<RenderMaterial> OpenGL3Renderer::createRenderMaterial(const DefaultSh
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::uploadBuffers(RenderingSurface& surface)
 {
-#ifdef CEGUI_OPENGL_BIG_BUFFER
     d_vertex_data_solid.clear();
     d_vertex_data_textured.clear();
 
@@ -434,8 +429,6 @@ void OpenGL3Renderer::uploadBuffers(RenderingSurface& surface)
 
     uploadVertexData(d_vertex_data_solid, d_verticesSolidVBO, d_verticesSolidVBOSize);
     uploadVertexData(d_vertex_data_textured, d_verticesTexturedVBO, d_verticesTexturedVBOSize);
-
-#endif
 }
 
 //----------------------------------------------------------------------------//
@@ -539,10 +532,8 @@ void OpenGL3Renderer::initialiseStandardColouredShaderWrapper()
 
 
 //----------------------------------------------------------------------------//
-// mostly a copy of OpenGL3GeometryBuffer::finaliseVertexAttributes()
 void OpenGL3Renderer::initialiseStandardTexturedVAO()
 {
-#ifdef CEGUI_OPENGL_BIG_BUFFER
     glGenBuffers(1, &d_verticesTexturedVBO);
     d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, d_verticesTexturedVBO);
     glBufferData(GL_ARRAY_BUFFER, 0, nullptr, GL_DYNAMIC_DRAW);
@@ -575,14 +566,11 @@ void OpenGL3Renderer::initialiseStandardTexturedVAO()
 
     d_openGLStateChanger->bindVertexArray(0);
     d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);
-#endif
 }
 
 //----------------------------------------------------------------------------//
-// mostly a copy of OpenGL3GeometryBuffer::finaliseVertexAttributes()
 void OpenGL3Renderer::initialiseStandardColouredVAO()
 {
-#ifdef CEGUI_OPENGL_BIG_BUFFER
     glGenVertexArrays(1, &d_verticesSolidVAO);
     d_openGLStateChanger->bindVertexArray(d_verticesSolidVAO);
 
@@ -606,7 +594,6 @@ void OpenGL3Renderer::initialiseStandardColouredVAO()
 
     d_openGLStateChanger->bindVertexArray(0);
     d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);
-#endif
 }
 
 //----------------------------------------------------------------------------//
