@@ -830,6 +830,9 @@ public:
     //! \brief Returns number of child elements attached to this Element
     size_t getChildCount() const { return d_children.size(); }
 
+    //! \brief Returns the attached child elements for range-based iteration.
+    const std::vector<Element*>& getChildElements() const { return d_children; }
+
     //! \brief Checks whether given element is attached to this Element
     bool isChild(const Element* element) const;
 

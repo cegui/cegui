@@ -29,10 +29,12 @@
 #include "TestContext.h"
 #include "CEGUI/Exceptions.h"
 #include "CEGUI/GeometryBuffer.h"
+#include "CEGUI/widgets/DragContainer.h"
 
 #include <boost/test/unit_test.hpp>
 
 #include <memory>
+#include <vector>
 
 /*
  * Used to bring some Windows up for testing
@@ -342,6 +344,29 @@ BOOST_AUTO_TEST_CASE(ChildrenAreDestroyedInTheirOrder)
 
     windows.destroyWindow(parent);
     BOOST_TEST(destroyed == std::vector<CEGUI::String>({"First", "Second", "Third"}), boost::test_tools::per_element());
+}
+
+BOOST_AUTO_TEST_CASE(RangeChildrenAndFindChildAs)
+{
+    CEGUI::Window* const parent = d_root->createChild("DefaultWindow");
+    CEGUI::Window* const first = parent->createChild("DefaultWindow", "First");
+    first->setID(101);
+    CEGUI::Window* const second = parent->createChild("DragContainer", "Drag");
+    second->setID(102);
+
+    std::vector<CEGUI::String> names;
+    for (CEGUI::Window* child : parent->getChildren())
+        names.push_back(child->getName());
+    BOOST_TEST(names == std::vector<CEGUI::String>({"First", "Drag"}), boost::test_tools::per_element());
+    BOOST_TEST(parent->getChildElements().size() == 2u);
+
+    BOOST_TEST(parent->findChildAs<CEGUI::Window>("First") == first);
+    BOOST_TEST(parent->findChildAs<CEGUI::Window>(101u) == first);
+    BOOST_TEST(parent->findChildAs<CEGUI::DragContainer>("Drag") == second);
+    BOOST_TEST(parent->findChildAs<CEGUI::DragContainer>(102u) == second);
+    BOOST_TEST(parent->findChildAs<CEGUI::DragContainer>("First") == nullptr);
+    BOOST_TEST(parent->findChildAs<CEGUI::DragContainer>("Missing") == nullptr);
+    BOOST_TEST(parent->findChildAs<CEGUI::DragContainer>(999u) == nullptr);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

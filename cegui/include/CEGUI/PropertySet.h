@@ -32,6 +32,7 @@
 #include "CEGUI/Property.h"
 #include "CEGUI/IteratorBase.h"
 #include "CEGUI/TplWindowProperty.h" // for CEGUI_DEFINE_PROPERTY, see below //???move both out of here?
+#include <optional>
 #include <unordered_map>
 
 #if defined(_MSC_VER)
@@ -231,6 +232,38 @@ public:
             // fall back to string get
             return PropertyHelper<T>::fromString(baseProperty->get(this));
         }
+    }
+
+    //! Returns the property string value, or std::nullopt if the property is absent.
+    std::optional<String> tryGetProperty(const String& name) const
+    {
+        const auto pos = d_properties.find(name);
+        if (pos == d_properties.end())
+            return std::nullopt;
+        return pos->second->get(this);
+    }
+
+    //! Returns the typed property value in one lookup, or std::nullopt if absent.
+    template <typename T>
+    std::optional<T> tryGetProperty(const String& name) const
+    {
+        const auto pos = d_properties.find(name);
+        if (pos == d_properties.end())
+            return std::nullopt;
+
+        Property* const baseProperty = pos->second;
+        if (auto* const typedProperty = dynamic_cast<TypedProperty<T>*>(baseProperty))
+            return typedProperty->getNative(this);
+        return PropertyHelper<T>::fromString(baseProperty->get(this));
+    }
+
+    //! Returns the typed property value if present, or fallback otherwise.
+    template <typename T>
+    T getPropertyOr(const String& name, const T& fallback) const
+    {
+        if (auto value = tryGetProperty<T>(name))
+            return *value;
+        return fallback;
     }
 
     /*!

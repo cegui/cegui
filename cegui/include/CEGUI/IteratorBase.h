@@ -66,39 +66,12 @@ public:
 	}
 
 	
-	/*!
-	\brief
-		ConstBaseIterator destructor
-	*/
-	virtual ~ConstBaseIterator(void)
-	{
-	}
+    virtual ~ConstBaseIterator() = default;
+    ConstBaseIterator(const ConstBaseIterator<T, V>&) = default;
+    ConstBaseIterator<T, V>& operator=(const ConstBaseIterator<T, V>&) = default;
 
-
-	/*!
-	\brief
-		ConstBaseIterator copy constructor
-	*/
-	ConstBaseIterator(const ConstBaseIterator<T, V>& org) :
-		d_currIter(org.d_currIter),
-		d_startIter(org.d_startIter),
-		d_endIter(org.d_endIter)
-	{
-	}
-
-
-	/*!
-	\brief
-		ConstBaseIterator assignment operator
-	*/
-	ConstBaseIterator<T, V>&	operator=(const ConstBaseIterator<T, V>& rhs)
-	{
-		d_currIter	= rhs.d_currIter;
-		d_startIter	= rhs.d_startIter;
-		d_endIter	= rhs.d_endIter;
-
-		return *this;
-	}
+    typename T::const_iterator begin() const { return d_startIter; }
+    typename T::const_iterator end() const { return d_endIter; }
 
 
 	/*!

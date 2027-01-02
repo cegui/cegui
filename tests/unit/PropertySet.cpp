@@ -93,4 +93,26 @@ BOOST_AUTO_TEST_CASE(SettingGetting)
     BOOST_TEST(set.getProperty<int>("MemberValue") == 10);
 }
 
+BOOST_AUTO_TEST_CASE(TryGetAndRangeIteration)
+{
+    TestPropertySet set;
+    set.setProperty<int>("MemberValue", 7);
+
+    BOOST_TEST(set.tryGetProperty("MemberValue").value_or("") == "7");
+    BOOST_TEST(!set.tryGetProperty("Missing").has_value());
+    BOOST_TEST(set.tryGetProperty<int>("MemberValue").value_or(-1) == 7);
+    BOOST_TEST(set.tryGetProperty<float>("MemberValue").value_or(-1.f) == 7.f);
+    BOOST_TEST(!set.tryGetProperty<int>("Missing").has_value());
+    BOOST_TEST(set.getPropertyOr<int>("MemberValue", 99) == 7);
+    BOOST_TEST(set.getPropertyOr<int>("Missing", 99) == 99);
+
+    size_t count = 0;
+    for (const auto& entry : set.getPropertyIterator())
+    {
+        BOOST_TEST(entry.first == "MemberValue");
+        ++count;
+    }
+    BOOST_TEST(count == 1u);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

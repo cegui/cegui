@@ -670,6 +670,28 @@ public:
     */
     Window* getChildAtIndex(size_t idx) const { return static_cast<Window*>(getChildElementAtIndex(idx)); }
 
+    //! Lightweight range yielding attached child windows as Window*.
+    struct ChildWindowRange
+    {
+        struct Iterator
+        {
+            Element* const* d_ptr;
+            Window* operator*() const { return static_cast<Window*>(*d_ptr); }
+            Iterator& operator++() { ++d_ptr; return *this; }
+            bool operator!=(const Iterator& other) const { return d_ptr != other.d_ptr; }
+            bool operator==(const Iterator& other) const { return d_ptr == other.d_ptr; }
+        };
+
+        const std::vector<Element*>& d_children;
+        Iterator begin() const { return {d_children.data()}; }
+        Iterator end() const { return {d_children.data() + d_children.size()}; }
+        size_t size() const { return d_children.size(); }
+        bool empty() const { return d_children.empty(); }
+    };
+
+    //! Returns a range over the attached child windows for range-based iteration.
+    ChildWindowRange getChildren() const { return {d_children}; }
+
     /*!
     \brief
         return the attached child window that the given name path references.
@@ -716,6 +738,20 @@ public:
         If no child is found with the name \a name, 0 is returned.
     */
     Window* findChild(const String& name_path) const { return findChildByNamePath_impl(name_path); }
+
+    //! Returns the attached child as T*, or nullptr if missing or of another type.
+    template <typename T>
+    T* findChildAs(const String& name_path) const
+    {
+        return dynamic_cast<T*>(findChild(name_path));
+    }
+
+    //! Returns the attached child with the given ID as T*, or nullptr if missing or of another type.
+    template <typename T>
+    T* findChildAs(unsigned int id) const
+    {
+        return dynamic_cast<T*>(findChild(id));
+    }
 
     /*!
     \brief
