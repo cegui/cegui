@@ -197,7 +197,7 @@ void FalagardEditbox::update(float elapsed)
     WindowRenderer::update(elapsed);
 
     // Only do the update if we absolutely have to
-    auto w = static_cast<const Editbox*>(d_window);
+    auto w = static_cast<const EditboxBase*>(d_window);
     if (d_blinkCaret && !w->isReadOnly() && w->hasInputFocus())
     {
         d_caretBlinkElapsed += elapsed;
