@@ -4,6 +4,7 @@
 *************************************************************************/
 /***************************************************************************
  *   Copyright (C) 2004 - 2006 Paul D Turner & The CEGUI Development Team
+ *   Copyright (C) 2027 Florian Richter
  *
  *   Permission is hereby granted, free of charge, to any person obtaining
  *   a copy of this software and associated documentation files (the
@@ -27,15 +28,22 @@
 #ifndef _CEGUISubscriberSlot_h_
 #define _CEGUISubscriberSlot_h_
 
-#include "CEGUI/FreeFunctionSlot.h"
-#include "CEGUI/MemberFunctionSlot.h"
-#include "CEGUI/FunctorCopySlot.h"
-#include "CEGUI/FunctorPointerSlot.h"
-#include "CEGUI/FunctorReferenceSlot.h"
+#include "CEGUI/Base.h"
 #include "CEGUI/FunctorReferenceBinder.h"
+
+#include <cstddef>
+#include <functional>
+#include <type_traits>
+#include <utility>
+
+#if defined(_MSC_VER)
+#   pragma warning(push)
+#   pragma warning(disable : 4251)
+#endif
 
 namespace CEGUI
 {
+class EventArgs;
 
 /*!
 \brief
@@ -48,155 +56,169 @@ namespace CEGUI
 */
 class CEGUIEXPORT SubscriberSlot
 {
+    template <typename T>
+    struct IsFunctorReferenceBinder : std::false_type {};
+    template <typename T>
+    struct IsFunctorReferenceBinder<FunctorReferenceBinder<T>> : std::true_type {};
+
 public:
-    /*!
-    \brief
-        Default constructor.  Creates a SubscriberSlot with no bound slot.
-    */
-    SubscriberSlot();
+    SubscriberSlot() = default;
+    SubscriberSlot(std::nullptr_t) noexcept {}
+    ~SubscriberSlot() = default;
 
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a free function.
-    */
-    SubscriberSlot(FreeFunctionSlot::SlotFunction* func);
+    SubscriberSlot(bool (*func)(const EventArgs&))
+    {
+        if (func)
+            d_functor = func;
+    }
 
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a free function.
+    SubscriberSlot(void (*func)(const EventArgs&))
+    {
+        if (func)
+            d_functor = [func](const EventArgs& args) -> bool { func(args); return true; };
+    }
 
-    \note
-        The handler doesn't have to return bool. True is always returned.
-    */
-    inline SubscriberSlot(FreeFunctionSlotVoid::SlotFunction* func):
-        d_functor_impl(new FreeFunctionSlotVoid(func))
-    {}
+    SubscriberSlot(bool (*func)())
+    {
+        if (func)
+            d_functor = [func](const EventArgs&) -> bool { return func(); };
+    }
 
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a free function.
+    SubscriberSlot(void (*func)())
+    {
+        if (func)
+            d_functor = [func](const EventArgs&) -> bool { func(); return true; };
+    }
 
-    \note
-        The handler doesn't have to take EventArgs. EventArgs are ignored.
-    */
-    inline SubscriberSlot(FreeFunctionSlotNoArgs::SlotFunction* func):
-        d_functor_impl(new FreeFunctionSlotNoArgs(func))
-    {}
+    template <typename T>
+    SubscriberSlot(bool (T::*function)(const EventArgs&), T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs& args) -> bool { return (obj->*function)(args); };
+    }
 
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a free function.
+    template <typename T>
+    SubscriberSlot(bool (T::*function)(const EventArgs&) const, const T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs& args) -> bool { return (obj->*function)(args); };
+    }
 
-    \note
-        The handler doesn't have to take EventArgs or return bool.
-    */
-    inline SubscriberSlot(FreeFunctionSlotVoidNoArgs::SlotFunction* func):
-        d_functor_impl(new FreeFunctionSlotVoidNoArgs(func))
-    {}
+    template <typename T>
+    SubscriberSlot(void (T::*function)(const EventArgs&), T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs& args) -> bool { (obj->*function)(args); return true; };
+    }
 
-    /*!
-    \brief
-        Destructor.  Note this is non-virtual, which should be telling you not
-        to sub-class!
-    */
-    ~SubscriberSlot();
+    template <typename T>
+    SubscriberSlot(void (T::*function)(const EventArgs&) const, const T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs& args) -> bool { (obj->*function)(args); return true; };
+    }
 
-    /*!
-    \brief
-        Invokes the slot functor that is bound to this Subscriber.  Returns
-        whatever the slot returns, unless there is not slot bound when false is
-        always returned.
-    */
+    template <typename T>
+    SubscriberSlot(bool (T::*function)(), T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs&) -> bool { return (obj->*function)(); };
+    }
+
+    template <typename T>
+    SubscriberSlot(bool (T::*function)() const, const T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs&) -> bool { return (obj->*function)(); };
+    }
+
+    template <typename T>
+    SubscriberSlot(void (T::*function)(), T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs&) -> bool { (obj->*function)(); return true; };
+    }
+
+    template <typename T>
+    SubscriberSlot(void (T::*function)() const, const T* obj)
+    {
+        if (function && obj)
+            d_functor = [function, obj](const EventArgs&) -> bool { (obj->*function)(); return true; };
+    }
+
+    template <typename T>
+    SubscriberSlot(const FunctorReferenceBinder<T>& binder)
+    {
+        T& functor = binder.d_functor;
+        d_functor = [&functor](const EventArgs& args) -> bool { return invokeFunctor(functor, args); };
+    }
+
+    template <typename T, typename = std::enable_if_t<
+        !std::is_same_v<std::decay_t<T>, SubscriberSlot> &&
+        !std::is_same_v<std::decay_t<T>, std::nullptr_t> &&
+        !std::is_pointer_v<std::decay_t<T>> &&
+        !IsFunctorReferenceBinder<std::decay_t<T>>::value>>
+    SubscriberSlot(T&& functor)
+    {
+        using Fn = std::decay_t<T>;
+        if constexpr (std::is_same_v<Fn, std::function<bool(const EventArgs&)>>)
+            d_functor = std::forward<T>(functor);
+        else
+            d_functor = [f = std::forward<T>(functor)](const EventArgs& args) mutable -> bool { return invokeFunctor(f, args); };
+    }
+
+    template <typename T, typename = std::enable_if_t<!std::is_function_v<T>>>
+    SubscriberSlot(T* functor)
+    {
+        if (functor)
+            d_functor = [functor](const EventArgs& args) -> bool { return invokeFunctor(*functor, args); };
+    }
+
+    //! Invokes the bound functor and returns whether the event was handled.
     bool operator()(const EventArgs& args) const
     {
-        return (*d_functor_impl)(args);
+        return d_functor ? d_functor(args) : false;
     }
 
-    /*!
-    \brief
-        Returns whether the SubscriberSlot is internally connected (bound).
-    */
+    //! Returns whether a callable is bound to SubscriberSlot.
     bool connected() const
     {
-        return d_functor_impl != nullptr;
+        return static_cast<bool>(d_functor);
     }
 
-    /*!
-    \brief
-        Disconnects the slot internally and performs any required cleanup
-        operations.
-    */
-    void cleanup();
-
-    // templatised constructors
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a member function.
-    */
-    template<typename T>
-    SubscriberSlot(bool (T::*function)(const EventArgs&), T* obj) :
-        d_functor_impl(new MemberFunctionSlot<T>(function, obj))
-    {}
-
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a member function.
-    */
-    template<typename T>
-    SubscriberSlot(void (T::*function)(const EventArgs&), T* obj) :
-        d_functor_impl(new MemberFunctionSlotVoid<T>(function, obj))
-    {}
-
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a member function.
-    */
-    template<typename T>
-    SubscriberSlot(bool (T::*function)(), T* obj) :
-        d_functor_impl(new MemberFunctionSlotNoArgs<T>(function, obj))
-    {}
-
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a member function.
-    */
-    template<typename T>
-    SubscriberSlot(void (T::*function)(), T* obj) :
-        d_functor_impl(new MemberFunctionSlotVoidNoArgs<T>(function, obj))
-    {}
-
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a functor object reference.
-    */
-    template<typename T>
-    SubscriberSlot(const FunctorReferenceBinder<T>& binder) :
-        d_functor_impl(new FunctorReferenceSlot<T>(binder.d_functor))
-    {}
-
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a copy of a functor object.
-    */
-    template<typename T>
-    SubscriberSlot(const T& functor) :
-        d_functor_impl(new FunctorCopySlot<T>(functor))
-    {}
-
-    /*!
-    \brief
-        Creates a SubscriberSlot that is bound to a functor pointer.
-    */
-    template<typename T>
-    SubscriberSlot(T* functor) :
-        d_functor_impl(new FunctorPointerSlot<T>(functor))
-    {}
+    //! Releases the bound callable.
+    void cleanup()
+    {
+        d_functor = nullptr;
+    }
 
 private:
-    //! Points to the internal functor object to which we are bound
-    SlotFunctorBase<EventArgs>* d_functor_impl;
+    template <typename Fn>
+    static bool invokeFunctor(Fn& functor, const EventArgs& args)
+    {
+        if constexpr (std::is_invocable_r_v<bool, Fn&, const EventArgs&>)
+            return functor(args);
+        else if constexpr (std::is_invocable_v<Fn&, const EventArgs&>)
+        {
+            functor(args);
+            return true;
+        }
+        else if constexpr (std::is_invocable_r_v<bool, Fn&>)
+            return functor();
+        else
+        {
+            functor();
+            return true;
+        }
+    }
+
+    std::function<bool(const EventArgs&)> d_functor;
 };
 
-} // End of  CEGUI namespace section
+} // End of CEGUI namespace section
 
-#endif  // end of guard _CEGUISubscriberSlot_h_
+#if defined(_MSC_VER)
+#   pragma warning(pop)
+#endif
+
+#endif // end of guard _CEGUISubscriberSlot_h_

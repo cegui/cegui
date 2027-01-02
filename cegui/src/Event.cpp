@@ -57,7 +57,7 @@ Event::Connection Event::subscribe(const Event::Subscriber& slot)
 //----------------------------------------------------------------------------//
 Event::Connection Event::subscribe(Event::Group group, const Event::Subscriber& slot)
 {
-    Event::Connection c(new BoundSlot(group, slot, *this));
+    Event::Connection c = std::make_shared<BoundSlot>(group, slot, *this);
     d_slots.insert(std::pair<Group, Connection>(group, c));
     return c;
 }
@@ -80,7 +80,7 @@ void Event::unsubscribeAll()
             d_hasDisconnectedSlots = true;
         }
         else
-            groupAndSlot.second->d_subscriber->cleanup();
+            groupAndSlot.second->d_subscriber.cleanup();
     }
 
     if (!d_invocationDepth)
@@ -129,7 +129,7 @@ void Event::operator()(EventArgs& args)
         Connection curr = it->second;
 
         // Call the handler
-        if (curr && (*curr->d_subscriber)(args))
+        if (curr && curr->d_subscriber(args))
             ++args.handled;
 
         if (guard.sentinel.destroyed)
@@ -160,7 +160,7 @@ void Event::unsubscribe(const BoundSlot& slot)
         {
             // Remove the connection before destroying captures that may call back into the event.
             auto disconnected = d_slots.extract(it);
-            disconnected.mapped()->d_subscriber->cleanup();
+            disconnected.mapped()->d_subscriber.cleanup();
         }
     }
 }

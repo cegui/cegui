@@ -92,7 +92,6 @@ using namespace CEGUI;
 
 // events subscriber base class as PySubscriber
 %feature("director") PySubscriber;
-%include "CEGUI/SlotFunctorBase.h"
 %include "CEGUI/SubscriberSlot.h"
 %inline %{
 	#include "CEGUI/SubscriberSlot.h"

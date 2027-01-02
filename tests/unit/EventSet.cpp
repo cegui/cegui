@@ -272,11 +272,6 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         connection->disconnect();
     }
 
-// These should! be fixed!:
-#   if 0
-
-// C++11 only!
-#   if defined(__GXX_EXPERIMENTAL_CXX0X__) || __cplusplus >= 201103L
     {
         CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind(&freeFunctionSubscriberOtherArgs, std::placeholders::_1, 14));
         args.d_targetValue = 14;
@@ -285,23 +280,19 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         connection->disconnect();
     }
     {
-        CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind<void>(&freeFunctionSubscriberFirstOtherArgs, 15, std::placeholders::_1));
+        CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind(&freeFunctionSubscriberFirstOtherArgs, 15, std::placeholders::_1));
         args.d_targetValue = 15;
         set.fireEvent(eventName, args);
         BOOST_TEST(g_GlobalEventValue == 15);
         connection->disconnect();
     }
     {
-        // TODO: why do we need to tell std::bind about the return type when boost::bind can figure it out?
-        CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind<bool>(&freeFunctionSubscriberJustOtherArgs, 16));
+        CEGUI::Event::Connection connection = set.subscribeEvent(eventName, std::bind(&freeFunctionSubscriberJustOtherArgs, 16));
         args.d_targetValue = 16;
         set.fireEvent(eventName, args);
         BOOST_TEST(g_GlobalEventValue == 16);
         connection->disconnect();
     }
-#   endif
-
-#   endif
 
 #   ifdef CEGUI_TEST_BOOST_BIND
     // broken on g++ 5.1.1
@@ -452,6 +443,27 @@ BOOST_AUTO_TEST_CASE(Subscribing)
         set.fireEvent(eventName, args);
         BOOST_TEST(g_GlobalEventValue == 43);
         connection->disconnect();
+    }
+    {
+        FunctorSubscriber functor;
+        CEGUI::Event::Connection connection = set.subscribeEvent(eventName, CEGUI::Event::Subscriber(CEGUI::FunctorReferenceBinder<FunctorSubscriber>(functor)));
+        args.d_targetValue = 44;
+        set.fireEvent(eventName, args);
+        BOOST_TEST(g_GlobalEventValue == 44);
+        connection->disconnect();
+    }
+    {
+        FunctorSubscriberConst functor;
+        CEGUI::Event::Connection connection = set.subscribeEvent(eventName, CEGUI::Event::Subscriber(&functor));
+        args.d_targetValue = 45;
+        set.fireEvent(eventName, args);
+        BOOST_TEST(g_GlobalEventValue == 45);
+        connection->disconnect();
+    }
+    {
+        const CEGUI::SubscriberSlot emptySlot(nullptr);
+        BOOST_TEST(!emptySlot.connected());
+        BOOST_TEST(!emptySlot(args));
     }
 #endif
 }

@@ -31,6 +31,7 @@ Breaking changes:
     - New tag "letter-spacing" sets the additional space between characters in pixels, for example [letter-spacing='2']. Negative values move them closer together.
     - Any vertical formatting now affects images, text and widgets, no difference between "vert-image-formatting" and "vert-text-formatting"
 - Event renamed: EventRenderedStringParserChanged -> EventTextParserChanged
+- SubscriberSlot uses std::function. Removed SlotFunctorBase, FreeFunctionSlot, MemberFunctionSlot, FunctorCopySlot, FunctorPointerSlot and FunctorReferenceSlot.
 - Method moved and renamed: LayoutContainer::getIdxOfChild -> Window::getChildIndex
 - "Idx" is replaced with "Index" in many method names
 - EventParentSized event is removed, subscribe to parent's EventSized

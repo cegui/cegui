@@ -77,7 +77,7 @@ public:
         Returns whether the slot which this object is tracking is still
         internally connected to the event.
     */
-    bool connected() const { return d_subscriber && d_subscriber->connected(); }
+    bool connected() const { return d_event && d_subscriber.connected(); }
 
     /*!
     \brief
@@ -99,7 +99,7 @@ public:
         - true if the BoundSlot objects represent the same connection.
         - false if the BoundSlot objects represent different connections.
     */
-    bool operator ==(const BoundSlot& other) const { return d_subscriber == other.d_subscriber; }
+    bool operator ==(const BoundSlot& other) const { return this == &other; }
 
     /*!
     \brief
@@ -118,9 +118,9 @@ private:
 
     friend class Event;
 
-    Group           d_group;        //! The group the slot subscription used.
-    std::unique_ptr<SubscriberSlot> d_subscriber; //! The actual slot object.
-    Event*          d_event;        //! The event to which the slot was attached
+    Group           d_group;        //!< The group the slot subscription used.
+    SubscriberSlot  d_subscriber;   //!< The actual slot object.
+    Event*          d_event;        //!< The event to which the slot was attached.
 };
 
 } // End of  CEGUI namespace section

@@ -317,25 +317,13 @@ def( "subscribeEvent", &EventSet_subscribeEvent);
     # ForwardRefs.h
     # hell no
 
-    # FreeFunctionSlot.h
-    # handled differently elsewhere, see EventSet
-
     # FreeTypeFont.h
     # not interesting for python
 
     # FribidiVisualMapping.h
     # not interesting for python
 
-    # FunctorCopySlot.h
-    # handled differently elsewhere, see EventSet
-
-    # FunctorPointerSlot.h
-    # handled differently elsewhere, see EventSet
-
     # FunctorReferenceBinder.h
-    # handled differently elsewhere, see EventSet
-
-    # FunctorReferenceSlot.h
     # handled differently elsewhere, see EventSet
 
     # GeometryBuffer.h
@@ -400,9 +388,6 @@ def( "subscribeEvent", &EventSet_subscribeEvent);
 
     loggingLevelEnum = CEGUI_ns.enum("LoggingLevel")
     loggingLevelEnum.include()
-
-    # MemberFunctionSlot.h
-    # sorted elsewhere, see EventSet
 
     # MinibidiVisualMapping.h
     # not needed for python
@@ -575,9 +560,6 @@ def( "subscribeEvent", &EventSet_subscribeEvent);
     # UDim doesn't have the necessary operators for this
     usize.member_function("clamp").exclude()
     usize.member_function("scaleToAspect").exclude()
-
-    # SlotFunctorBase.h
-    # not needed in python
 
     # String.h
     string = CEGUI_ns.class_("String")
