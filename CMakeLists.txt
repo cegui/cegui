@@ -539,6 +539,8 @@ if (NOT Boost_UNIT_TEST_FRAMEWORK_FOUND AND Boost_INCLUDE_DIR AND EXISTS "${Boos
 endif()
 cmake_dependent_option( CEGUI_BUILD_TESTS "Specifies whether to build the unit tests." FALSE "Boost_UNIT_TEST_FRAMEWORK_FOUND" FALSE )
 
+cmake_dependent_option( CEGUI_BUILD_OPENGL3_TESTS "Specifies whether to build the tests of the OpenGL 3 renderer, which need EGL but no display." FALSE "CEGUI_BUILD_TESTS;CEGUI_BUILD_DYNAMIC_CONFIGURATION;CEGUI_BUILD_RENDERER_OPENGL3;CEGUI_USE_EPOXY" FALSE )
+
 cmake_dependent_option( CEGUI_BUILD_PERFORMANCE_TESTS "Specifies whether to build the performance tests." FALSE "Boost_UNIT_TEST_FRAMEWORK_FOUND;Boost_TIMER_FOUND" FALSE )
 
 # sanity check on unit tests

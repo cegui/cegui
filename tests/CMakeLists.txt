@@ -5,6 +5,10 @@ if (CEGUI_BUILD_TESTS)
     add_subdirectory(unit)
 endif()
 
+if (CEGUI_BUILD_OPENGL3_TESTS)
+    add_subdirectory(opengl3)
+endif()
+
 if (CEGUI_BUILD_PERFORMANCE_TESTS)
     add_subdirectory(performance)
 endif()

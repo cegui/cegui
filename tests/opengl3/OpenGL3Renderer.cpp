@@ -1,0 +1,364 @@
+/***************************************************************************
+ *   Copyright (C) 2027 Florian Richter
+ *
+ *   Permission is hereby granted, free of charge, to any person obtaining
+ *   a copy of this software and associated documentation files (the
+ *   "Software"), to deal in the Software without restriction, including
+ *   without limitation the rights to use, copy, modify, merge, publish,
+ *   distribute, sublicense, and/or sell copies of the Software, and to
+ *   permit persons to whom the Software is furnished to do so, subject to
+ *   the following conditions:
+ *
+ *   The above copyright notice and this permission notice shall be
+ *   included in all copies or substantial portions of the Software.
+ *
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ *   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *   IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ *   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *   OTHER DEALINGS IN THE SOFTWARE.
+ ***************************************************************************/
+#define BOOST_TEST_MODULE CEGUIOpenGL3Tests
+
+#ifdef CEGUI_BOOST_TEST_HEADER_ONLY
+#   include <boost/test/included/unit_test.hpp>
+#else
+#   include <boost/test/unit_test.hpp>
+#endif
+
+#include "HeadlessContext.h"
+
+#include "CEGUI/CEGUI.h"
+#include "CEGUI/RendererModules/OpenGL/GL3Renderer.h"
+
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <memory>
+#include <string>
+#include <vector>
+
+#ifndef CEGUI_SAMPLE_DATAPATH
+#   define CEGUI_SAMPLE_DATAPATH "../../datafiles"
+#endif
+
+using namespace CEGUI;
+
+namespace
+{
+constexpr int Width = 800;
+constexpr int Height = 600;
+
+using Pixel = std::array<int, 3>;
+
+//! Pixels of a finished frame, the first row is at the top
+class Picture
+{
+public:
+    //! Reads the pixels of the current framebuffer.
+    Picture() : d_pixels(Width * Height * 3)
+    {
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glReadPixels(0, 0, Width, Height, GL_RGB, GL_UNSIGNED_BYTE, d_pixels.data());
+    }
+
+    Pixel at(int x, int y) const
+    {
+        const unsigned char* pixel = &d_pixels[((Height - 1 - y) * Width + x) * 3];
+        return { pixel[0], pixel[1], pixel[2] };
+    }
+
+    //! Writes the picture into the folder CEGUI_TEST_PICTURES if it is set, for example to compare two versions of CEGUI.
+    void save(const std::string& name) const
+    {
+        const char* const folder = std::getenv("CEGUI_TEST_PICTURES");
+        if (!folder)
+            return;
+
+        std::ofstream file(std::string(folder) + "/" + name + ".ppm", std::ios::binary);
+        file << "P6 " << Width << " " << Height << " 255\n";
+        for (int y = Height - 1; y >= 0; --y)
+            file.write(reinterpret_cast<const char*>(&d_pixels[y * Width * 3]), Width * 3);
+    }
+
+private:
+    std::vector<unsigned char> d_pixels;
+};
+
+//! Checks a colour with a tolerance for the rounding of different drivers.
+void checkPixel(const Picture& picture, int x, int y, const Pixel& expected)
+{
+    const Pixel pixel = picture.at(x, y);
+    for (size_t i = 0; i < 3; ++i)
+        BOOST_CHECK_MESSAGE(std::abs(pixel[i] - expected[i]) <= 2, "pixel " << x << "," << y << " channel " << i <<
+            " is " << pixel[i] << " instead of " << expected[i]);
+}
+
+//! Runs CEGUI with the OpenGL 3 renderer and checks at the end that no OpenGL error happened.
+struct OpenGL3Fixture
+{
+    OpenGL3Fixture() :
+        d_renderer(OpenGL3Renderer::bootstrapSystem(Sizef(Width, Height))),
+        d_context(System::getSingleton().createGUIContext(d_renderer.getDefaultRenderTarget()))
+    {
+        HeadlessContext::instance().resetErrorCount();
+
+        const char* const path = std::getenv("CEGUI_SAMPLE_DATAPATH");
+        const std::string dataPath = path ? path : CEGUI_SAMPLE_DATAPATH;
+        auto& provider = static_cast<DefaultResourceProvider&>(*System::getSingleton().getResourceProvider());
+        for (const char* group : { "animations", "fonts", "imagesets", "layouts", "looknfeel", "schemes", "xml_schemas" })
+            provider.setResourceGroupDirectory(group, dataPath + "/" + group + "/");
+
+        AnimationManager::setDefaultResourceGroup("animations");
+        Font::setDefaultResourceGroup("fonts");
+        ImageManager::setImagesetDefaultResourceGroup("imagesets");
+        Scheme::setDefaultResourceGroup("schemes");
+        WidgetLookManager::setDefaultResourceGroup("looknfeel");
+        WindowManager::setDefaultResourceGroup("layouts");
+    }
+
+    ~OpenGL3Fixture()
+    {
+        OpenGL3Renderer::destroySystem();
+        BOOST_CHECK_EQUAL(HeadlessContext::instance().getErrorCount(), 0);
+    }
+
+    static void clear()
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, Width, Height);
+        glDisable(GL_SCISSOR_TEST);
+        glClearColor(0.f, 0.f, 0.f, 1.f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    }
+
+    //! Draws the geometry buffers in their order into an empty picture.
+    Picture draw(const std::vector<GeometryBuffer*>& buffers)
+    {
+        clear();
+        RenderingSurface surface(d_renderer.getDefaultRenderTarget());
+        surface.addGeometryBuffers(RenderQueueID::Base, buffers);
+        d_renderer.beginRendering();
+        surface.draw();
+        d_renderer.endRendering();
+        return Picture();
+    }
+
+    //! Draws all windows into an empty picture.
+    Picture drawWindows()
+    {
+        clear();
+        System::getSingleton().injectTimePulse(0.1f);
+        d_context.injectTimePulse(0.1f);
+        System::getSingleton().renderAllGUIContexts();
+        WindowManager::getSingleton().cleanDeadPool();
+        return Picture();
+    }
+
+    GeometryBuffer& createRectangle(const Rectf& area, const glm::vec4& colour)
+    {
+        GeometryBuffer& buffer = d_renderer.createGeometryBufferColoured();
+        std::vector<ColouredVertex> vertices;
+        for (const glm::vec2& corner : getCorners(area))
+            vertices.emplace_back(glm::vec3(corner, 0.f), colour);
+        buffer.appendGeometry(vertices.data(), vertices.size());
+        return buffer;
+    }
+
+    GeometryBuffer& createRectangle(const Rectf& area, const Texture& texture, const glm::vec4& colour = glm::vec4(1.f))
+    {
+        GeometryBuffer& buffer = d_renderer.createGeometryBufferTextured();
+        buffer.setMainTexture(&texture);
+        std::vector<TexturedColouredVertex> vertices;
+        for (const glm::vec2& corner : getCorners(area))
+            vertices.emplace_back(glm::vec3(corner, 0.f), colour,
+                glm::vec2(corner.x == area.left() ? 0.f : 1.f, corner.y == area.top() ? 0.f : 1.f));
+        buffer.appendGeometry(vertices.data(), vertices.size());
+        return buffer;
+    }
+
+    //! Creates a texture with a red, a green, a blue and a white pixel.
+    Texture& createTexture()
+    {
+        const unsigned char pixels[] = { 255, 0, 0, 255,  0, 255, 0, 255,  0, 0, 255, 255,  255, 255, 255, 255 };
+        Texture& texture = d_renderer.createTexture("colours");
+        texture.loadFromMemory(pixels, Sizef(2.f, 2.f), Texture::PixelFormat::Rgba);
+        return texture;
+    }
+
+    Renderer& d_renderer;
+    GUIContext& d_context;
+
+private:
+    static std::array<glm::vec2, 6> getCorners(const Rectf& area)
+    {
+        const glm::vec2 topLeft(area.left(), area.top()), bottomLeft(area.left(), area.bottom());
+        const glm::vec2 topRight(area.right(), area.top()), bottomRight(area.right(), area.bottom());
+        return { topLeft, bottomLeft, bottomRight, topRight, topLeft, bottomRight };
+    }
+};
+
+//! Tells Boost.Test to skip the tests on computers without OpenGL.
+boost::test_tools::assertion_result hasOpenGL(boost::unit_test::test_unit_id)
+{
+    return HeadlessContext::instance().isValid();
+}
+
+}
+
+BOOST_AUTO_TEST_SUITE(OpenGL3, *boost::unit_test::precondition(hasOpenGL))
+
+BOOST_FIXTURE_TEST_CASE(DrawsColouredGeometryWithAlpha, OpenGL3Fixture)
+{
+    GeometryBuffer& opaque = createRectangle(Rectf(10, 10, 110, 60), glm::vec4(1.f, 0.f, 0.f, 1.f));
+    GeometryBuffer& transparent = createRectangle(Rectf(60, 10, 160, 60), glm::vec4(0.f, 0.f, 1.f, 1.f));
+    transparent.setAlpha(0.5f);
+
+    const Picture picture = draw({ &opaque, &transparent });
+    checkPixel(picture, 30, 30, { 255, 0, 0 });
+    checkPixel(picture, 80, 30, { 128, 0, 128 });
+    checkPixel(picture, 140, 30, { 0, 0, 128 });
+    checkPixel(picture, 30, 70, { 0, 0, 0 });
+}
+
+BOOST_FIXTURE_TEST_CASE(DrawsTexturedGeometry, OpenGL3Fixture)
+{
+    const Texture& texture = createTexture();
+    const Picture picture = draw({ &createRectangle(Rectf(10, 10, 110, 110), texture),
+        &createRectangle(Rectf(200, 10, 300, 110), texture, glm::vec4(0.5f, 1.f, 1.f, 1.f)) });
+
+    checkPixel(picture, 15, 15, { 255, 0, 0 });
+    checkPixel(picture, 105, 15, { 0, 255, 0 });
+    checkPixel(picture, 15, 105, { 0, 0, 255 });
+    checkPixel(picture, 105, 105, { 255, 255, 255 });
+    checkPixel(picture, 295, 105, { 128, 255, 255 });
+}
+
+BOOST_FIXTURE_TEST_CASE(KeepsTheOrderOfColouredAndTexturedGeometry, OpenGL3Fixture)
+{
+    const Texture& texture = createTexture();
+    const Picture picture = draw({ &createRectangle(Rectf(0, 0, 90, 30), glm::vec4(1.f, 1.f, 0.f, 1.f)),
+        &createRectangle(Rectf(30, 0, 60, 30), texture), &createRectangle(Rectf(50, 0, 60, 30), glm::vec4(0.f, 1.f, 1.f, 1.f)) });
+
+    checkPixel(picture, 15, 15, { 255, 255, 0 });
+    checkPixel(picture, 33, 3, { 255, 0, 0 });
+    checkPixel(picture, 55, 15, { 0, 255, 255 });
+    checkPixel(picture, 75, 15, { 255, 255, 0 });
+}
+
+BOOST_FIXTURE_TEST_CASE(ClipsAndMovesGeometry, OpenGL3Fixture)
+{
+    GeometryBuffer& buffer = createRectangle(Rectf(0, 0, 100, 100), glm::vec4(0.f, 1.f, 0.f, 1.f));
+    buffer.setTranslation(glm::vec3(50.f, 20.f, 0.f));
+    buffer.setClippingRegion(Rectf(0, 0, 90, 100)); // screen pixels, does not move with the geometry
+    buffer.setClippingActive(true);
+
+    const Picture picture = draw({ &buffer });
+    checkPixel(picture, 49, 50, { 0, 0, 0 });
+    checkPixel(picture, 51, 21, { 0, 255, 0 });
+    checkPixel(picture, 89, 50, { 0, 255, 0 });
+    checkPixel(picture, 91, 50, { 0, 0, 0 });
+}
+
+BOOST_FIXTURE_TEST_CASE(DrawsIntoATextureTarget, OpenGL3Fixture)
+{
+    TextureTarget& target = *d_renderer.createTextureTarget(false);
+    target.declareRenderSize(Sizef(64.f, 32.f));
+    target.clear();
+
+    d_renderer.beginRendering();
+    {
+        RenderingSurface surface(target);
+        surface.addGeometryBuffer(RenderQueueID::Base, createRectangle(Rectf(0, 0, 32, 32), glm::vec4(1.f, 0.5f, 0.f, 1.f)));
+        surface.draw();
+    }
+    d_renderer.endRendering();
+
+    GeometryBuffer& buffer = d_renderer.createGeometryBufferTextured();
+    const Texture& texture = target.getTexture();
+    const float bottom = 32.f / texture.getSize().d_height;
+    const float middle = 32.f / texture.getSize().d_width;
+    const float y0 = target.getOwner().isTexCoordSystemFlipped() ? 1.f : 0.f;
+    const float y1 = target.getOwner().isTexCoordSystemFlipped() ? 1.f - bottom : bottom;
+    const auto vertex = [](float x, float y, float u, float v) { return TexturedColouredVertex(glm::vec3(x, y, 0.f), glm::vec4(1.f), glm::vec2(u, v)); };
+    const TexturedColouredVertex vertices[] = {
+        vertex(100, 100, 0, y0), vertex(100, 132, 0, y1), vertex(164, 132, 2 * middle, y1),
+        vertex(164, 100, 2 * middle, y0), vertex(100, 100, 0, y0), vertex(164, 132, 2 * middle, y1) };
+    buffer.setMainTexture(&texture);
+    buffer.setBlendMode(BlendMode::RttPremultiplied);
+    buffer.appendGeometry(vertices, 6);
+
+    const Picture picture = draw({ &buffer });
+    checkPixel(picture, 110, 116, { 255, 128, 0 });
+    checkPixel(picture, 150, 116, { 0, 0, 0 });
+
+    d_renderer.destroyTextureTarget(&target);
+}
+
+BOOST_FIXTURE_TEST_CASE(DrawsWindows, OpenGL3Fixture)
+{
+    SchemeManager::getSingleton().createFromFile("TaharezLook.scheme");
+    SchemeManager::getSingleton().createFromFile("WindowsLook.scheme");
+    FontManager::getSingleton().createFromFile("DejaVuSans-12.font");
+
+    d_context.initDefaultInputSemantics();
+    d_context.setDefaultFont("DejaVuSans-12");
+    Window& root = *WindowManager::getSingleton().createWindow("DefaultWindow");
+    d_context.setRootWindow(&root);
+
+    const auto create = [](Window& parent, const String& type, const String& name, const Rectf& area, const String& text) -> Window& {
+        Window& window = *parent.createChild(type, name);
+        window.setArea(cegui_absdim(area.left()), cegui_absdim(area.top()), cegui_absdim(area.getWidth()), cegui_absdim(area.getHeight()));
+        window.setText(text);
+        return window;
+    };
+
+    Window& frame = create(root, "TaharezLook/FrameWindow", "frame", Rectf(20, 20, 380, 280), "Frame");
+    create(frame, "TaharezLook/Button", "button", Rectf(10, 10, 130, 50), "Button");
+    Window& editbox = create(frame, "TaharezLook/MultiLineEditbox", "editbox", Rectf(10, 60, 310, 180),
+        "Some text\nthat has more lines\nthan the box\ncan show\nat once\nso that it scrolls\nmore");
+
+    Window& text = create(root, "TaharezLook/StaticText", "text", Rectf(400, 20, 770, 140),
+        "[bg-colour='FF2040FF']Background[bg-colour='00000000'] and [colour='FFFF4040']red[colour='FFFFFFFF'] [underline='true']underlined");
+
+    Window& rotated = create(root, "TaharezLook/FrameWindow", "rotated", Rectf(450, 200, 730, 420), "Rotated");
+    rotated.setUsingAutoRenderingSurface(true);
+    rotated.setRotation(glm::angleAxis(0.4f, glm::vec3(0.f, 0.f, 1.f)));
+    Window& rotatedButton = create(rotated, "WindowsLook/Button", "button", Rectf(20, 40, 170, 80), "In a texture");
+
+    Window& tabs = create(root, "TaharezLook/TabControl", "tabs", Rectf(20, 320, 380, 560), "");
+    for (const char* name : { "One", "Two", "Three" })
+    {
+        Window& page = *tabs.createChild("DefaultWindow", name);
+        page.setSize(USize(cegui_reldim(1.f), cegui_reldim(1.f)));
+        page.setText(name);
+        create(page, "TaharezLook/Checkbox", "checkbox", Rectf(10, 10, 160, 40), name);
+    }
+
+    const Picture first = drawWindows();
+    first.save("windows1");
+    BOOST_CHECK(first.at(200, 30) != (Pixel{ 0, 0, 0 })); // title of the frame
+    BOOST_CHECK(first.at(590, 310) != (Pixel{ 0, 0, 0 })); // rotated window
+    BOOST_CHECK(first.at(790, 590) == (Pixel{ 0, 0, 0 }));
+
+    d_context.injectMousePosition(70.f, 75.f);
+    drawWindows().save("windows2");
+
+    rotated.setRotation(glm::angleAxis(-0.3f, glm::vec3(0.f, 0.f, 1.f)));
+    rotatedButton.setText("Changed");
+    frame.setText("Changed frame");
+    drawWindows().save("windows3");
+
+    root.destroyChild(&text);
+    editbox.setText("short");
+    tabs.hide();
+    const Picture last = drawWindows();
+    last.save("windows4");
+    BOOST_CHECK(last.at(600, 30) == (Pixel{ 0, 0, 0 })); // destroyed text
+    BOOST_CHECK(last.at(200, 450) == (Pixel{ 0, 0, 0 })); // hidden tabs
+}
+
+BOOST_AUTO_TEST_SUITE_END()
