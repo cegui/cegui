@@ -41,25 +41,23 @@ namespace CEGUI
 class CEGUIEXPORT ColourRect
 {
 public:
-	/*!
-	\brief
-		Default constructor
-	*/
-	ColourRect(void);
+	constexpr ColourRect() = default;
+	constexpr ColourRect(const ColourRect&) = default;
+	constexpr ColourRect& operator=(const ColourRect&) = default;
 
+	constexpr ColourRect(const Colour& col) :
+		d_top_left(col),
+		d_top_right(col),
+		d_bottom_left(col),
+		d_bottom_right(col)
+	{}
 
-	/*!
-	\brief
-		Constructor for ColourRect objects (via single colour).  Also handles default construction.
-	*/
-	ColourRect(const Colour& col);
-
-
-	/*!
-	\brief
-		Constructor for ColourRect objects
-	*/
-	ColourRect(const Colour& top_left, const Colour& top_right, const Colour& bottom_left, const Colour& bottom_right);
+	constexpr ColourRect(const Colour& top_left, const Colour& top_right, const Colour& bottom_left, const Colour& bottom_right) :
+		d_top_left(top_left),
+		d_top_right(top_right),
+		d_bottom_left(bottom_left),
+		d_bottom_right(bottom_right)
+	{}
 
 
 	/*!

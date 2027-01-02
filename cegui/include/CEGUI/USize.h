@@ -41,42 +41,32 @@ namespace CEGUI
 class USize
 {
 public:
-    inline USize()
-    {}
+    constexpr USize() = default;
 
-    inline USize(const UDim width, const UDim height):
+    constexpr USize(const UDim width, const UDim height):
         d_width(width),
         d_height(height)
     {}
 
-    inline USize(const USize& v):
-        d_width(v.d_width),
-        d_height(v.d_height)
-    {}
+    constexpr USize(const USize&) = default;
+    constexpr USize& operator=(const USize&) = default;
 
-    inline USize& operator=(const USize& other)
-    {
-        d_width = other.d_width;
-        d_height = other.d_height;
-        return *this;
-    }
-
-    inline bool operator==(const USize& other) const
+    constexpr bool operator==(const USize& other) const
     {
         return d_width == other.d_width && d_height == other.d_height;
     }
 
-    inline bool operator!=(const USize& other) const
+    constexpr bool operator!=(const USize& other) const
     {
         return !operator==(other);
     }
 
-    inline USize operator*(const UDim c) const
+    constexpr USize operator*(const UDim c) const
     {
         return USize(d_width * c, d_height * c);
     }
 
-    inline USize operator*(const USize& s) const
+    constexpr USize operator*(const USize& s) const
     {
         return USize(d_width * s.d_width, d_height * s.d_height);
     }

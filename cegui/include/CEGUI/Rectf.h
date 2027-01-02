@@ -44,27 +44,27 @@ namespace CEGUI
 class Rectf
 {
 public:
-    Rectf() = default;
+    constexpr Rectf() = default;
 
-    inline Rectf(float left, float top, float right, float bottom):
+    constexpr Rectf(float left, float top, float right, float bottom):
         d_min(left, top),
         d_max(right, bottom)
     {}
 
-    inline Rectf(const glm::vec2& min, const glm::vec2& max):
+    constexpr Rectf(const glm::vec2& min, const glm::vec2& max):
         d_min(min),
         d_max(max)
     {}
 
-    inline Rectf(const glm::vec2& pos, const Sizef& size):
+    constexpr Rectf(const glm::vec2& pos, const Sizef& size):
         d_min(pos.x, pos.y),
         d_max(pos.x + size.d_width, pos.y + size.d_height)
     {}
 
-    Rectf(const Rectf&) = default;
-    Rectf(Rectf&&) noexcept = default;
-    Rectf& operator =(const Rectf&) = default;
-    Rectf& operator =(Rectf&&) noexcept = default;
+    constexpr Rectf(const Rectf&) = default;
+    constexpr Rectf(Rectf&&) noexcept = default;
+    constexpr Rectf& operator =(const Rectf&) = default;
+    constexpr Rectf& operator =(Rectf&&) noexcept = default;
 
     inline void left(float v)
     {

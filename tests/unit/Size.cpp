@@ -26,6 +26,15 @@
  ***************************************************************************/
 
 #include "CEGUI/Sizef.h"
+#include "CEGUI/Colour.h"
+#include "CEGUI/ColourRect.h"
+#include "CEGUI/Rectf.h"
+#include "CEGUI/UDim.h"
+#include "CEGUI/URect.h"
+#include "CEGUI/USize.h"
+#include "CEGUI/UVector.h"
+
+#include <type_traits>
 
 #include <boost/test/unit_test.hpp>
 
@@ -85,6 +94,30 @@ BOOST_AUTO_TEST_CASE(AspectRatio)
     a = CEGUI::Sizef(1, 1);
     a.scaleToAspect(CEGUI::AspectMode::Expand, 2.0f / 1.0f);
     BOOST_TEST(a == CEGUI::Sizef(2.0f, 1.0f));
+}
+
+BOOST_AUTO_TEST_CASE(ValueTypesTriviallyCopyableAndConstexpr)
+{
+    static_assert(std::is_trivially_copyable_v<CEGUI::UDim>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::UBox>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::UVector2>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::UVector3>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::USize>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::URect>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::Sizef>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::Rectf>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::Colour>);
+    static_assert(std::is_trivially_copyable_v<CEGUI::ColourRect>);
+
+    constexpr CEGUI::UDim half = 50.f * CEGUI::UDim::percent() + 4.f * CEGUI::UDim::px();
+    constexpr CEGUI::USize usize(half, CEGUI::UDim::relative());
+    constexpr CEGUI::Sizef sz(100.f, 50.f);
+    constexpr CEGUI::Colour white(1.f, 1.f, 1.f, 1.f);
+    constexpr CEGUI::ColourRect rect(white);
+    BOOST_TEST(half == CEGUI::UDim(0.5f, 4.f));
+    BOOST_TEST(usize.d_width == half);
+    BOOST_TEST(sz == CEGUI::Sizef(100.f, 50.f));
+    BOOST_TEST(rect.d_top_left == white);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

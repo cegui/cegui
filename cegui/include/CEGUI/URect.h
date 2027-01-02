@@ -41,36 +41,25 @@ namespace CEGUI
 class URect
 {
 public:
-    inline URect()
-    {}
+    constexpr URect() = default;
 
-    inline URect(const UDim& left, const UDim& top, const UDim& right, const UDim& bottom):
+    constexpr URect(const UDim& left, const UDim& top, const UDim& right, const UDim& bottom):
         d_min(left, top),
         d_max(right, bottom)
     {}
 
-    inline URect(const UVector2& min, const UVector2& max):
+    constexpr URect(const UVector2& min, const UVector2& max):
         d_min(min),
         d_max(max)
     {}
 
-    inline URect(const UVector2& pos, const USize& size):
+    constexpr URect(const UVector2& pos, const USize& size):
         d_min(pos),
         d_max(pos + UVector2(size.d_width, size.d_height))
     {}
 
-    inline URect(const URect& r):
-        d_min(r.d_min),
-        d_max(r.d_max)
-    {}
-
-    inline URect& operator=(const URect& rhs)
-    {
-        d_min = rhs.d_min;
-        d_max = rhs.d_max;
-
-        return *this;
-    }
+    constexpr URect(const URect&) = default;
+    constexpr URect& operator=(const URect&) = default;
 
     inline void left(const UDim& v)
     {

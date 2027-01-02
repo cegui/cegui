@@ -44,25 +44,15 @@ namespace CEGUI
 class UVector2
 {
 public:
-    inline UVector2()
-    {}
-    
-    inline UVector2(const UDim x, const UDim y):
+    constexpr UVector2() = default;
+
+    constexpr UVector2(const UDim x, const UDim y):
         d_x(x),
         d_y(y)
     {}
 
-    inline UVector2(const UVector2& v):
-        d_x(v.d_x),
-        d_y(v.d_y)
-    {}
-
-    inline UVector2& operator=(const UVector2& other)
-    {
-        d_x = other.d_x;
-        d_y = other.d_y;
-        return *this;
-    }
+    constexpr UVector2(const UVector2&) = default;
+    constexpr UVector2& operator=(const UVector2&) = default;
 
     inline UVector2& operator*=(const UVector2& vec)
     {
@@ -96,22 +86,22 @@ public:
         return *this;
     }
 
-    inline UVector2 operator+(const UVector2& vec) const
+    constexpr UVector2 operator+(const UVector2& vec) const
     {
         return UVector2(d_x + vec.d_x, d_y + vec.d_y);
     }
 
-    inline UVector2 operator-(const UVector2& vec) const
+    constexpr UVector2 operator-(const UVector2& vec) const
     {
         return UVector2(d_x - vec.d_x, d_y - vec.d_y);
     }
 
-    inline UVector2 operator*(const UVector2& vec) const
+    constexpr UVector2 operator*(const UVector2& vec) const
     {
         return UVector2(d_x * vec.d_x, d_y * vec.d_y);
     }
 
-    inline UVector2 operator* (const float c) const
+    constexpr UVector2 operator* (const float c) const
     {
         return UVector2(d_x * c, d_y * c);
     }
@@ -218,28 +208,16 @@ public:
 class UVector3
 {
 public:
-    inline UVector3()
-    {}
-    
-    inline UVector3(const UDim x, const UDim y, const UDim z):
+    constexpr UVector3() = default;
+
+    constexpr UVector3(const UDim x, const UDim y, const UDim z):
         d_x(x),
         d_y(y),
         d_z(z)
     {}
 
-    inline UVector3(const UVector3& v):
-        d_x(v.d_x),
-        d_y(v.d_y),
-        d_z(v.d_z)
-    {}
-
-    inline UVector3& operator=(const UVector3& other)
-    {
-        d_x = other.d_x;
-        d_y = other.d_y;
-        d_z = other.d_z;
-        return *this;
-    }
+    constexpr UVector3(const UVector3&) = default;
+    constexpr UVector3& operator=(const UVector3&) = default;
 
     inline UVector3& operator*=(const UVector3& vec)
     {

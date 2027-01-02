@@ -44,36 +44,27 @@ namespace CEGUI
 class Sizef
 {
 public:
-    Sizef(): d_width(0), d_height(0) {}
+    constexpr Sizef(): d_width(0), d_height(0) {}
 
-    Sizef(const float width, const float height):
+    constexpr Sizef(const float width, const float height):
         d_width(width),
         d_height(height)
     {}
 
-    Sizef(const Sizef& v):
-        d_width(v.d_width),
-        d_height(v.d_height)
-    {}
+    constexpr Sizef(const Sizef&) = default;
+    constexpr Sizef& operator=(const Sizef&) = default;
 
-    inline Sizef& operator=(const Sizef& other)
-    {
-        d_width = other.d_width;
-        d_height = other.d_height;
-        return *this;
-    }
-
-    bool operator==(const Sizef& other) const
+    constexpr bool operator==(const Sizef& other) const
     {
         return d_width == other.d_width && d_height == other.d_height;
     }
 
-    bool operator!=(const Sizef& other) const
+    constexpr bool operator!=(const Sizef& other) const
     {
         return !operator==(other);
     }
 
-    Sizef operator*(float c) const
+    constexpr Sizef operator*(float c) const
     {
         return Sizef(d_width * c, d_height * c);
     }

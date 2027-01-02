@@ -35,34 +35,6 @@ namespace CEGUI
 /*************************************************************************
 	Construction & Destruction
 *************************************************************************/
-Colour::Colour(void) :
-	d_alpha(1.0f),
-	d_red(0.0f),
-	d_green(0.0f),
-	d_blue(0.0f),
-	d_argb(0xFF000000),
-	d_argbValid(true)
-{
-}
-
-
-Colour::Colour(const Colour& val)
-{
-	this->operator=(val);
-}
-
-
-Colour::Colour(float red, float green, float blue, float alpha) :
-	d_alpha(alpha),
-	d_red(red),
-	d_green(green),
-	d_blue(blue), 
-    d_argb(0x00000000),
-    d_argbValid(false)
-{
-}
-
-
 Colour::Colour(argb_t argb)
 {
 	setARGB(argb);

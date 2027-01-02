@@ -90,54 +90,45 @@ namespace CEGUI
 class CEGUIEXPORT UDim
 {
 public:
-    inline UDim() :
+    constexpr UDim() :
         d_scale(0),
         d_offset(0)
     {}
-    
-    inline UDim(float scale, float offset):
+
+    constexpr UDim(float scale, float offset):
         d_scale(scale),
         d_offset(offset)
     {}
-        
-    inline UDim(const UDim& v):
-        d_scale(v.d_scale),
-        d_offset(v.d_offset)
-    {}
 
-    inline UDim& operator=(const UDim& other)
-    {
-        d_scale = other.d_scale;
-        d_offset = other.d_offset;
-        return *this;
-    }
+    constexpr UDim(const UDim&) = default;
+    constexpr UDim& operator=(const UDim&) = default;
 
-    inline UDim operator+(const UDim& other) const
+    constexpr UDim operator+(const UDim& other) const
     {
         return UDim(d_scale + other.d_scale, d_offset + other.d_offset);
     }
-    
-    inline UDim operator-(const UDim& other) const
+
+    constexpr UDim operator-(const UDim& other) const
     {
         return UDim(d_scale - other.d_scale, d_offset - other.d_offset);
     }
-    
-    inline UDim operator*(const float val) const
+
+    constexpr UDim operator*(const float val) const
     {
         return UDim(d_scale * val, d_offset * val);
     }
-    
-    inline friend UDim operator*(const float val, const UDim& u)
+
+    constexpr friend UDim operator*(const float val, const UDim& u)
     {
         return UDim(val * u.d_scale, val * u.d_offset);
     }
-    
-    inline UDim operator*(const UDim& other) const
+
+    constexpr UDim operator*(const UDim& other) const
     {
         return UDim(d_scale * other.d_scale, d_offset * other.d_offset);
     }
 
-    inline UDim operator/(const UDim& other) const
+    constexpr UDim operator/(const UDim& other) const
     {
         // division by zero sets component to zero.  Not technically correct
         // but probably better than exceptions and/or NaN values.
@@ -175,12 +166,12 @@ public:
         return *this;
     }
 
-    inline bool operator==(const UDim& other) const
+    constexpr bool operator==(const UDim& other) const
     {
         return d_scale == other.d_scale && d_offset == other.d_offset;
     }
-    
-    inline bool operator!=(const UDim& other) const
+
+    constexpr bool operator!=(const UDim& other) const
     {
         return !operator==(other);
     }
@@ -217,7 +208,7 @@ public:
     /*!
     \brief finger saving convenience method returning UDim(0, 0)
     */
-    inline static UDim zero()
+    constexpr static UDim zero()
     {
         return UDim(0.0f, 0.0f);
     }
@@ -228,7 +219,7 @@ public:
     \note
         Allows quite neat 0.5 * UDim::relative() self documenting syntax
     */
-    inline static UDim relative()
+    constexpr static UDim relative()
     {
         return UDim(1.0f, 0.0f);
     }
@@ -239,7 +230,7 @@ public:
     \note
         Allows quite neat 50 * UDim::percent() self documenting syntax
     */
-    inline static UDim percent()
+    constexpr static UDim percent()
     {
         return UDim(0.01f, 0.0f);
     }
@@ -251,7 +242,7 @@ public:
         Allows quite neat 100 * UDim::px() self documenting syntax,
         you can combine it with UDim::relative() as well (using operator+)
     */
-    inline static UDim px()
+    constexpr static UDim px()
     {
         return UDim(0.0f, 1.0f);
     }
@@ -273,38 +264,34 @@ public:
 class CEGUIEXPORT UBox
 {
 public:
-    UBox():
+    constexpr UBox():
             d_top(),
             d_left(),
             d_bottom(),
             d_right()
     {}
 
-    UBox(const UDim& margin):
+    constexpr UBox(const UDim& margin):
             d_top(margin),
             d_left(margin),
             d_bottom(margin),
             d_right(margin)
     {}
 
-    UBox(const UDim& top, const UDim& left, const UDim& bottom, const UDim& right):
+    constexpr UBox(const UDim& top, const UDim& left, const UDim& bottom, const UDim& right):
             d_top(top),
             d_left(left),
             d_bottom(bottom),
             d_right(right)
     {}
 
-    UBox(const UBox& b):
-            d_top(b.d_top),
-            d_left(b.d_left),
-            d_bottom(b.d_bottom),
-            d_right(b.d_right)
-    {}
+    constexpr UBox(const UBox&) = default;
+    constexpr UBox& operator=(const UBox&) = default;
 
     /*************************************************************************
         Operators
     *************************************************************************/
-    bool operator==(const UBox& rhs) const
+    constexpr bool operator==(const UBox& rhs) const
     {
         return ((d_top == rhs.d_top) &&
                 (d_left == rhs.d_left) &&
@@ -317,16 +304,6 @@ public:
         return !operator==(rhs);
     }
 
-    UBox& operator=(const UBox& rhs)
-    {
-        d_top = rhs.d_top;
-        d_left = rhs.d_left;
-        d_bottom = rhs.d_bottom;
-        d_right = rhs.d_right;
-
-        return *this;
-    }
-    
     UBox operator*(const float val) const
     {
         return UBox(

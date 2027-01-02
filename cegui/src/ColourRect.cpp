@@ -32,42 +32,6 @@
 namespace CEGUI
 {
 /*************************************************************************
-	Constructor
-*************************************************************************/
-ColourRect::ColourRect(const Colour& top_left, const Colour& top_right, const Colour& bottom_left, const Colour& bottom_right) :
-	d_top_left(top_left),
-	d_top_right(top_right),
-	d_bottom_left(bottom_left),
-	d_bottom_right(bottom_right)
-{
-}
-
-
-/*************************************************************************
-	Constructor for ColourRect objects (via single colour).
-*************************************************************************/
-ColourRect::ColourRect(const Colour& col) :
-	d_top_left(col),
-	d_top_right(col),
-	d_bottom_left(col),
-	d_bottom_right(col)
-{
-}
-
-
-/*************************************************************************
-	Default constructor
-*************************************************************************/
-ColourRect::ColourRect(void) :
-	d_top_left(),
-	d_top_right(),
-	d_bottom_left(),
-	d_bottom_right()
-{
-}
-
-
-/*************************************************************************
 	Set the alpha value to use for all four corners of the ColourRect.	
 *************************************************************************/
 void ColourRect::setAlpha(float alpha)

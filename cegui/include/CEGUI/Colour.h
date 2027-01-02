@@ -46,9 +46,23 @@ public:
 	/*************************************************************************
 		Construction & Destruction
 	*************************************************************************/
-	Colour(void);
-	Colour(const Colour& val);
-	Colour(float red, float green, float blue, float alpha = 1.0f);
+	constexpr Colour() :
+		d_alpha(1.0f),
+		d_red(0.0f),
+		d_green(0.0f),
+		d_blue(0.0f),
+		d_argb(0xFF000000),
+		d_argbValid(true)
+	{}
+	constexpr Colour(const Colour&) = default;
+	constexpr Colour(float red, float green, float blue, float alpha = 1.0f) :
+		d_alpha(alpha),
+		d_red(red),
+		d_green(green),
+		d_blue(blue),
+		d_argb(0x00000000),
+		d_argbValid(false)
+	{}
 	Colour(argb_t argb);
 
 	/*************************************************************************
@@ -65,10 +79,10 @@ public:
 		return d_argb;
 	}
 	
-	float	getAlpha(void) const	{return d_alpha;}
-	float	getRed(void) const		{return d_red;}
-	float	getGreen(void) const	{return d_green;}
-	float	getBlue(void) const		{return d_blue;}
+	constexpr float	getAlpha(void) const	{return d_alpha;}
+	constexpr float	getRed(void) const		{return d_red;}
+	constexpr float	getGreen(void) const	{return d_green;}
+	constexpr float	getBlue(void) const		{return d_blue;}
 
     /*!
     \brief
@@ -170,17 +184,7 @@ public:
         return *this;
     }
 
-	inline Colour& operator=(const Colour& val)
-    {
-        d_alpha = val.d_alpha;
-        d_red   = val.d_red;
-        d_green = val.d_green;
-        d_blue  = val.d_blue;
-        d_argb  = val.d_argb;
-        d_argbValid = val.d_argbValid;
-
-        return *this;
-    }
+	constexpr Colour& operator=(const Colour&) = default;
 
 	inline Colour& operator&=(argb_t val)
     {
@@ -263,7 +267,7 @@ public:
 	/*************************************************************************
 		Compare operators
 	*************************************************************************/
-	inline bool operator==(const Colour& rhs) const
+	constexpr bool operator==(const Colour& rhs) const
     {
         return d_red   == rhs.d_red   &&
                d_green == rhs.d_green &&
@@ -271,7 +275,7 @@ public:
                d_alpha == rhs.d_alpha;
     }
 
-	inline bool operator!=(const Colour& rhs) const
+	constexpr bool operator!=(const Colour& rhs) const
     {
         return !(*this == rhs);
     }
@@ -291,7 +295,7 @@ public:
 	//
 	operator argb_t() const		{return getARGB();}
 
-    static argb_t calculateArgb(std::uint8_t alpha, std::uint8_t red,
+    constexpr static argb_t calculateArgb(std::uint8_t alpha, std::uint8_t red,
         std::uint8_t green, std::uint8_t blue)
     {
         return (
