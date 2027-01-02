@@ -2361,6 +2361,10 @@ bool Window::isPropertyBannedFromXML(const Property* property) const
 //----------------------------------------------------------------------------//
 bool Window::isPropertyAtDefault(const Property* property) const
 {
+    // The area of a new window depends on its type and look, so save it even if it is empty
+    if (!d_autoWindow && property->getName() == "Area")
+        return false;
+
     // if we have a looknfeel we examine it for defaults
     if (!d_lookName.empty())
     {

@@ -187,6 +187,18 @@ BOOST_DATA_TEST_CASE(ValuesThatDifferFromTheStartValueAreSaved, bdata::make(Chan
     windows.destroyWindow(window);
 }
 
+// A new window can have another area because of its look or type
+BOOST_DATA_TEST_CASE(EmptyAreaIsSaved, bdata::make({"Generic/Image", "WindowsLook/Button", "DefaultWindow"}), type)
+{
+    WindowManager& windows = WindowManager::getSingleton();
+    Window* const window = windows.createWindow(type);
+    window->setArea(URect());
+    Window* const copy = windows.loadLayoutFromString(windows.getLayoutAsString(*window));
+    BOOST_TEST((copy->getArea() == URect()));
+    windows.destroyWindow(copy);
+    windows.destroyWindow(window);
+}
+
 BOOST_AUTO_TEST_CASE(ClonedWidgetsAreTheSame)
 {
     WindowManager& windows = WindowManager::getSingleton();
