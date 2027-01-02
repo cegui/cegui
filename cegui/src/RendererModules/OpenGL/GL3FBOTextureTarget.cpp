@@ -82,12 +82,10 @@ void OpenGL3FBOTextureTarget::activate()
 {
     // remember previously bound FBO to make sure we set it back
     // when deactivating
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING,
-            reinterpret_cast<GLint*>(&d_previousFrameBuffer));
+    d_previousFrameBuffer = d_glStateChanger->getOrQueryFramebuffer();
 
     // switch to rendering to the texture
-    if (d_previousFrameBuffer != d_frameBuffer)
-        glBindFramebuffer(GL_FRAMEBUFFER, d_frameBuffer);
+    d_glStateChanger->bindFramebuffer(d_frameBuffer);
 
     OpenGLTextureTarget::activate();
 }
@@ -98,8 +96,7 @@ void OpenGL3FBOTextureTarget::deactivate()
     OpenGLTextureTarget::deactivate();
 
     // switch back to rendering to the previously bound framebuffer
-    if (d_previousFrameBuffer != d_frameBuffer)
-        glBindFramebuffer(GL_FRAMEBUFFER, d_previousFrameBuffer);
+    d_glStateChanger->bindFramebuffer(d_previousFrameBuffer);
 }
 
 //----------------------------------------------------------------------------//
@@ -115,13 +112,12 @@ void OpenGL3FBOTextureTarget::clear()
     GLfloat old_col[4];
     glGetFloatv(GL_COLOR_CLEAR_VALUE, old_col);
 
-    // remember previously bound FBO to make sure we set it back
-    GLuint previousFBO = 0;
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING,
-            reinterpret_cast<GLint*>(&previousFBO));
+    // Ask OpenGL for the bound FBO because clear() is also used outside of beginRendering() and endRendering()
+    d_glStateChanger->invalidateFramebuffer();
+    const GLuint previousFBO = d_glStateChanger->getOrQueryFramebuffer();
 
     // switch to our FBO
-    glBindFramebuffer(GL_FRAMEBUFFER, d_frameBuffer);
+    d_glStateChanger->bindFramebuffer(d_frameBuffer);
     // Clear it.
     d_glStateChanger->disable(GL_SCISSOR_TEST);
     glClearColor(0.f, 0.f, 0.f, 0.f);
@@ -132,7 +128,7 @@ void OpenGL3FBOTextureTarget::clear()
         glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
     // switch back to rendering to the previously bound FBO
-    glBindFramebuffer(GL_FRAMEBUFFER, previousFBO);
+    d_glStateChanger->bindFramebuffer(previousFBO);
 
     // restore previous clear colour
     glClearColor(old_col[0], old_col[1], old_col[2], old_col[3]);
@@ -205,6 +201,7 @@ void OpenGL3FBOTextureTarget::initialiseRenderTexture()
     }
     else
         glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFBO));
+    d_glStateChanger->invalidateFramebuffer();
 
     // ensure the CEGUI::Texture is wrapping the gl texture and has correct size
     d_CEGUITexture->setOpenGLTexture(d_texture, d_area.getSize());

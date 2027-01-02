@@ -26,6 +26,7 @@
  ***************************************************************************/
 #include "CEGUI/RendererModules/OpenGL/RenderTarget.h"
 #include "CEGUI/RendererModules/OpenGL/GeometryBufferBase.h"
+#include "CEGUI/RendererModules/OpenGL/StateChangeWrapper.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -48,10 +49,14 @@ OpenGLRenderTarget::~OpenGLRenderTarget()
 
 void OpenGLRenderTarget::activate()
 {
-    glViewport(static_cast<GLsizei>(RenderTarget::d_area.left()),
-               static_cast<GLsizei>(RenderTarget::d_area.top()),
-               static_cast<GLsizei>(RenderTarget::d_area.getWidth()),
-               static_cast<GLsizei>(RenderTarget::d_area.getHeight()));
+    const GLint x = static_cast<GLint>(RenderTarget::d_area.left());
+    const GLint y = static_cast<GLint>(RenderTarget::d_area.top());
+    const GLsizei w = static_cast<GLsizei>(RenderTarget::d_area.getWidth());
+    const GLsizei h = static_cast<GLsizei>(RenderTarget::d_area.getHeight());
+    if (auto* stateChanger = d_owner.getOpenGLStateChanger())
+        stateChanger->viewport(x, y, w, h);
+    else
+        glViewport(x, y, w, h);
 
     if (!RenderTarget::d_matrixValid)
         updateMatrix();

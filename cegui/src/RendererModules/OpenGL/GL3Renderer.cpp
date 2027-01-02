@@ -309,6 +309,9 @@ void OpenGL3Renderer::endRendering()
         restoreChangedStatesToDefaults(true);
 
     d_openGLStateChanger->bindVertexArray(0);
+
+    // Forget the tracked state because the application can change it until the next beginRendering()
+    d_openGLStateChanger->reset();
 }
 
 //----------------------------------------------------------------------------//

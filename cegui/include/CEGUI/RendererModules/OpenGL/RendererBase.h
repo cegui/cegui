@@ -50,6 +50,7 @@ namespace CEGUI
 {
 class OpenGLTexture;
 class OpenGLGeometryBufferBase;
+class OpenGLBaseStateChangeWrapper;
 class RenderMaterial;
 
 //! Common base class used for other OpenGL (desktop or ES) based renderer modules.
@@ -168,6 +169,9 @@ public:
         next power of two up from \a f if it's not.
     */
     static float getNextPOTSize(const float f);
+
+    //! Returns the state change wrapper for this renderer, or nullptr if the renderer does not use one.
+    virtual OpenGLBaseStateChangeWrapper* getOpenGLStateChanger() { return nullptr; }
 
     //! set the render states for the specified BlendMode.
     virtual void setupRenderingBlendMode(const BlendMode mode,

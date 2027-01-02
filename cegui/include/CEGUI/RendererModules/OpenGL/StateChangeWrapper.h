@@ -30,6 +30,9 @@
 
 #include "CEGUI/RendererModules/OpenGL/GL.h"
 #include "RendererBase.h"
+#include <array>
+#include <cstdint>
+#include <utility>
 
 #if defined(_MSC_VER)
 #   pragma warning(push)
@@ -105,6 +108,12 @@ public:
     void enable(GLenum capability);
     void disable(GLenum capability);
     void bindTexture(GLenum target, GLuint texture);
+    //! Binds GL_FRAMEBUFFER only when it differs from the tracked binding.
+    void bindFramebuffer(GLuint framebuffer);
+    //! Returns the tracked GL_FRAMEBUFFER binding, querying GL once if unknown after reset().
+    GLuint getOrQueryFramebuffer();
+    //! Marks the tracked GL_FRAMEBUFFER binding unknown after direct GL framebuffer changes.
+    void invalidateFramebuffer();
 
     /*
     \brief
@@ -217,8 +226,12 @@ protected:
     PortParams                  d_viewPortParams;
     PortParams                  d_scissorParams;
     BindBufferParams            d_bindBufferParams;
-    //! List of enabled/disabled OpenGL states
-    std::map<GLenum, bool>      d_enabledOpenGLStates;
+    //! Fixed slots for commonly toggled capabilities (-1 unknown, 0 disabled, 1 enabled).
+    std::array<std::int8_t, 6>  d_knownEnabledStates;
+    //! Fallback list for capabilities outside d_knownEnabledStates.
+    std::vector<std::pair<GLenum, bool>> d_extraEnabledStates;
+    //! Tracked GL_FRAMEBUFFER binding, UINT_MAX until queried or bound after reset().
+    GLuint                      d_boundFramebuffer;
     //! The active texture saved as integer and not as OpenGL enum
     unsigned int                d_activeTexturePosition;
     //! List of bound textures, the position in the vector defines the active texture it is bound to

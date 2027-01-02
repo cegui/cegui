@@ -142,8 +142,11 @@ void OpenGLBaseStateChangeWrapper::reset()
     d_scissorParams.reset();
     d_bindBufferParams.reset();
     d_activeTexturePosition = UINT_MAX;
-    d_boundTextures.clear();
-    d_enabledOpenGLStates.clear();
+    for (auto& bound : d_boundTextures)
+        bound = BoundTexture();
+    d_knownEnabledStates.fill(-1);
+    d_extraEnabledStates.clear();
+    d_boundFramebuffer = UINT_MAX;
 }
 
 GLuint OpenGLBaseStateChangeWrapper::getBoundVertexArray() const
@@ -249,55 +252,115 @@ void OpenGLBaseStateChangeWrapper::bindTexture(GLenum target, GLuint texture)
     }
 }
 
+static int getKnownStateSlot(GLenum capability)
+{
+    switch (capability)
+    {
+    case GL_BLEND:        return 0;
+    case GL_SCISSOR_TEST: return 1;
+    case GL_CULL_FACE:    return 2;
+    case GL_STENCIL_TEST: return 3;
+    case GL_DEPTH_TEST:   return 4;
+    case GL_TEXTURE_2D:   return 5;
+    default:              return -1;
+    }
+}
+
+void OpenGLBaseStateChangeWrapper::bindFramebuffer(GLuint framebuffer)
+{
+    if (d_boundFramebuffer != framebuffer)
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+        d_boundFramebuffer = framebuffer;
+    }
+}
+
+GLuint OpenGLBaseStateChangeWrapper::getOrQueryFramebuffer()
+{
+    if (d_boundFramebuffer == UINT_MAX)
+    {
+        GLint fbo = 0;
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
+        d_boundFramebuffer = static_cast<GLuint>(fbo);
+    }
+    return d_boundFramebuffer;
+}
+
+void OpenGLBaseStateChangeWrapper::invalidateFramebuffer()
+{
+    d_boundFramebuffer = UINT_MAX;
+}
+
 void OpenGLBaseStateChangeWrapper::enable(GLenum capability)
 {
-    std::map<GLenum, bool>::iterator found_iterator = d_enabledOpenGLStates.find(capability);
-    if(found_iterator != d_enabledOpenGLStates.end())
+    const int slot = getKnownStateSlot(capability);
+    if (slot >= 0)
     {
-        if(found_iterator->second != true)
+        if (d_knownEnabledStates[slot] != 1)
         {
             glEnable(capability);
-            found_iterator->second = true;
+            d_knownEnabledStates[slot] = 1;
+        }
+        return;
+    }
+
+    for (auto& entry : d_extraEnabledStates)
+    {
+        if (entry.first == capability)
+        {
+            if (!entry.second)
+            {
+                glEnable(capability);
+                entry.second = true;
+            }
+            return;
         }
     }
-    else
-    {
-        d_enabledOpenGLStates[capability] = true;
-        glEnable(capability);
-    }
+    d_extraEnabledStates.emplace_back(capability, true);
+    glEnable(capability);
 }
 
 void OpenGLBaseStateChangeWrapper::disable(GLenum capability)
 {
-    std::map<GLenum, bool>::iterator found_iterator = d_enabledOpenGLStates.find(capability);
-    if(found_iterator != d_enabledOpenGLStates.end())
+    const int slot = getKnownStateSlot(capability);
+    if (slot >= 0)
     {
-        if(found_iterator->second != false)
+        if (d_knownEnabledStates[slot] != 0)
         {
             glDisable(capability);
-            found_iterator->second = false;
+            d_knownEnabledStates[slot] = 0;
+        }
+        return;
+    }
+
+    for (auto& entry : d_extraEnabledStates)
+    {
+        if (entry.first == capability)
+        {
+            if (entry.second)
+            {
+                glDisable(capability);
+                entry.second = false;
+            }
+            return;
         }
     }
-    else
-    {
-        d_enabledOpenGLStates[capability] = false;
-        glDisable(capability);
-    }
+    d_extraEnabledStates.emplace_back(capability, false);
+    glDisable(capability);
 }
 
 int OpenGLBaseStateChangeWrapper::isStateEnabled(GLenum capability) const
 {
-    std::map<GLenum, bool>::const_iterator found_iterator = d_enabledOpenGLStates.find(capability);
-    if(found_iterator != d_enabledOpenGLStates.end())
+    const int slot = getKnownStateSlot(capability);
+    if (slot >= 0)
+        return d_knownEnabledStates[slot];
+
+    for (const auto& entry : d_extraEnabledStates)
     {
-        bool isEnabled = found_iterator->second;
-        if(isEnabled)
-            return 1;
-        else
-            return 0;
+        if (entry.first == capability)
+            return entry.second ? 1 : 0;
     }
-    else
-        return -1;
+    return -1;
 }
 
 

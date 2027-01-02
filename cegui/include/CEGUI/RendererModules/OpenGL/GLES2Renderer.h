@@ -153,7 +153,7 @@ public:
     \return
         The active OpenGL state change wrapper object.
     */
-    OpenGLBaseStateChangeWrapper* getOpenGLStateChanger();
+    OpenGLBaseStateChangeWrapper* getOpenGLStateChanger() override;
 
     // base class overrides / abstract function implementations
     void beginRendering() override;
