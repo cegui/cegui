@@ -73,8 +73,17 @@ void OpenGLTexture::initialise(const String& filename, const String& resourceGro
     loadFromFile(filename, resourceGroup);
 }
 //----------------------------------------------------------------------------//
+bool OpenGLTexture::isDataFormat() const
+{
+    return d_pixelDataType == GL_FLOAT || d_pixelDataFormat == GL_RG_INTEGER;
+}
+
+//----------------------------------------------------------------------------//
 GLint OpenGLTexture::getTextureFormat() const
 {
+    if (isDataFormat())
+        return (d_pixelDataType == GL_FLOAT) ? GL_RGBA32F : GL_RG16UI;
+
     if (OpenGLInfo::getSingleton().isSizedInternalFormatSupported())
     {
         const char* err = "Invalid or unsupported OpenGL pixel format.";
@@ -275,7 +284,7 @@ void OpenGLTexture::grabTexture()
     }
     else // Desktop OpenGL
         buffer_size = static_cast<std::size_t>(d_size.d_width)
-          *static_cast<std::size_t>(d_size.d_height) *4;
+          *static_cast<std::size_t>(d_size.d_height) * (d_pixelDataType == GL_FLOAT ? 16 : 4);
     d_grabBuffer = new std::uint8_t[buffer_size];
 
     blitToMemory(d_grabBuffer);
@@ -410,6 +419,10 @@ bool OpenGLTexture::isPixelFormatSupported(const PixelFormat fmt) const
     case PixelFormat::RgbaDxt3:
     case PixelFormat::RgbaDxt5:
         return OpenGLInfo::getSingleton().isS3tcSupported();
+
+    case PixelFormat::Rgba32F:
+    case PixelFormat::Rg16UI:
+        return OpenGLInfo::getSingleton().isUsingDesktopOpengl() && OpenGLInfo::getSingleton().verAtLeast(3, 0);
 
     default:
         return false;

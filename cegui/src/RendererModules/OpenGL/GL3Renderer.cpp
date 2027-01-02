@@ -237,6 +237,9 @@ void OpenGL3Renderer::init()
 
     initialiseVertexArray(VertexLayout::Coloured, *d_shaderWrapperSolid, { { "inPosition", 3 }, { "inColour", 4 } });
     initialiseVertexArray(VertexLayout::Textured, *d_shaderWrapperTextured, { { "inPosition", 3 }, { "inColour", 4 }, { "inTexCoord", 2 } });
+    if (d_shaderWrapperCurveText)
+        initialiseVertexArray(VertexLayout::CurveText, *d_shaderWrapperCurveText,
+            { { "inPosition", 3 }, { "inColour", 4 }, { "inTexCoord", 2 }, { "inBanding", 4 }, { "inGlyph", 2, GL_UNSIGNED_INT } });
 }
 
 //----------------------------------------------------------------------------//
@@ -254,6 +257,7 @@ OpenGL3Renderer::~OpenGL3Renderer()
 
     delete d_shaderWrapperTextured;
     delete d_shaderWrapperSolid;
+    delete d_shaderWrapperCurveText;
 }
 
 //----------------------------------------------------------------------------//
@@ -304,6 +308,8 @@ void OpenGL3Renderer::endRendering()
         restoreChangedStatesToDefaults(true);
 
     d_openGLStateChanger->bindVertexArray(0);
+    // Text that is drawn from its outlines has activated texture unit 1, but applications often expect unit 0.
+    d_openGLStateChanger->activeTexture(0);
 
     // Forget the tracked state because the application can change it until the next beginRendering()
     d_openGLStateChanger->reset();
@@ -313,6 +319,11 @@ void OpenGL3Renderer::endRendering()
 void OpenGL3Renderer::restoreChangedStatesToDefaults(bool isAfterRendering)
 {
     //Resetting to initial values of the functions
+    if (d_shaderWrapperCurveText)
+    {
+        d_openGLStateChanger->activeTexture(1);
+        d_openGLStateChanger->bindTexture(GL_TEXTURE_2D, 0);
+    }
     d_openGLStateChanger->activeTexture(0);
     d_openGLStateChanger->bindTexture(GL_TEXTURE_2D, 0);
 
@@ -388,6 +399,7 @@ void OpenGL3Renderer::initialiseOpenGLShaders()
 
     initialiseStandardTexturedShaderWrapper();
     initialiseStandardColouredShaderWrapper();
+    initialiseCurveTextShaderWrapper();
 }
 
 //----------------------------------------------------------------------------//
@@ -404,6 +416,10 @@ RefCounted<RenderMaterial> OpenGL3Renderer::createRenderMaterial(const DefaultSh
         RefCounted<RenderMaterial> render_material(new RenderMaterial(d_shaderWrapperSolid));
 
         return render_material;
+    }
+    else if (shaderType == DefaultShaderType::CurveText && d_shaderWrapperCurveText)
+    {
+        return RefCounted<RenderMaterial>(new RenderMaterial(d_shaderWrapperCurveText));
     }
     else
     {
@@ -530,6 +546,22 @@ void OpenGL3Renderer::initialiseStandardColouredShaderWrapper()
 }
 
 //----------------------------------------------------------------------------//
+void OpenGL3Renderer::initialiseCurveTextShaderWrapper()
+{
+    OpenGLBaseShader* shader = d_shaderManager->getShader(OpenGLBaseShaderID::CurveText);
+    if (!shader)
+        return;
+
+    d_shaderWrapperCurveText = new OpenGLBaseShaderWrapper(*shader, d_openGLStateChanger);
+    d_shaderWrapperCurveText->addTextureUniformVariable("texture0", 0);
+    d_shaderWrapperCurveText->addTextureUniformVariable("bandTexture", 1);
+    for (const char* uniform : { "modelViewProjMatrix", "alphaFactor" })
+        d_shaderWrapperCurveText->addUniformVariable(uniform);
+    for (const char* attribute : { "inPosition", "inColour", "inTexCoord", "inBanding", "inGlyph" })
+        d_shaderWrapperCurveText->addAttributeVariable(attribute);
+}
+
+//----------------------------------------------------------------------------//
 void OpenGL3Renderer::initialiseVertexArray(VertexLayout layout, const OpenGLBaseShaderWrapper& shader, std::initializer_list<ShaderInput> inputs)
 {
     VertexArray& vertexArray = getVertexArray(layout);
@@ -540,15 +572,18 @@ void OpenGL3Renderer::initialiseVertexArray(VertexLayout layout, const OpenGLBas
 
     GLsizei stride = 0;
     for (const ShaderInput& input : inputs)
-        stride += input.d_floatCount * static_cast<GLsizei>(sizeof(GLfloat));
+        stride += input.d_valueCount * static_cast<GLsizei>(sizeof(GLfloat));
 
     size_t offset = 0;
     for (const ShaderInput& input : inputs)
     {
         const GLint location = shader.getAttributeLocation(input.d_name);
         glEnableVertexAttribArray(location);
-        glVertexAttribPointer(location, input.d_floatCount, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offset));
-        offset += input.d_floatCount * sizeof(GLfloat);
+        if (input.d_type == GL_FLOAT)
+            glVertexAttribPointer(location, input.d_valueCount, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offset));
+        else
+            glVertexAttribIPointer(location, input.d_valueCount, input.d_type, stride, reinterpret_cast<const void*>(offset));
+        offset += input.d_valueCount * sizeof(GLfloat);
     }
 
     d_openGLStateChanger->bindVertexArray(0);

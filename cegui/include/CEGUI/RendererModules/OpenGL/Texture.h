@@ -136,6 +136,8 @@ protected:
     void cleanupOpenGLTexture();
 
     GLint getTextureFormat() const;
+    //! Returns whether the pixels are data for shaders, which should not be interpolated.
+    bool isDataFormat() const;
 
     //! initialise the internal format flags for the given CEGUI::PixelFormat.
     virtual void initInternalPixelFormatFields(const PixelFormat fmt) = 0;

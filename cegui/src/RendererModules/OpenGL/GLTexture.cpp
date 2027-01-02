@@ -93,6 +93,16 @@ void OpenGL1Texture::initInternalPixelFormatFields(const PixelFormat fmt)
         d_isCompressed = true;
         break;
 
+    case PixelFormat::Rgba32F:
+        d_pixelDataFormat = GL_RGBA;
+        d_pixelDataType = GL_FLOAT;
+        break;
+
+    case PixelFormat::Rg16UI:
+        d_pixelDataFormat = GL_RG_INTEGER;
+        d_pixelDataType = GL_UNSIGNED_SHORT;
+        break;
+
     default:
         throw RendererException(
                         "invalid or unsupported CEGUI::PixelFormat.");
@@ -140,6 +150,10 @@ void OpenGL1Texture::setTextureSize_impl(const Sizef& sz)
 
     // set texture to required size
     glBindTexture(GL_TEXTURE_2D, d_ogltexture);
+
+    const GLint filter = isDataFormat() ? GL_NEAREST : GL_LINEAR;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 
     if(d_isCompressed)
     {

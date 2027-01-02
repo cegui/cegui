@@ -184,6 +184,8 @@ public:
                                  const bool force = false) override;
     RefCounted<RenderMaterial> createRenderMaterial(const DefaultShaderType shaderType) const override;
 
+    bool isCurveTextSupported() const override { return d_shaderWrapperCurveText != nullptr; }
+
     //! Binds the vertices of all geometry buffers with this layout.
     void bindVertexArray(VertexLayout layout);
 
@@ -221,6 +223,8 @@ protected:
     void initialiseStandardTexturedShaderWrapper();
     //! Initialises the OpenGL ShaderWrapper for coloured objects
     void initialiseStandardColouredShaderWrapper();
+    //! Creates the wrapper of the shader for glyphs that are drawn from their outlines, if OpenGL supports it.
+    void initialiseCurveTextShaderWrapper();
 
 
 protected:
@@ -248,11 +252,14 @@ private:
         std::vector<float> d_data;
     };
 
-    //! An input variable of a shader and the number of its floats
+    //! An input variable of a shader
     struct ShaderInput
     {
         const char* d_name;
-        GLint d_floatCount;
+        //! Number of its values, which have 4 bytes
+        GLint d_valueCount;
+        //! GL_FLOAT or GL_UNSIGNED_INT
+        GLenum d_type = GL_FLOAT;
     };
 
     //! Creates the OpenGL objects for a layout, whose attributes are the inputs in this order.
@@ -266,6 +273,8 @@ private:
     OpenGLBaseShaderWrapper* d_shaderWrapperTextured = nullptr;
     //! Wrapper of the OpenGL shader we will use for solid geometry
     OpenGLBaseShaderWrapper* d_shaderWrapperSolid = nullptr;
+    //! Wrapper of the OpenGL shader for glyphs that are drawn from their outlines, nullptr if it is not supported
+    OpenGLBaseShaderWrapper* d_shaderWrapperCurveText = nullptr;
 
     //! The wrapper we use for OpenGL calls, to detect redundant state changes and prevent them
     OpenGLBaseStateChangeWrapper* d_openGLStateChanger = nullptr;

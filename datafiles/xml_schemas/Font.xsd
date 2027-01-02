@@ -48,6 +48,7 @@
 			</xsd:simpleType>
 		</xsd:attribute>
 		<xsd:attribute name="antiAlias" type="xsd:boolean" use="optional" default="true" />
+		<xsd:attribute name="curveGlyphs" type="xsd:boolean" use="optional" default="false" />
 		<xsd:attribute name="lineSpacing" type="xsd:decimal" use="optional" default="0" />
 	</xsd:attributeGroup>
 </xsd:schema>

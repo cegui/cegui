@@ -101,11 +101,14 @@ protected:
 
     //! Sends the parameters that ShaderParameterBindings stores directly.
     void prepareDirectParameters(const ShaderParameterBindings& bindings);
+    void bindTexture(GLint textureUnit, const Texture* texture);
 
     CachedUniform<glm::mat4> d_modelViewProjMatrix;
     CachedUniform<float> d_alphaFactor;
     //! Texture unit of the main texture, -1 if the shader has none
     GLint d_mainTextureUnit = -1;
+    //! Texture unit of the band texture of DefaultShaderType::CurveText, -1 for other shaders
+    GLint d_bandTextureUnit = -1;
 };
 
 

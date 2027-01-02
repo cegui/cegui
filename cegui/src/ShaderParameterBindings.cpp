@@ -90,6 +90,7 @@ void ShaderParameterMatrix::takeOverParameterValue(const ShaderParameter* other_
 
 //----------------------------------------------------------------------------//
 const std::string ShaderParameterBindings::MainTextureName("texture0");
+const std::string ShaderParameterBindings::BandTextureName("bandTexture");
 const std::string ShaderParameterBindings::ModelViewProjMatrixName("modelViewProjMatrix");
 const std::string ShaderParameterBindings::AlphaFactorName("alphaFactor");
 
@@ -106,6 +107,8 @@ bool ShaderParameterBindings::visitDirectParameter(const std::string& name, Func
 {
     if (name == MainTextureName)
         function(d_mainTexture);
+    else if (name == BandTextureName)
+        function(d_bandTexture);
     else if (name == ModelViewProjMatrixName)
         function(d_modelViewProjMatrix);
     else if (name == AlphaFactorName)

@@ -216,6 +216,11 @@ public:
     const Texture* getMainTexture() const { return d_mainTexture.d_isSet ? d_mainTexture.d_parameter.d_parameterValue : nullptr; }
     bool hasMainTexture() const { return d_mainTexture.d_isSet; }
 
+    //! Sets the parameter "bandTexture" of DefaultShaderType::CurveText.
+    void setBandTexture(const Texture* texture) { d_bandTexture.set(texture); }
+    const Texture* getBandTexture() const { return d_bandTexture.d_isSet ? d_bandTexture.d_parameter.d_parameterValue : nullptr; }
+    bool hasBandTexture() const { return d_bandTexture.d_isSet; }
+
     void setModelViewProjMatrix(const glm::mat4& matrix) { d_modelViewProjMatrix.set(matrix); }
     const glm::mat4& getModelViewProjMatrix() const { return d_modelViewProjMatrix.d_parameter.d_parameterValue; }
     bool hasModelViewProjMatrix() const { return d_modelViewProjMatrix.d_isSet; }
@@ -304,6 +309,8 @@ public:
     {
         if (d_mainTexture.d_isSet)
             function(MainTextureName, d_mainTexture.d_parameter);
+        if (d_bandTexture.d_isSet)
+            function(BandTextureName, d_bandTexture.d_parameter);
         if (d_modelViewProjMatrix.d_isSet)
             function(ModelViewProjMatrixName, d_modelViewProjMatrix.d_parameter);
         if (d_alphaFactor.d_isSet)
@@ -313,6 +320,7 @@ public:
     }
 
     static const std::string MainTextureName;
+    static const std::string BandTextureName;
     static const std::string ModelViewProjMatrixName;
     static const std::string AlphaFactorName;
 
@@ -354,6 +362,7 @@ protected:
     bool visitDirectParameter(const std::string& name, Function&& function);
 
     DirectParameter<ShaderParameterTexture> d_mainTexture{ nullptr };
+    DirectParameter<ShaderParameterTexture> d_bandTexture{ nullptr };
     DirectParameter<ShaderParameterMatrix> d_modelViewProjMatrix{ glm::mat4(1.f) };
     DirectParameter<ShaderParameterFloat> d_alphaFactor{ 1.f };
 

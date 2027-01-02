@@ -79,6 +79,21 @@ enum class DefaultShaderType : int
     Solid,
     //! A shader for textured geometry, used in most CEGUI widgets
     Textured,
+    /*!
+        A shader for glyphs that are drawn from the curves of their outlines with the Slug algorithm by Eric Lengyel,
+        see FreeTypeFont::setCurveGlyphs() and Renderer::isCurveTextSupported().
+
+        - Main texture (PixelFormat::Rgba32F): a pixel contains the start and the control point of a quadratic curve, the next
+          one begins with its end.
+        - Texture "bandTexture" (PixelFormat::Rg16UI, 1024 pixels wide): every glyph has horizontal and then vertical bands. A
+          band is a pixel with the number of its curves and their distance in pixels from the first band of the glyph. The
+          pixels of the curves contain their position in the main texture, sorted by their highest x or y.
+        - TexCoord0: position in the glyph in pixels of the font size, y points up.
+        - CurveBanding0: scale and offset that turn this position into the indices of a vertical and a horizontal band.
+        - CurveGlyph0: position of the first band in the "bandTexture", then the indices of the last vertical and the last
+          horizontal band. The first value of each pair is in the lower 16 bits.
+    */
+    CurveText,
     //! Count of types
     Count
 };
@@ -160,6 +175,18 @@ public:
         GeometryBuffer object.
     */
     GeometryBuffer& createGeometryBufferColoured();
+
+    /*!
+    \brief
+        Creates a GeometryBuffer for glyphs that are drawn from their outlines, see DefaultShaderType::CurveText.
+
+    \exception InvalidRequestException
+        Thrown if isCurveTextSupported() returns false.
+    */
+    GeometryBuffer& createGeometryBufferCurveText(const Texture& curveTexture, const Texture& bandTexture);
+
+    //! Returns whether the renderer has the shader DefaultShaderType::CurveText.
+    virtual bool isCurveTextSupported() const { return false; }
 
     /*!
     \brief

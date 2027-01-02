@@ -105,6 +105,26 @@ double getDifference(const Picture& first, const Picture& second)
     return difference / sum;
 }
 
+//! Returns how many pixels of the text are neither black nor white, compared to the white ones.
+double getBlurriness(const Picture& picture)
+{
+    int whiteCount = 0;
+    int greyCount = 0;
+    for (int y = 0; y < Height; ++y)
+    {
+        for (int x = 0; x < Width; ++x)
+        {
+            const int value = picture.at(x, y)[0];
+            if (value == 255)
+                ++whiteCount;
+            else if (value != 0)
+                ++greyCount;
+        }
+    }
+    BOOST_REQUIRE(whiteCount > 0);
+    return static_cast<double>(greyCount) / whiteCount;
+}
+
 //! Checks a colour with a tolerance for the rounding of different drivers.
 void checkPixel(const Picture& picture, int x, int y, const Pixel& expected)
 {
@@ -210,6 +230,13 @@ struct OpenGL3Fixture
         for (GeometryBuffer* buffer : buffers)
             buffer->setScale(glm::vec2(scale, scale));
         return draw(buffers);
+    }
+
+    Font& createFont(const String& name, float size, bool curveGlyphs)
+    {
+        Font& font = FontManager::getSingleton().createFreeTypeFont(name, size, FontSizeUnit::Pixels, true, "DejaVuSans.ttf");
+        font.setProperty("CurveGlyphs", curveGlyphs ? "true" : "false");
+        return font;
     }
 
     //! Creates a texture with a red, a green, a blue and a white pixel.
@@ -340,6 +367,95 @@ BOOST_FIXTURE_TEST_CASE(TextWithoutAntialiasingHasTheSameShape, OpenGL3Fixture)
     smooth.save("text");
     sharp.save("text_without_antialiasing");
     BOOST_CHECK_LT(getDifference(smooth, sharp), 0.1);
+}
+
+BOOST_FIXTURE_TEST_CASE(CurveTextLooksLikeBitmapText, OpenGL3Fixture)
+{
+    BOOST_REQUIRE(d_renderer.isCurveTextSupported());
+    const String text("The quick brown fox jumps over the lazy dog 0123456789 @&%$");
+    for (const float size : { 12.f, 20.f, 60.f })
+    {
+        const String name = std::to_string(static_cast<int>(size));
+        Font& curveFont = createFont("curves" + name, size, true);
+        const Picture bitmaps = drawText(createFont("bitmaps" + name, size, false), text);
+        const Picture curves = drawText(curveFont, text);
+        bitmaps.save("text_bitmaps" + std::to_string(static_cast<int>(size)));
+        curves.save("text_curves" + std::to_string(static_cast<int>(size)));
+        BOOST_TEST_MESSAGE("size " << size << " difference " << getDifference(bitmaps, curves));
+        BOOST_CHECK_LT(getDifference(bitmaps, curves), 0.1);
+    }
+}
+
+BOOST_FIXTURE_TEST_CASE(ScaledCurveTextStaysSharp, OpenGL3Fixture)
+{
+    const Picture bitmaps = drawText(createFont("bitmaps", 20.f, false), "Sharp", 8.f);
+    const Picture curves = drawText(createFont("curves", 20.f, true), "Sharp", 8.f);
+    bitmaps.save("scaled_bitmaps");
+    curves.save("scaled_curves");
+    BOOST_TEST_MESSAGE("blurriness " << getBlurriness(bitmaps) << " " << getBlurriness(curves));
+    BOOST_CHECK_LT(getBlurriness(curves), getBlurriness(bitmaps) / 4);
+}
+
+BOOST_FIXTURE_TEST_CASE(CurveTextKeepsEarlierGlyphs, OpenGL3Fixture)
+{
+    Font& bitmapFont = createFont("bitmaps", 30.f, false);
+    Font& curveFont = createFont("curves", 30.f, true);
+
+    // Outlines of many glyphs, so that the textures grow several times
+    const auto drawGlyphs = [&](Font& font)
+    {
+        std::vector<GeometryBuffer*> buffers;
+        ImageRenderSettings settings(Rectf(), nullptr, ColourRect(0xFFFFFFFF));
+        int count = 0;
+        for (const float thickness : { 1.f, 2.5f })
+        {
+            for (char32_t codePoint = U'!'; codePoint < U'\u0180'; ++codePoint)
+            {
+                if (!font.isCodepointAvailable(codePoint))
+                    continue;
+                const Image* const image = font.getOutline(font.getGlyphIndexForCodepoint(codePoint), thickness);
+                if (!image)
+                    continue;
+                settings.d_destArea = Rectf(glm::vec2(5.f + 26.f * (count % 30), 25.f + 26.f * (count / 30)), image->getRenderedSize());
+                image->createRenderGeometry(buffers, settings, 0);
+                ++count;
+            }
+        }
+        BOOST_CHECK_GT(count, 600);
+        BOOST_CHECK_LT(buffers.size(), 10);
+        return buffers;
+    };
+
+    const Picture bitmaps = draw(drawGlyphs(bitmapFont));
+    const std::vector<GeometryBuffer*> curveBuffers = drawGlyphs(curveFont);
+    const Picture curves = draw(curveBuffers);
+    bitmaps.save("outlines_bitmaps");
+    curves.save("outlines_curves");
+    BOOST_TEST_MESSAGE("outlines difference " << getDifference(bitmaps, curves));
+    BOOST_CHECK_LT(getDifference(bitmaps, curves), 0.1);
+
+    auto& renderer = static_cast<OpenGL3Renderer&>(d_renderer);
+    renderer.grabTextures();
+    renderer.restoreTextures();
+    BOOST_CHECK_EQUAL(getDifference(curves, draw(curveBuffers)), 0.0);
+}
+
+BOOST_FIXTURE_TEST_CASE(ClipsCurveText, OpenGL3Fixture)
+{
+    Font& font = createFont("curves", 100.f, true);
+    const FontGlyph* const glyph = font.loadGlyph(font.getGlyphIndexForCodepoint(U'\u2588')); // a full block
+    BOOST_REQUIRE((glyph && glyph->getImage()));
+    const Rectf clipArea(30.f, 30.f, 50.f, 90.f);
+    ImageRenderSettings settings(Rectf(glm::vec2(20.f, 100.f), glyph->getImage()->getRenderedSize()), &clipArea, ColourRect(0xFFFF8000), 0.5f);
+    std::vector<GeometryBuffer*> buffers;
+    glyph->getImage()->createRenderGeometry(buffers, settings, 0);
+
+    const Picture picture = draw(buffers);
+    checkPixel(picture, 31, 31, { 128, 64, 0 });
+    checkPixel(picture, 49, 89, { 128, 64, 0 });
+    checkPixel(picture, 28, 60, { 0, 0, 0 });
+    checkPixel(picture, 51, 60, { 0, 0, 0 });
+    checkPixel(picture, 40, 91, { 0, 0, 0 });
 }
 
 BOOST_FIXTURE_TEST_CASE(DrawsWindows, OpenGL3Fixture)

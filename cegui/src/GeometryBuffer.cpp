@@ -147,15 +147,22 @@ void GeometryBuffer::addVertexAttribute(VertexAttributeType attribute)
             d_vertexAttributeElementCount += 4;
             break;
         case VertexAttributeType::TexCoord0:
+        case VertexAttributeType::CurveGlyph0:
             d_vertexAttributeElementCount += 2;
+            break;
+        case VertexAttributeType::CurveBanding0:
+            d_vertexAttributeElementCount += 4;
             break;
     }
 
     using Attributes = std::vector<VertexAttributeType>;
     static const Attributes coloured{ VertexAttributeType::Position0, VertexAttributeType::Colour0 };
     static const Attributes textured{ VertexAttributeType::Position0, VertexAttributeType::Colour0, VertexAttributeType::TexCoord0 };
+    static const Attributes curveText{ VertexAttributeType::Position0, VertexAttributeType::Colour0, VertexAttributeType::TexCoord0,
+        VertexAttributeType::CurveBanding0, VertexAttributeType::CurveGlyph0 };
     d_vertexLayout = (d_vertexAttributes == coloured) ? VertexLayout::Coloured :
-        (d_vertexAttributes == textured) ? VertexLayout::Textured : VertexLayout::Custom;
+        (d_vertexAttributes == textured) ? VertexLayout::Textured :
+        (d_vertexAttributes == curveText) ? VertexLayout::CurveText : VertexLayout::Custom;
 }
 
 //---------------------------------------------------------------------------//

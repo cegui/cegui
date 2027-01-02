@@ -29,6 +29,9 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <sstream>
+#include <string>
+
 using namespace CEGUI;
 
 struct FreeTypeFontFixture
@@ -92,6 +95,37 @@ BOOST_AUTO_TEST_CASE(OutlinesAreCreatedOnce)
     BOOST_TEST(thickOutline->getRenderedSize().d_width > outline->getRenderedSize().d_width);
 
     BOOST_TEST(!d_font.getOutline(d_font.getGlyphIndexForCodepoint(U' '), 1.f));
+}
+
+BOOST_AUTO_TEST_CASE(CurveGlyphsFallBackToBitmaps)
+{
+    const uint32_t glyph = d_font.getGlyphIndexForCodepoint(U'A');
+    const Sizef size = d_font.loadGlyph(glyph)->getImage()->getRenderedSize();
+
+    // The null renderer does not support them
+    d_font.setProperty("CurveGlyphs", "true");
+    BOOST_TEST(d_font.getProperty("CurveGlyphs") == "true");
+    BOOST_REQUIRE(d_font.loadGlyph(glyph)->getImage());
+    BOOST_TEST((d_font.loadGlyph(glyph)->getImage()->getRenderedSize() == size));
+    BOOST_TEST(d_font.getOutline(glyph, 1.f));
+}
+
+BOOST_AUTO_TEST_CASE(CurveGlyphsAreSavedInTheFontFile)
+{
+    FontManager& fonts = FontManager::getSingleton();
+    const auto getXml = [&]()
+    {
+        std::ostringstream stream;
+        fonts.writeFontToStream("TestFont", stream);
+        return stream.str();
+    };
+    BOOST_TEST(getXml().find("curveGlyphs") == std::string::npos);
+
+    d_font.setProperty("CurveGlyphs", "true");
+    const std::string xml = getXml();
+    fonts.destroy("TestFont");
+    fonts.createFromString(xml);
+    BOOST_TEST(fonts.get("TestFont").getProperty("CurveGlyphs") == "true");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

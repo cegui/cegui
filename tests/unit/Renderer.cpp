@@ -104,4 +104,19 @@ BOOST_AUTO_TEST_CASE(DirectShaderParametersCanBeUsedByName)
     BOOST_CHECK(bindings.getShaderParameterBindings().empty());
 }
 
+BOOST_AUTO_TEST_CASE(CurveTextNeedsSupport)
+{
+    Renderer& renderer = *System::getSingleton().getRenderer();
+    Texture& texture = renderer.createTexture("RendererTests");
+    BOOST_CHECK(!renderer.isCurveTextSupported());
+    BOOST_CHECK_THROW(renderer.createGeometryBufferCurveText(texture, texture), InvalidRequestException);
+    renderer.destroyTexture(texture);
+
+    ShaderParameterBindings bindings;
+    bindings.setParameter(ShaderParameterBindings::BandTextureName, &texture);
+    BOOST_CHECK_EQUAL(bindings.getBandTexture(), &texture);
+    bindings.removeParameter(ShaderParameterBindings::BandTextureName);
+    BOOST_CHECK(!bindings.hasBandTexture());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

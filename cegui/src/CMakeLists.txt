@@ -34,7 +34,7 @@ if (NOT CEGUI_USE_DEFAULT_LOGGER)
 endif()
 
 if (NOT CEGUI_USE_FREETYPE)
-    list (REMOVE_ITEM CORE_SOURCE_FILES text/FreeTypeFont.cpp)
+    list (REMOVE_ITEM TEXT_SOURCE_FILES text/FreeTypeCurveGlyphs.cpp text/FreeTypeFont.cpp)
 endif()
 
 if (NOT CEGUI_REGEX_MATCHER_PCRE2)

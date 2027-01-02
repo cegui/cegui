@@ -74,6 +74,8 @@ public:
     static const String FontSizeUnitAttribute;
     //! Attribute name that stores the font anti-aliasing setting.
     static const String FontAntiAliasedAttribute;
+    //! Attribute name that stores whether the glyphs are drawn from the curves of their outlines.
+    static const String FontCurveGlyphsAttribute;
     //! Attribute name that stores the codepoint value for a mapping
     static const String MappingCodepointAttribute;
     //! Attribute name that stores the image name for a mapping

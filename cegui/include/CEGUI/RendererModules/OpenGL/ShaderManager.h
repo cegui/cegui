@@ -49,6 +49,8 @@ namespace CEGUI
     {
         StandardTextured,
         StandardSolid,
+        //! DefaultShaderType::CurveText, only with desktop OpenGL 3.3 or newer
+        CurveText,
 
         Count
     };

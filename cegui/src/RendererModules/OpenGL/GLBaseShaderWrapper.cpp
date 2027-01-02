@@ -81,6 +81,8 @@ void OpenGLBaseShaderWrapper::addTextureUniformVariable(const std::string& unifo
     d_uniformVariables.insert(std::pair<std::string, GLint>(uniformName, textureUnitIndex));
     if (uniformName == ShaderParameterBindings::MainTextureName)
         d_mainTextureUnit = textureUnitIndex;
+    else if (uniformName == ShaderParameterBindings::BandTextureName)
+        d_bandTextureUnit = textureUnitIndex;
 
     d_shader.bind();
     glUniform1i(variable_location, textureUnitIndex);
@@ -166,10 +168,7 @@ void OpenGLBaseShaderWrapper::prepareForRendering(const ShaderParameterBindings*
         case ShaderParamType::Texture:
             {
                 const CEGUI::ShaderParameterTexture* parameterTexture = static_cast<const CEGUI::ShaderParameterTexture*>(parameter);
-                const CEGUI::OpenGLTexture* openglTexture = static_cast<const CEGUI::OpenGLTexture*>(parameterTexture->d_parameterValue);
-
-                d_glStateChangeWrapper->activeTexture(location);
-                d_glStateChangeWrapper->bindTexture(GL_TEXTURE_2D, openglTexture ? openglTexture->getOpenGLTexture() : 0);
+                bindTexture(location, parameterTexture->d_parameterValue);
             }
             break;
         default:
@@ -190,11 +189,16 @@ void OpenGLBaseShaderWrapper::prepareDirectParameters(const ShaderParameterBindi
         glUniform1f(d_alphaFactor.d_location, bindings.getAlphaFactor());
 
     if (bindings.hasMainTexture() && d_mainTextureUnit != -1)
-    {
-        const auto texture = static_cast<const OpenGLTexture*>(bindings.getMainTexture());
-        d_glStateChangeWrapper->activeTexture(d_mainTextureUnit);
-        d_glStateChangeWrapper->bindTexture(GL_TEXTURE_2D, texture ? texture->getOpenGLTexture() : 0);
-    }
+        bindTexture(d_mainTextureUnit, bindings.getMainTexture());
+    if (bindings.hasBandTexture() && d_bandTextureUnit != -1)
+        bindTexture(d_bandTextureUnit, bindings.getBandTexture());
+}
+
+//----------------------------------------------------------------------------//
+void OpenGLBaseShaderWrapper::bindTexture(GLint textureUnit, const Texture* texture)
+{
+    d_glStateChangeWrapper->activeTexture(textureUnit);
+    d_glStateChangeWrapper->bindTexture(GL_TEXTURE_2D, texture ? static_cast<const OpenGLTexture*>(texture)->getOpenGLTexture() : 0);
 }
 
 //----------------------------------------------------------------------------//

@@ -79,6 +79,8 @@ void OpenGLBaseShaderManager::initialiseShaders()
         {
             loadShader(OpenGLBaseShaderID::StandardTextured, StandardShaderTexturedVertDesktopOpengl3, StandardShaderTexturedFragDesktopOpengl3);
             loadShader(OpenGLBaseShaderID::StandardSolid, StandardShaderSolidVertDesktopOpengl3, StandardShaderSolidFragDesktopOpengl3);
+            if (OpenGLInfo::getSingleton().verAtLeast(3, 3))
+                loadShader(OpenGLBaseShaderID::CurveText, CurveTextVertDesktopOpengl3, CurveTextFragDesktopOpengl3);
         }
         else if (OpenGLInfo::getSingleton().verMajor() <= 2) // Open GL ES < 3
         {
@@ -92,8 +94,10 @@ void OpenGLBaseShaderManager::initialiseShaders()
         }
 
             
+        OpenGLBaseShader* const curveText = getShader(OpenGLBaseShaderID::CurveText);
         if(!getShader(OpenGLBaseShaderID::StandardTextured)->isCreatedSuccessfully() ||
-           !getShader(OpenGLBaseShaderID::StandardSolid)->isCreatedSuccessfully() )
+           !getShader(OpenGLBaseShaderID::StandardSolid)->isCreatedSuccessfully() ||
+           (curveText && !curveText->isCreatedSuccessfully()))
         {
             throw RendererException("Critical Error - One or multiple shader "
                                     "programs weren't created successfully");

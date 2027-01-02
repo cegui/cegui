@@ -59,6 +59,12 @@ The reference for each element is arranged into sections, as described below:
     - @c antiAlias: Boolean attribute that states whether the font should be
       rendered anti-aliased.  This setting only affects FreeType type fonts.
       Optional attribute, default is true.
+    - @c curveGlyphs: Boolean attribute that states whether the glyphs are drawn
+      from the curves of their outlines, so that scaled or rotated text stays
+      sharp.  This setting only affects anti-aliased FreeType type fonts and
+      needs a renderer that supports it, which currently is only the OpenGL 3
+      renderer with desktop OpenGL 3.3 or newer.
+      Optional attribute, default is false.
     - @c autoScaled: Property that specifies how to scale glyphs in relation to
       the specified native resolution. The native resolution values are intended
       to indicate the resolution that would result in a one-to-one

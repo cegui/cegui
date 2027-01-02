@@ -77,7 +77,11 @@ public:
         //! S3 DXT1 texture compression (RGBA).
         RgbaDxt3,
         //! S3 DXT1 texture compression (RGBA).
-        RgbaDxt5
+        RgbaDxt5,
+        //! Each pixel is 16 bytes, 4 floats. Contains data for shaders, so the pixels are not interpolated.
+        Rgba32F,
+        //! Each pixel is 4 bytes, 2 unsigned integers. Contains data for shaders, so the pixels are not interpolated.
+        Rg16UI
     };
 
     /*!

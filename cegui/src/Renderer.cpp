@@ -99,6 +99,25 @@ GeometryBuffer& Renderer::createGeometryBufferColoured()
 }
 
 //----------------------------------------------------------------------------//
+GeometryBuffer& Renderer::createGeometryBufferCurveText(const Texture& curveTexture, const Texture& bandTexture)
+{
+    if (!isCurveTextSupported())
+        throw InvalidRequestException("The renderer can not draw text from the curves of its glyphs.");
+
+    GeometryBuffer* buffer = takePooledGeometryBuffer(DefaultShaderType::CurveText);
+    if (!buffer)
+    {
+        buffer = &createGeometryBufferTextured(createRenderMaterial(DefaultShaderType::CurveText));
+        buffer->addVertexAttribute(VertexAttributeType::CurveBanding0);
+        buffer->addVertexAttribute(VertexAttributeType::CurveGlyph0);
+    }
+
+    buffer->setMainTexture(&curveTexture);
+    buffer->getRenderMaterial()->getShaderParamBindings()->setBandTexture(&bandTexture);
+    return *buffer;
+}
+
+//----------------------------------------------------------------------------//
 GeometryBuffer* Renderer::takePooledGeometryBuffer(DefaultShaderType shaderType)
 {
     const auto it = d_geomeryBufferPool.find(getDefaultShaderWrapper(shaderType));

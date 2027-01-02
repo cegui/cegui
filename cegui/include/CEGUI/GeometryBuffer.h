@@ -59,7 +59,11 @@ enum class VertexAttributeType : int
     //! Colour 0 
     Colour0,
     //! Texture coordinate 0 attribute
-    TexCoord0
+    TexCoord0,
+    //! Scale (2 floats) and offset (2 floats) of the bands of a glyph, see DefaultShaderType::CurveText
+    CurveBanding0,
+    //! Data of a glyph as 2 unsigned integers with 32 bits, which are stored in the memory of 2 floats, see DefaultShaderType::CurveText
+    CurveGlyph0
 };
 
 //----------------------------------------------------------------------------//
@@ -71,6 +75,8 @@ enum class VertexLayout : int
     Coloured,
     //! Position0, Colour0 and TexCoord0, see TexturedColouredVertex
     Textured,
+    //! Position0, Colour0, TexCoord0, CurveBanding0 and CurveGlyph0, see DefaultShaderType::CurveText
+    CurveText,
     //! Any other combination of attributes
     Custom
 };

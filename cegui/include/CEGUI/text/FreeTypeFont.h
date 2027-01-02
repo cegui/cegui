@@ -47,6 +47,7 @@
 namespace CEGUI
 {
 class BitmapImage;
+class FreeTypeCurveGlyphs;
 
 /*!
 \brief
@@ -165,6 +166,21 @@ public:
     //! Returns whether the Freetype font is rendered anti-aliased or not.
     bool isAntiAliased() const { return d_antiAliased; }
 
+    /*!
+    \brief
+        Sets whether the glyphs are drawn from the curves of their outlines instead of bitmaps, which is off by default.
+
+        The text stays sharp when it is scaled or rotated. It has the same size and hinting as with bitmaps, which are still
+        used for fonts without outlines or without antialiasing, and if the renderer does not support it.
+
+    \see Renderer::isCurveTextSupported()
+    */
+    void setCurveGlyphs(bool curveGlyphs);
+    //! Returns the value of setCurveGlyphs(), even if bitmaps are used.
+    bool isCurveGlyphs() const { return d_curveGlyphs; }
+    //! Returns whether the glyphs are really drawn from their curves, see setCurveGlyphs().
+    bool usesCurveGlyphs() const;
+
     //! Returns the Freetype font face
     FT_Face getFontFace() const { return d_fontFace.get(); }
     //! Returns the FreeType load flags
@@ -233,6 +249,8 @@ protected:
     void findAndThrowFreeTypeError(FT_Error error, const CEGUI::String& errorMessageIntro) const;
 
     void tryToCreateFontWithClosestFontHeight(FT_Error errorResult, int requestedFontPixelHeight) const;
+    //! Creates the image of a glyph from its curves, returns nullptr if a bitmap is needed.
+    std::unique_ptr<BitmapImage> createCurveGlyph(const String& name, const FT_Outline& outline);
     //! Draws the outline of a glyph, returns nullptr if the glyph has none or an error occurs.
     std::unique_ptr<BitmapImage> renderOutline(uint32_t index, FT_Fixed thickness);
 
@@ -261,6 +279,10 @@ protected:
     FontSizeUnit d_sizeUnit;
     //! True if the font should be rendered as anti-aliased by freeType.
     bool d_antiAliased;
+    //! Value of setCurveGlyphs()
+    bool d_curveGlyphs = false;
+    //! Data of the glyphs that are drawn from their curves, nullptr before the first one
+    std::unique_ptr<FreeTypeCurveGlyphs> d_curveGlyphData;
     //! FreeType library, shared by all fonts. Declared first because the other FreeType objects need it.
     std::shared_ptr<FT_LibraryRec_> d_library;
     //! Font file in memory, must be accessible during the font face lifetime

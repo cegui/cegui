@@ -57,6 +57,7 @@ const String Font_xmlHandler::FontLineSpacingAttribute("lineSpacing");
 const String Font_xmlHandler::FontSizeAttribute("size");
 const String Font_xmlHandler::FontSizeUnitAttribute("sizeUnit");
 const String Font_xmlHandler::FontAntiAliasedAttribute("antiAlias");
+const String Font_xmlHandler::FontCurveGlyphsAttribute("curveGlyphs");
 const String Font_xmlHandler::MappingCodepointAttribute("codepoint");
 const String Font_xmlHandler::MappingImageAttribute("image");
 const String Font_xmlHandler::MappingHorzAdvanceAttribute("horzAdvance");
@@ -284,6 +285,10 @@ void Font_xmlHandler::createFreeTypeFont(const XMLAttributes& attributes)
         nativeResolution,
         fontLineSpacing,
         d_resourceExistsAction);
+
+    if (attributes.getValueAsBool(FontCurveGlyphsAttribute, false))
+        if (auto* font = dynamic_cast<FreeTypeFont*>(d_font))
+            font->setCurveGlyphs(true);
 #else
     throw InvalidRequestException(
         "CEGUI was compiled without freetype support.");

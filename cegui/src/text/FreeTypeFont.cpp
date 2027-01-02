@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/text/FreeTypeFont.h"
+#include "FreeTypeCurveGlyphs.h"
 #include "CEGUI/text/Font_xmlHandler.h"
 #include "CEGUI/Texture.h"
 #include "CEGUI/InputEvent.h"
@@ -163,6 +164,12 @@ void FreeTypeFont::addFreeTypeFontProperties()
         "Antialiased", "This is a flag indicating whenever to render antialiased font or not. "
         "Value is either true or false.",
         &FreeTypeFont::setAntiAliased, &FreeTypeFont::isAntiAliased, false
+    );
+
+    CEGUI_DEFINE_PROPERTY(FreeTypeFont, bool,
+        "CurveGlyphs", "Whether the glyphs are drawn from the curves of their outlines, so that scaled text stays sharp. "
+        "Value is either true or false.",
+        &FreeTypeFont::setCurveGlyphs, &FreeTypeFont::isCurveGlyphs, false
     );
 }
 
@@ -394,6 +401,7 @@ void FreeTypeFont::free()
     for (const auto& glyph : d_glyphs)
         delete glyph.getImage();
 
+    d_curveGlyphData.reset();
     for (size_t i = 0; i < d_glyphTextures.size(); i++)
         System::getSingleton().getRenderer()->destroyTexture(*d_glyphTextures[i]);
     d_glyphTextures.clear();
@@ -537,6 +545,17 @@ void FreeTypeFont::updateFont()
 }
 
 //----------------------------------------------------------------------------//
+std::unique_ptr<BitmapImage> FreeTypeFont::createCurveGlyph(const String& name, const FT_Outline& outline)
+{
+    if (!usesCurveGlyphs())
+        return nullptr;
+
+    if (!d_curveGlyphData)
+        d_curveGlyphData = std::make_unique<FreeTypeCurveGlyphs>(d_name);
+    return d_curveGlyphData->createImage(name, outline);
+}
+
+//----------------------------------------------------------------------------//
 std::unique_ptr<BitmapImage> FreeTypeFont::renderOutline(uint32_t index, FT_Fixed thickness)
 {
     if (!d_stroker)
@@ -556,15 +575,22 @@ std::unique_ptr<BitmapImage> FreeTypeFont::renderOutline(uint32_t index, FT_Fixe
 
     FT_Stroker_Set(d_stroker.get(), thickness, FT_STROKER_LINECAP_ROUND, FT_STROKER_LINEJOIN_ROUND, 0);
     // can also use FT_Glyph_StrokeBorder
-    const bool isRendered = !FT_Glyph_Stroke(&ftGlyph, d_stroker.get(), true) &&
-        !FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, nullptr, true);
-    const std::unique_ptr<FT_GlyphRec_, decltype(&FT_Done_Glyph)> glyphOwner(ftGlyph, &FT_Done_Glyph);
-    if (!isRendered)
+    const bool isStroked = !FT_Glyph_Stroke(&ftGlyph, d_stroker.get(), true);
+    std::unique_ptr<FT_GlyphRec_, decltype(&FT_Done_Glyph)> glyphOwner(ftGlyph, &FT_Done_Glyph);
+    if (!isStroked)
         return nullptr;
+
+    const String name(std::to_string(d_glyphs[index].getCodePoint()) + "_ol_" + std::to_string(thickness));
+    if (auto image = createCurveGlyph(name, reinterpret_cast<FT_OutlineGlyph>(ftGlyph)->outline))
+        return image;
+
+    // Creates another glyph and keeps the stroked one
+    if (FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, nullptr, false))
+        return nullptr;
+    glyphOwner.reset(ftGlyph);
 
     const auto bitmapGlyph = reinterpret_cast<FT_BitmapGlyph>(ftGlyph);
     const FT_Bitmap& bitmap = bitmapGlyph->bitmap;
-    const String name(std::to_string(d_glyphs[index].getCodePoint()) + "_ol_" + std::to_string(thickness));
     return std::unique_ptr<BitmapImage>(rasterise(name, bitmap, bitmapGlyph->left, bitmapGlyph->top, bitmap.width, bitmap.rows));
 }
 
@@ -579,6 +605,8 @@ void FreeTypeFont::writeXMLToStream_impl(XMLSerializer& xml_stream) const
                              PropertyHelper<FontSizeUnit>::toString(d_sizeUnit));
     if (!d_antiAliased)
         xml_stream.attribute(Font_xmlHandler::FontAntiAliasedAttribute, "false");
+    if (d_curveGlyphs)
+        xml_stream.attribute(Font_xmlHandler::FontCurveGlyphsAttribute, "true");
 
     if (d_specificLineSpacing > 0.0f)
         xml_stream.attribute(Font_xmlHandler::FontLineSpacingAttribute,
@@ -643,6 +671,26 @@ void FreeTypeFont::setAntiAliased(bool antiAliased)
 
     FontEventArgs args(this);
     onRenderSizeChanged(args);
+}
+
+//----------------------------------------------------------------------------//
+void FreeTypeFont::setCurveGlyphs(bool curveGlyphs)
+{
+    if (curveGlyphs == d_curveGlyphs)
+        return;
+
+    d_curveGlyphs = curveGlyphs;
+    updateFont();
+
+    FontEventArgs args(this);
+    onRenderSizeChanged(args);
+}
+
+//----------------------------------------------------------------------------//
+bool FreeTypeFont::usesCurveGlyphs() const
+{
+    return d_curveGlyphs && d_antiAliased && FT_IS_SCALABLE(d_fontFace.get()) &&
+        System::getSingleton().getRenderer()->isCurveTextSupported();
 }
 
 //----------------------------------------------------------------------------//
@@ -720,14 +768,20 @@ FreeTypeFontGlyph* FreeTypeFont::loadGlyph(uint32_t index)
     FT_Set_Transform(d_fontFace.get(), nullptr, nullptr);
 
     // Non-zero result is an error
-    if (FT_Load_Glyph(d_fontFace.get(), glyph->getGlyphIndex(), getGlyphLoadFlags() | FT_LOAD_RENDER))
+    const bool usesCurves = usesCurveGlyphs();
+    if (FT_Load_Glyph(d_fontFace.get(), glyph->getGlyphIndex(), getGlyphLoadFlags() | (usesCurves ? FT_LOAD_NO_BITMAP : FT_LOAD_RENDER)))
+        return nullptr;
+
+    const String name(std::to_string(glyph->getCodePoint()));
+    if (usesCurves && d_fontFace->glyph->format == FT_GLYPH_FORMAT_OUTLINE)
+        glyph->setImage(createCurveGlyph(name, d_fontFace->glyph->outline).release());
+    if (usesCurves && !glyph->getImage() && FT_Render_Glyph(d_fontFace->glyph, FT_RENDER_MODE_NORMAL))
         return nullptr;
 
     // NB: FontGlyph doesn't own an image (see PixmapFont), so we have to delete an image manually in free()
     const auto& ft_bitmap = d_fontFace->glyph->bitmap;
-    if (ft_bitmap.width > 0 && ft_bitmap.rows > 0)
+    if (!glyph->getImage() && ft_bitmap.width > 0 && ft_bitmap.rows > 0)
     {
-        const String name(std::to_string(glyph->getCodePoint()));
         auto image = rasterise(name, ft_bitmap, d_fontFace->glyph->bitmap_left, d_fontFace->glyph->bitmap_top, ft_bitmap.width, ft_bitmap.rows);
         glyph->setImage(image);
     }
