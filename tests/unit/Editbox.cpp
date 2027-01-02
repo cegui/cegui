@@ -23,6 +23,7 @@
 #include "TestContext.h"
 #include "CEGUI/FontManager.h"
 #include "CEGUI/widgets/Editbox.h"
+#include "CEGUI/widgets/MultiLineEditbox.h"
 #include "CEGUI/Clipboard.h"
 #include "CEGUI/ImageManager.h"
 #include "CEGUI/System.h"
@@ -32,6 +33,7 @@
 #include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
+#include <random>
 #include <vector>
 
 using namespace CEGUI;
@@ -170,6 +172,45 @@ BOOST_DATA_TEST_CASE(ClickAboveOrBelowTextMovesCaret, bdata::make({20.f, 180.f})
     d_editbox->setCaretIndex(0);
     click(60.f, y);
     BOOST_TEST(d_editbox->getCaretIndex() == index);
+}
+
+BOOST_AUTO_TEST_CASE(EditedTextLooksLikeTheSameTextSetAtOnce)
+{
+    auto* const editbox = static_cast<MultiLineEditbox*>(WindowManager::getSingleton().createWindow("TaharezLook/MultiLineEditbox"));
+    d_context.setRootWindow(editbox);
+    editbox->setSize(USize(UDim(0.f, 300.f), UDim(0.f, 200.f)));
+    editbox->setWordWrapEnabled(false);
+    editbox->setText("first line\nsecond line\n\nthird line");
+    editbox->activate();
+
+    std::mt19937 random(1);
+    for (int i = 0; i < 300; ++i)
+    {
+        const size_t length = editbox->getText().size() + 1;
+        switch (random() % 8)
+        {
+            case 0: editbox->performUndo(); break;
+            case 1: press(Key::Scan::Return); break;
+            case 2: editbox->setSelection(random() % length, random() % length); press(Key::Scan::DeleteKey); break;
+            case 3: editbox->setSelection(random() % length, random() % length); type(U"b"); break;
+            case 4: editbox->setCaretIndex(random() % length); press(Key::Scan::Backspace); break;
+            case 5: type(U"cd"); break; // The second letter is typed before the text is shown
+            default: editbox->setCaretIndex(random() % length); type(U"a"); break;
+        }
+
+        RenderedText expected;
+        BOOST_TEST_REQUIRE(expected.renderText(editbox->getText(), nullptr, editbox->getEffectiveFont(), editbox->getDefaultParagraphDirection()));
+        expected.updateFormatting(300.f);
+
+        const RenderedText& actual = editbox->getRenderedText();
+        BOOST_TEST_REQUIRE(actual.getLineCount() == expected.getLineCount());
+        for (size_t idx = 0; idx <= editbox->getText().size(); ++idx)
+        {
+            Rectf actualArea, expectedArea;
+            BOOST_TEST_REQUIRE(actual.getTextIndexBounds(idx, actualArea) == expected.getTextIndexBounds(idx, expectedArea));
+            BOOST_TEST_REQUIRE(actualArea == expectedArea);
+        }
+    }
 }
 
 BOOST_AUTO_TEST_CASE(UndoScrollsToCaret)

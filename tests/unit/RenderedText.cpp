@@ -184,4 +184,68 @@ BOOST_AUTO_TEST_CASE(OnlyVisibleBackgroundsAreDrawn)
     BOOST_TEST(countVertices("[bg-colour='FF0000FF']Text", &clipper) == countVertices("Text", &clipper));
 }
 
+BOOST_AUTO_TEST_CASE(IncrementalPlainTextEditMatchesFullRender)
+{
+    Font* const font = &d_font;
+
+    const auto checkEqual = [font](const RenderedText& inc, const String& text)
+    {
+        RenderedText full;
+        BOOST_TEST_REQUIRE(full.renderText(text, nullptr, font, DefaultParagraphDirection::LeftToRight));
+        full.updateFormatting(300.f);
+
+        BOOST_TEST(inc.getLineCount() == full.getLineCount());
+        BOOST_TEST(std::abs(inc.getExtents().d_width - full.getExtents().d_width) < 0.01f);
+        BOOST_TEST(std::abs(inc.getExtents().d_height - full.getExtents().d_height) < 0.01f);
+        for (size_t i = 0; i <= text.size(); ++i)
+        {
+            Rectf incRect, fullRect;
+            BOOST_TEST(inc.getTextIndexBounds(i, incRect) == full.getTextIndexBounds(i, fullRect));
+            BOOST_TEST(std::abs(incRect.left() - fullRect.left()) < 0.01f);
+            BOOST_TEST(std::abs(incRect.top() - fullRect.top()) < 0.01f);
+        }
+    };
+
+    String text = "first line\nsecond line\nthird line";
+    RenderedText inc;
+    BOOST_TEST_REQUIRE(inc.renderText(text, nullptr, font, DefaultParagraphDirection::LeftToRight));
+    inc.updateFormatting(300.f);
+
+    // Insert inside middle paragraph
+    text.insert(17, "XYZ");
+    BOOST_TEST_REQUIRE(inc.updatePlainTextEdit(text, 17, 0, 3, font, DefaultParagraphDirection::LeftToRight));
+    inc.updateFormatting(300.f);
+    checkEqual(inc, text);
+
+    // Delete entire middle paragraph content leaving it empty
+    text.erase(11, 14);
+    BOOST_TEST_REQUIRE(inc.updatePlainTextEdit(text, 11, 14, 0, font, DefaultParagraphDirection::LeftToRight));
+    inc.updateFormatting(300.f);
+    checkEqual(inc, text);
+
+    // Inserting or deleting across a newline must fall back to full renderText()
+    String withNewline = text;
+    withNewline.insert(2, "\n");
+    BOOST_TEST(!inc.updatePlainTextEdit(withNewline, 2, 0, 1, font, DefaultParagraphDirection::LeftToRight));
+    String merged = text;
+    merged.erase(10, 1);
+    BOOST_TEST(!inc.updatePlainTextEdit(merged, 10, 1, 0, font, DefaultParagraphDirection::LeftToRight));
+
+    // The text has changed at a second place
+    BOOST_TEST(!inc.updatePlainTextEdit("a" + text + "\n", 0, 0, 1, font, DefaultParagraphDirection::LeftToRight));
+}
+
+BOOST_AUTO_TEST_CASE(VerticalClipRectSkipsOffscreenParagraphs)
+{
+    String text;
+    for (int i = 0; i < 40; ++i)
+        text += "Paragraph line " + std::to_string(i) + "\n";
+
+    const size_t fullVerts = countVertices(text);
+    const Rectf clip(0.f, 0.f, 400.f, 50.f);
+    const size_t clippedVerts = countVertices(text, &clip);
+    BOOST_TEST(clippedVerts > 0u);
+    BOOST_TEST(clippedVerts < fullVerts / 4u);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

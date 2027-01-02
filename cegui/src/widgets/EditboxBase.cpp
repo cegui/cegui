@@ -152,11 +152,14 @@ void EditboxBase::updateRenderedText()
             const String maskedText(countCodePoints(getText()), static_cast<char32_t>(d_textMaskingCodepoint));
             d_renderedText.renderText(maskedText, nullptr, getEffectiveFont(), d_defaultParagraphDirection);
         }
-        else
+        else if (!d_hasPendingEdit || !d_renderedText.updatePlainTextEdit(
+            getText(), d_pendingEditPos, d_pendingRemovedLen, d_pendingInsertedLen,
+            getEffectiveFont(), d_defaultParagraphDirection))
         {
             d_renderedText.renderText(getText(), nullptr, getEffectiveFont(), d_defaultParagraphDirection);
         }
 
+        d_hasPendingEdit = false;
         d_renderedTextDirty = false;
         d_formattingDirty = true;
     }
@@ -231,6 +234,8 @@ void EditboxBase::setTextMaskingEnabled(bool setting)
     d_textMaskingEnabled = setting;
 
     d_renderedTextDirty = true;
+    d_hasPendingEdit = false;
+    ++d_textRevision;
     invalidate();
 
     WindowEventArgs args(this);
@@ -248,6 +253,8 @@ void EditboxBase::setTextMaskingCodepoint(std::uint32_t codePoint)
     if (d_textMaskingEnabled)
     {
         d_renderedTextDirty = true;
+        d_hasPendingEdit = false;
+        ++d_textRevision;
         invalidate();
     }
 
@@ -305,6 +312,8 @@ void EditboxBase::setDefaultParagraphDirection(DefaultParagraphDirection default
 
     d_defaultParagraphDirection = defaultParagraphDirection;
     d_renderedTextDirty = true;
+    d_hasPendingEdit = false;
+    ++d_textRevision;
     invalidate();
 
     WindowEventArgs eventArgs(this);
@@ -526,8 +535,19 @@ bool EditboxBase::insertString(String&& strToInsert)
     undoInsert.d_text = std::move(strToInsert);
 
     // Record in the order of execution, undo replays it backwards
+    const bool canIncremental = !d_renderedTextDirty && !d_textMaskingEnabled;
+    const uint32_t revBefore = d_textRevision;
+    const size_t insertedLen = undoInsert.d_text.size();
     if (d_undoHandler->applyText(tmp))
     {
+        // An event handler may have changed the text again or updated d_renderedText
+        if (canIncremental && d_renderedTextDirty && d_textRevision == revBefore + 1)
+        {
+            d_hasPendingEdit = true;
+            d_pendingEditPos = insertPos;
+            d_pendingRemovedLen = selLength;
+            d_pendingInsertedLen = insertedLen;
+        }
         if (selLength)
         {
             // Both are one step
@@ -580,8 +600,17 @@ void EditboxBase::deleteRange(size_t start, size_t length)
     clearSelection();
     ensureCaretIsVisible();
 
+    const bool canIncremental = !d_renderedTextDirty && !d_textMaskingEnabled;
+    const uint32_t revBefore = d_textRevision;
     if (d_undoHandler->applyText(tmp))
     {
+        if (canIncremental && d_renderedTextDirty && d_textRevision == revBefore + 1)
+        {
+            d_hasPendingEdit = true;
+            d_pendingEditPos = start;
+            d_pendingRemovedLen = length;
+            d_pendingInsertedLen = 0;
+        }
         if (isSingleLetter(undoDelete.d_text))
             d_undoHandler->addUndoHistoryLetter(undoDelete);
         else
@@ -907,6 +936,8 @@ void EditboxBase::onFontChanged(WindowEventArgs& e)
     if (d_renderedText.getDefaultFont() != getEffectiveFont())
     {
         d_renderedTextDirty = true;
+        d_hasPendingEdit = false;
+        ++d_textRevision;
         invalidate();
     }
 }
@@ -927,6 +958,8 @@ void EditboxBase::onTextChanged(WindowEventArgs& e)
         setCaretIndex(textLen);
 
     d_renderedTextDirty = true;
+    d_hasPendingEdit = false;
+    ++d_textRevision;
     invalidate();
 
     ++e.handled;
@@ -1090,6 +1123,8 @@ bool EditboxBase::handleFontRenderSizeChange(const Font& font)
     if (getEffectiveFont() == &font)
     {
         d_renderedTextDirty = true;
+        d_hasPendingEdit = false;
+        ++d_textRevision;
         invalidate();
         return true;
     }

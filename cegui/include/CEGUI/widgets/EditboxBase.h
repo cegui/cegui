@@ -682,6 +682,14 @@ protected:
     bool d_renderedTextDirty = true;
     bool d_formattingDirty = true;
 
+    //! True if d_renderedText differs from the text only by the edit described by the next members
+    bool d_hasPendingEdit = false;
+    size_t d_pendingEditPos = 0;
+    size_t d_pendingRemovedLen = 0;
+    size_t d_pendingInsertedLen = 0;
+    //! Counts the changes that make d_renderedText outdated
+    uint32_t d_textRevision = 0;
+
 
 private:
 

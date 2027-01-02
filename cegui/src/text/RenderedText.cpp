@@ -383,6 +383,72 @@ bool RenderedText::renderText(const String& text, TextParser* parser,
 }
 
 //----------------------------------------------------------------------------//
+bool RenderedText::updatePlainTextEdit(const String& newText, size_t editPos,
+    size_t removedLen, size_t insertedLen, Font* defaultFont,
+    DefaultParagraphDirection defaultParagraphDir)
+{
+    if (d_paragraphs.empty() || d_elements.size() != 1 || !defaultFont ||
+        d_defaultFont != defaultFont || newText.empty() ||
+        defaultParagraphDir == DefaultParagraphDirection::Automatic)
+        return false;
+
+    auto it = std::lower_bound(d_paragraphs.begin(), d_paragraphs.end(), editPos,
+        [](const RenderedTextParagraph& p, size_t pos) { return p.getSourceEndIndex() < pos; });
+    if (it == d_paragraphs.end())
+        return false;
+
+    const size_t pIdx = static_cast<size_t>(it - d_paragraphs.begin());
+    const size_t oldStart = it->getSourceStartIndex();
+    const size_t oldEnd = it->getSourceEndIndex();
+    if (editPos < oldStart || editPos + removedLen > oldEnd)
+        return false;
+
+    // Something else than the edit has changed the text too
+    if (d_paragraphs.back().getSourceEndIndex() - removedLen + insertedLen != newText.size())
+        return false;
+
+    const size_t newLen = (oldEnd - oldStart) - removedLen + insertedLen;
+
+    std::vector<size_t> originalIndices;
+    const std::u32string utf32Sub = TextUtils::toUtf32(newText.substr(oldStart, newLen), &originalIndices);
+    if (utf32Sub.find_first_of(TextUtils::UTF32_NEWLINE_CHARACTERS) != std::u32string::npos)
+        return false;
+
+    RenderedTextParagraph updated(0, static_cast<uint32_t>(utf32Sub.size()));
+    const std::vector<uint16_t> emptyElementIndices;
+    if (!utf32Sub.empty())
+    {
+#ifdef CEGUI_USE_RAQM
+        raqm_t* rq = nullptr;
+        if (!layoutParagraphWithRaqm(updated, utf32Sub, 0, utf32Sub.size(), defaultParagraphDir, emptyElementIndices, d_elements, rq))
+            layoutParagraph(updated, utf32Sub, 0, utf32Sub.size(), defaultParagraphDir, emptyElementIndices, d_elements);
+        if (rq)
+            raqm_destroy(rq);
+#else
+        layoutParagraph(updated, utf32Sub, 0, utf32Sub.size(), defaultParagraphDir, emptyElementIndices, d_elements);
+#endif
+        updated.setupGlyphs(utf32Sub, emptyElementIndices, d_elements);
+    }
+
+    updated.remapSourceIndices(originalIndices, newLen);
+    updated.shiftSourceIndices(static_cast<ptrdiff_t>(oldStart));
+    updated.setHorizontalFormatting(d_horzFormatting, false);
+    updated.setLastJustifiedLineFormatting(d_lastJustifiedLineFormatting, false);
+    updated.setWordWrapEnabled(d_wordWrap, false);
+
+    d_paragraphs[pIdx] = std::move(updated);
+
+    const ptrdiff_t delta = static_cast<ptrdiff_t>(insertedLen) - static_cast<ptrdiff_t>(removedLen);
+    if (delta != 0)
+    {
+        for (size_t i = pIdx + 1; i < d_paragraphs.size(); ++i)
+            d_paragraphs[i].shiftSourceIndices(delta);
+    }
+
+    return true;
+}
+
+//----------------------------------------------------------------------------//
 void RenderedText::updateDynamicObjectExtents(const Window* hostWindow)
 {
     // Update metrics of dynamic objects and notify the text about their resizing
@@ -439,7 +505,12 @@ void RenderedText::createRenderGeometry(std::vector<GeometryBuffer*>& out,
 {
     glm::vec2 penPosition = position;
     for (const auto& p : d_paragraphs)
+    {
+        if (clipRect && penPosition.y >= clipRect->bottom())
+            break;
+
         p.createRenderGeometry(out, penPosition, modColours, clipRect, selection, d_elements);
+    }
 }
 
 //----------------------------------------------------------------------------//

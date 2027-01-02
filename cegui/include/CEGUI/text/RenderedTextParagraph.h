@@ -91,6 +91,16 @@ public:
         const std::vector<RenderedTextElementPtr>& elements);
     //! Remaps UTF-32 source indices into original indices (UTF-32 or UTF-8) if required
     void remapSourceIndices(const std::vector<size_t>& originalIndices, size_t sourceLength);
+    //! Moves the source indices of the paragraph and its glyphs, needed after an edit in an earlier paragraph
+    void shiftSourceIndices(ptrdiff_t delta)
+    {
+        if (!delta)
+            return;
+        d_sourceStartIndex = static_cast<uint32_t>(static_cast<ptrdiff_t>(d_sourceStartIndex) + delta);
+        d_sourceEndIndex = static_cast<uint32_t>(static_cast<ptrdiff_t>(d_sourceEndIndex) + delta);
+        for (auto& glyph : d_glyphs)
+            glyph.sourceIndex = static_cast<uint32_t>(static_cast<ptrdiff_t>(glyph.sourceIndex) + delta);
+    }
 
     //! Generate geometry buffers for rendering this text object
     void createRenderGeometry(std::vector<GeometryBuffer*>& out, glm::vec2& penPosition,

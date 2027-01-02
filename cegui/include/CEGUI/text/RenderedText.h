@@ -57,6 +57,9 @@ public:
 
     bool renderText(const String& text, TextParser* parser = nullptr, Font* defaultFont = nullptr,
         DefaultParagraphDirection defaultParagraphDir = DefaultParagraphDirection::LeftToRight);
+    //! Lays out only the paragraph of an edit in a text without tags, returns false if renderText() is needed instead.
+    bool updatePlainTextEdit(const String& newText, size_t editPos, size_t removedLen, size_t insertedLen,
+        Font* defaultFont, DefaultParagraphDirection defaultParagraphDir);
 
     void updateDynamicObjectExtents(const Window* hostWindow = nullptr);
     bool updateFormatting(float areaWidth);
