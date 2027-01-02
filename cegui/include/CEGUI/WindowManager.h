@@ -33,6 +33,7 @@
 #include "CEGUI/EventSet.h"
 
 #include <vector>
+#include <unordered_map>
 
 #if defined(_MSC_VER)
 #	pragma warning(push)
@@ -402,6 +403,8 @@ private:
 
     //! collection of created windows.
 	WindowVector d_windowRegistry;
+    //! Maps live Window pointers to their index in d_windowRegistry for O(1) lookup and removal.
+    std::unordered_map<const Window*, size_t> d_windowRegistryIndex;
     WindowVector d_deathrow; //!< Collection of 'destroyed' windows.
 
     std::uint32_t d_uid_counter;  //!< Counter used to generate unique window names.

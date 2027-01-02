@@ -285,6 +285,9 @@ void AnimationManager::destroyAnimationInstance(AnimationInstance* instance)
 //----------------------------------------------------------------------------//
 void AnimationManager::destroyAnimationInstances(PropertySet* target)
 {
+    if (d_animationInstances.empty())
+        return;
+
     const EventSet* const eventSet = dynamic_cast<const EventSet*>(target);
 
     // Destroying a running instance fires an event, its handler may access the instances

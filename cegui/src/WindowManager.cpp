@@ -135,7 +135,8 @@ Window* WindowManager::createWindow(const String& type, const String& name)
         throw;
     }
 
-	d_windowRegistry.push_back(newWindow);
+    d_windowRegistryIndex.emplace(newWindow, d_windowRegistry.size());
+    d_windowRegistry.push_back(newWindow);
 
     // fire event to notify interested parites about the new window.
     WindowEventArgs args(newWindow);
@@ -173,15 +174,10 @@ void WindowManager::initialiseRenderEffect(
 *************************************************************************/
 void WindowManager::destroyWindow(Window* window)
 {
-	WindowVector::iterator iter =
-        std::find(d_windowRegistry.begin(),
-                  d_windowRegistry.end(),
-                  window);
-
-    String addressStr = SharedStringstream::GetPointerAddressAsString(window);
-
-	if (iter == d_windowRegistry.end())
+    const auto idxIter = d_windowRegistryIndex.find(window);
+    if (idxIter == d_windowRegistryIndex.end())
     {
+        const String addressStr = SharedStringstream::GetPointerAddressAsString(window);
         Logger::getSingleton().logEvent("[WindowManager] Attempt to delete "
             "Window that does not exist!  Address was: " + addressStr +
             ". WARNING: This could indicate a double-deletion issue!!",
@@ -189,10 +185,24 @@ void WindowManager::destroyWindow(Window* window)
         return;
     }
 
-    d_windowRegistry.erase(iter);
+    const size_t idx = idxIter->second;
+    const size_t lastIdx = d_windowRegistry.size() - 1;
+    if (idx != lastIdx)
+    {
+        Window* const moved = d_windowRegistry[lastIdx];
+        d_windowRegistry[idx] = moved;
+        d_windowRegistryIndex[moved] = idx;
+    }
+    d_windowRegistry.pop_back();
+    d_windowRegistryIndex.erase(idxIter);
 
-    Logger::getSingleton().logEvent("Window at '" + window->getNamePath() +
-        "' will be added to dead pool. " + addressStr, LoggingLevel::Informative);
+    Logger& logger = Logger::getSingleton();
+    if (logger.getLoggingLevel() >= LoggingLevel::Informative)
+    {
+        logger.logEvent("Window at '" + window->getNamePath() +
+            "' will be added to dead pool. " + SharedStringstream::GetPointerAddressAsString(window),
+            LoggingLevel::Informative);
+    }
 
     // do 'safe' part of cleanup
     window->destroy();
@@ -219,12 +229,7 @@ void WindowManager::destroyAllWindows(void)
 //----------------------------------------------------------------------------//
 bool WindowManager::isAlive(const Window* window) const
 {
-	WindowVector::const_iterator iter =
-        std::find(d_windowRegistry.begin(),
-                  d_windowRegistry.end(),
-                  window);
-
-	return iter != d_windowRegistry.end();
+    return d_windowRegistryIndex.find(window) != d_windowRegistryIndex.end();
 }
 
 Window* WindowManager::loadLayoutFromContainer(const RawDataContainer& source, PropertyCallback* callback, void* userdata)

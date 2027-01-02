@@ -331,4 +331,17 @@ BOOST_AUTO_TEST_CASE(EmptyNameRemovesTheWindowRenderer)
     CEGUI::WindowManager::getSingleton().destroyWindow(copy);
 }
 
+BOOST_AUTO_TEST_CASE(ChildrenAreDestroyedInTheirOrder)
+{
+    CEGUI::WindowManager& windows = CEGUI::WindowManager::getSingleton();
+    CEGUI::Window* const parent = d_root->createChild("DefaultWindow");
+    std::vector<CEGUI::String> destroyed;
+    for (const char* const name : {"First", "Second", "Third"})
+        parent->createChild("DefaultWindow", name)->subscribeEvent(CEGUI::Window::EventDestructionStarted,
+            [&destroyed, name] { destroyed.push_back(name); });
+
+    windows.destroyWindow(parent);
+    BOOST_TEST(destroyed == std::vector<CEGUI::String>({"First", "Second", "Third"}), boost::test_tools::per_element());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

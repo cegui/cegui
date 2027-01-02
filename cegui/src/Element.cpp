@@ -1066,7 +1066,6 @@ void Element::addToChildList(Element* element)
 void Element::removeChild_impl(Element* element)
 {
     // NB: it is intentionally valid to remove an element that is not in the list
-
     auto it = std::find(d_children.begin(), d_children.end(), element);
     if (it != d_children.end())
         d_children.erase(it);

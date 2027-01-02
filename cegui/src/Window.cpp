@@ -1311,9 +1311,10 @@ void Window::bufferGeometry(const RenderingContext&, std::uint32_t /*drawModeMas
 //----------------------------------------------------------------------------//
 void Window::cleanupChildren()
 {
-    while (d_children.size())
+    while (!d_children.empty())
     {
-        Window* wnd = static_cast<Window*>(d_children[0]);
+        // Destroy the first child first because handlers can rely on this order
+        Window* wnd = static_cast<Window*>(d_children.front());
 
         // always remove child
         removeChild(wnd);
@@ -1354,7 +1355,16 @@ void Window::addChild_impl(Element* element)
 
     // Register the new child for drawing
     addWindowToDrawList(*wnd);
-    wnd->onZChange_impl();
+    if (!d_drawList.empty() && d_drawList.back() == wnd)
+    {
+        // Appending at the top leaves existing siblings' z-order unchanged
+        WindowEventArgs args(wnd);
+        wnd->onZChanged(args);
+        if (d_guiContext)
+            d_guiContext->updateWindowContainingCursor();
+    }
+    else
+        wnd->onZChange_impl();
 
     // An event handler may have moved or destroyed the child
     if (wnd->getParent() != this)
@@ -1843,17 +1853,9 @@ void Window::addWindowToDrawList(Window& wnd, bool at_back)
 //----------------------------------------------------------------------------//
 void Window::removeWindowFromDrawList(const Window& wnd)
 {
-    // if draw list is not empty
-    if (!d_drawList.empty())
-    {
-        // attempt to find the window in the draw list
-        const auto position =
-            std::find(d_drawList.begin(), d_drawList.end(), &wnd);
-
-        // remove the window if it was found in the draw list
-        if (position != d_drawList.end())
-            d_drawList.erase(position);
-    }
+    const auto position = std::find(d_drawList.begin(), d_drawList.end(), &wnd);
+    if (position != d_drawList.end())
+        d_drawList.erase(position);
 }
 
 //----------------------------------------------------------------------------//
