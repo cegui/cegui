@@ -30,18 +30,10 @@
 namespace CEGUI
 {
 //----------------------------------------------------------------------------//
-ChainedXMLHandler::ChainedXMLHandler() :
-    d_chainedHandler(nullptr),
-    d_completed(false),
-    d_deleteChainedHandler(true)
-{
-}
+ChainedXMLHandler::ChainedXMLHandler() = default;
 
 //----------------------------------------------------------------------------//
-ChainedXMLHandler::~ChainedXMLHandler()
-{
-    cleanupChainedHandler();
-}
+ChainedXMLHandler::~ChainedXMLHandler() = default;
 
 //----------------------------------------------------------------------------//
 const String& ChainedXMLHandler::getSchemaName() const
@@ -97,12 +89,24 @@ bool ChainedXMLHandler::completed() const
 }
 
 //----------------------------------------------------------------------------//
+void ChainedXMLHandler::setChainedHandler(std::unique_ptr<ChainedXMLHandler> handler)
+{
+    d_ownedChainedHandler = std::move(handler);
+    d_chainedHandler = d_ownedChainedHandler.get();
+}
+
+//----------------------------------------------------------------------------//
+void ChainedXMLHandler::setChainedHandler(ChainedXMLHandler& handler)
+{
+    d_ownedChainedHandler.reset();
+    d_chainedHandler = &handler;
+}
+
+//----------------------------------------------------------------------------//
 void ChainedXMLHandler::cleanupChainedHandler()
 {
-    if (d_deleteChainedHandler)
-        delete d_chainedHandler;
-
     d_chainedHandler = nullptr;
+    d_ownedChainedHandler.reset();
 }
 
 //----------------------------------------------------------------------------//

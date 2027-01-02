@@ -27,6 +27,7 @@
 #ifndef _CEGUIFalagard_xmlHandler_h_
 #define _CEGUIFalagard_xmlHandler_h_
 
+#include "CEGUI/falagard/PropertyDefinitionBase.h" // unique_ptr of exported classes need the complete type
 #include "../ChainedXMLHandler.h"
 #include "./Dimensions.h"
 #include <memory>
@@ -54,7 +55,6 @@ namespace CEGUI
     class TextComponent;
     class NamedArea;
     class FrameComponent;
-    class PropertyDefinitionBase;
     class EventLinkDefinition;
 
     /*!

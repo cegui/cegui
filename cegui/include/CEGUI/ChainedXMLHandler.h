@@ -28,6 +28,12 @@
 #define _CEGUIChainedXMLHandler_h_
 
 #include "CEGUI/XMLHandler.h"
+#include <memory>
+
+#if defined(_MSC_VER)
+#   pragma warning(push)
+#   pragma warning(disable : 4251)
+#endif
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -55,19 +61,28 @@ protected:
     //! Function that handles elements locally (used at end of handler chain)
     virtual void elementEndLocal(const String& element) = 0;
 
+    //! Sets the chained handler and takes ownership of it
+    void setChainedHandler(std::unique_ptr<ChainedXMLHandler> handler);
+    //! Sets a chained handler that is owned by someone else
+    void setChainedHandler(ChainedXMLHandler& handler);
+
     //! clean up any chained handler.
     void cleanupChainedHandler();
 
-    //! chained xml handler object.
-    ChainedXMLHandler* d_chainedHandler;
+    //! Keeps the chained handler alive, nullptr if someone else owns it
+    std::unique_ptr<ChainedXMLHandler> d_ownedChainedHandler;
+    //! chained xml handler object, nullptr if there is none
+    ChainedXMLHandler* d_chainedHandler = nullptr;
     //! is the chained handler completed.
-    bool d_completed;
-    //! should the chained handler be deleted by us?
-    bool d_deleteChainedHandler;
+    bool d_completed = false;
 };
 
 
 } // End of  CEGUI namespace section
+
+#if defined(_MSC_VER)
+#   pragma warning(pop)
+#endif
 
 #endif  // end of guard _CEGUIChainedXMLHandler_h_
 

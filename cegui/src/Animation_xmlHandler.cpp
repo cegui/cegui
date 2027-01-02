@@ -103,7 +103,7 @@ void Animation_xmlHandler::elementStartLocal(const String& element,
     }
     else if (element == AnimationDefinitionHandler::ElementName)
     {
-        d_chainedHandler = new AnimationDefinitionHandler(attributes, "");
+        setChainedHandler(std::make_unique<AnimationDefinitionHandler>(attributes, ""));
     }
     else
         Logger::getSingleton().logEvent("Animation_xmlHandler::elementStart: "
@@ -169,9 +169,9 @@ void AnimationDefinitionHandler::elementStartLocal(
                                             const XMLAttributes& attributes)
 {
     if (element == AnimationAffectorHandler::ElementName)
-        d_chainedHandler = new AnimationAffectorHandler(attributes, *d_anim);
+        setChainedHandler(std::make_unique<AnimationAffectorHandler>(attributes, *d_anim));
     else if (element == AnimationSubscriptionHandler::ElementName)
-        d_chainedHandler = new AnimationSubscriptionHandler(attributes, *d_anim);
+        setChainedHandler(std::make_unique<AnimationSubscriptionHandler>(attributes, *d_anim));
     else
         Logger::getSingleton().logEvent(
             "AnimationDefinitionHandler::elementStart: "
@@ -232,7 +232,7 @@ void AnimationAffectorHandler::elementStartLocal(
                                         const XMLAttributes& attributes)
 {
     if (element == AnimationKeyFrameHandler::ElementName)
-        d_chainedHandler = new AnimationKeyFrameHandler(attributes, *d_affector);
+        setChainedHandler(std::make_unique<AnimationKeyFrameHandler>(attributes, *d_affector));
     else
         Logger::getSingleton().logEvent(
             "AnimationAffectorHandler::elementStart: "

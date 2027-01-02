@@ -29,8 +29,9 @@
 
 #include "CEGUI/views/ItemModel.h"
 #include "CEGUI/Exceptions.h"
-#include <vector>
 #include <algorithm>
+#include <memory>
+#include <vector>
 
 #if defined (_MSC_VER)
 #   pragma warning(push)
@@ -258,7 +259,7 @@ protected:
     template <typename T>
     ModelIndex makeValidIndex(size_t id, std::vector<T>& vector);
 
-    GenericItem* d_root;
+    std::unique_ptr<GenericItem> d_root;
 };
 
 //----------------------------------------------------------------------------//
@@ -285,8 +286,6 @@ template <typename TGenericItem>
 GenericItemModel<TGenericItem>::~GenericItemModel()
 {
     GenericItemModel<TGenericItem>::clear(false);
-
-    delete d_root;
 }
 
 //----------------------------------------------------------------------------//
@@ -335,7 +334,7 @@ int GenericItemModel<TGenericItem>::compareIndices(const ModelIndex& index1,
 template <typename TGenericItem>
 ModelIndex GenericItemModel<TGenericItem>::getParentIndex(const ModelIndex& model_index) const
 {
-    if (model_index.d_modelData == d_root)
+    if (model_index.d_modelData == d_root.get())
         return ModelIndex();
 
     GenericItem* item = static_cast<GenericItem*>(model_index.d_modelData);
@@ -374,7 +373,7 @@ int GenericItemModel<TGenericItem>::getChildId(const GenericItem* item) const
 template <typename TGenericItem>
 ModelIndex GenericItemModel<TGenericItem>::getRootIndex() const
 {
-    return ModelIndex(d_root);
+    return ModelIndex(d_root.get());
 }
 
 //----------------------------------------------------------------------------//
@@ -506,7 +505,7 @@ TGenericItem* GenericItemModel<TGenericItem>::getItemForIndex(
 template <typename TGenericItem>
 void GenericItemModel<TGenericItem>::clear(bool notify /*= true */)
 {
-    deleteChildren(d_root, notify);
+    deleteChildren(d_root.get(), notify);
 }
 
 //----------------------------------------------------------------------------//

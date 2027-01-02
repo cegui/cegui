@@ -60,11 +60,13 @@ WidgetLookFeel::WidgetLookFeel(const String& name, const String& inheritedLookNa
 }
 
 //---------------------------------------------------------------------------//
-WidgetLookFeel::~WidgetLookFeel()
-{
-    clearPropertyDefinitions();
-    clearPropertyLinkDefinitions();
-}
+WidgetLookFeel::WidgetLookFeel(WidgetLookFeel&& other) noexcept = default;
+
+//---------------------------------------------------------------------------//
+WidgetLookFeel& WidgetLookFeel::operator=(WidgetLookFeel&& other) noexcept = default;
+
+//---------------------------------------------------------------------------//
+WidgetLookFeel::~WidgetLookFeel() = default;
 
 //---------------------------------------------------------------------------//
 const StateImagery& WidgetLookFeel::getStateImagery(const CEGUI::String& name, bool includeInheritedLook) const
@@ -620,48 +622,44 @@ bool WidgetLookFeel::layoutChildWidgets(const Window& owner) const
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::addPropertyDefinition(PropertyDefinitionBase* propertyDefiniton)
 {
-    auto foundIter = d_propertyDefinitionMap.find(propertyDefiniton->getPropertyName());
+    std::unique_ptr<PropertyDefinitionBase> owned(propertyDefiniton);
+    auto foundIter = d_propertyDefinitionMap.find(owned->getPropertyName());
 
-    if(foundIter != d_propertyDefinitionMap.end())
+    if (foundIter != d_propertyDefinitionMap.end())
     {
         Logger::getSingleton().logEvent("WidgetLookFeel::addPropertyDefinition - Entry for PropertyDefinition '" +
-            propertyDefiniton->getPropertyName() + "' already exists. Deleting and replacing previous definition.");
-        delete(foundIter->second);
-        d_propertyDefinitionMap.erase(foundIter);
+            owned->getPropertyName() + "' already exists. Deleting and replacing previous definition.");
+        foundIter->second = std::move(owned);
     }
-
-    d_propertyDefinitionMap.emplace(propertyDefiniton->getPropertyName(), propertyDefiniton);
+    else
+        d_propertyDefinitionMap.emplace(owned->getPropertyName(), std::move(owned));
 }
 
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::clearPropertyDefinitions()
 {
-    for (const auto& pair : d_propertyDefinitionMap)
-        delete (pair.second);
     d_propertyDefinitionMap.clear();
 }
 
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::addPropertyLinkDefinition(PropertyDefinitionBase* propertyLinkDefiniton)
 {
-    auto foundIter = d_propertyLinkDefinitionMap.find(propertyLinkDefiniton->getPropertyName());
+    std::unique_ptr<PropertyDefinitionBase> owned(propertyLinkDefiniton);
+    auto foundIter = d_propertyLinkDefinitionMap.find(owned->getPropertyName());
 
     if (foundIter != d_propertyLinkDefinitionMap.end())
     {
         Logger::getSingleton().logEvent("WidgetLookFeel::addPropertyLinkDefinition - Entry for PropertyLinkDefinition '" +
-            propertyLinkDefiniton->getPropertyName() + "' already exists. Deleting and replacing previous definition.");
-        delete foundIter->second;
-        d_propertyLinkDefinitionMap.erase(foundIter);
+            owned->getPropertyName() + "' already exists. Deleting and replacing previous definition.");
+        foundIter->second = std::move(owned);
     }
-
-    d_propertyLinkDefinitionMap.emplace(propertyLinkDefiniton->getPropertyName(), propertyLinkDefiniton);
+    else
+        d_propertyLinkDefinitionMap.emplace(owned->getPropertyName(), std::move(owned));
 }
 
 //---------------------------------------------------------------------------//
 void WidgetLookFeel::clearPropertyLinkDefinitions()
 {
-    for (const auto& pair : d_propertyLinkDefinitionMap)
-        delete pair.second;
     d_propertyLinkDefinitionMap.clear();
 }
 
@@ -922,7 +920,7 @@ void WidgetLookFeel::appendPropertyDefinitions(PropertyDefinitionCollator& col,
             getWidgetLook(d_inheritedLookName).appendPropertyDefinitions(col);
 
     for (const auto& pair : d_propertyDefinitionMap)
-        col.set(pair.first, pair.second);
+        col.set(pair.first, pair.second.get());
 }
 
 //---------------------------------------------------------------------------//
@@ -934,7 +932,7 @@ void WidgetLookFeel::appendPropertyLinkDefinitions(
             getWidgetLook(d_inheritedLookName).appendPropertyLinkDefinitions(col);
 
     for (const auto& pair : d_propertyLinkDefinitionMap)
-        col.set(pair.first, pair.second);
+        col.set(pair.first, pair.second.get());
 }
 
 //---------------------------------------------------------------------------//
@@ -1082,7 +1080,7 @@ WidgetLookFeel::PropertyDefinitionBasePointerMap WidgetLookFeel::getPropertyDefi
     }
 
     for (auto& entry : d_propertyDefinitionMap)
-        pointerMap[entry.first] = entry.second;
+        pointerMap[entry.first] = entry.second.get();
 
     return pointerMap;
 }
@@ -1098,7 +1096,7 @@ WidgetLookFeel::PropertyDefinitionBasePointerMap WidgetLookFeel::getPropertyLink
     }
 
     for (auto& entry : d_propertyLinkDefinitionMap)
-        pointerMap[entry.first] = entry.second;
+        pointerMap[entry.first] = entry.second.get();
 
     return pointerMap;
 }

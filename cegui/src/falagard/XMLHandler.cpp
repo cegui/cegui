@@ -1799,7 +1799,7 @@ namespace CEGUI
         if (AnimationManager::getSingleton().isAnimationPresent(animName))
             Logger::getSingleton().logEvent("[XMLHandler] WARNING: Using existing Animation :" + animName);
         else
-            d_chainedHandler = new AnimationDefinitionHandler(attributes, animNamePrefix);
+            setChainedHandler(std::make_unique<AnimationDefinitionHandler>(attributes, animNamePrefix));
 
         // This is a little bit of abuse here, ideally we would get the name somewhere else.
         d_widgetlook->addAnimationName(animName);

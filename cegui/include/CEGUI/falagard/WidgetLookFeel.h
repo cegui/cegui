@@ -28,6 +28,7 @@
 #ifndef _CEGUIFalWidgetLookFeel_h_
 #define _CEGUIFalWidgetLookFeel_h_
 
+#include "CEGUI/falagard/PropertyDefinitionBase.h" // unique_ptr of exported classes need the complete type
 #include "./StateImagery.h"
 #include "./ImagerySection.h"
 #include "./WidgetComponent.h"
@@ -49,7 +50,6 @@
 
 namespace CEGUI
 {
-class PropertyDefinitionBase;
 
 /*!
 \brief
@@ -62,10 +62,10 @@ public:
     WidgetLookFeel() = default;
     WidgetLookFeel(const String& name, const String& inheritedLookName);
     WidgetLookFeel(const WidgetLookFeel&) = delete;
-    WidgetLookFeel(WidgetLookFeel&& other) noexcept = default;
+    WidgetLookFeel(WidgetLookFeel&& other) noexcept;
 
     WidgetLookFeel& operator =(const WidgetLookFeel&) = delete;
-    WidgetLookFeel& operator =(WidgetLookFeel&& other) noexcept = default;
+    WidgetLookFeel& operator =(WidgetLookFeel&& other) noexcept;
 
     virtual ~WidgetLookFeel();
 
@@ -819,9 +819,9 @@ private:
     //! Map of NamedArea objects.
     std::unordered_map<String, NamedArea> d_namedAreaMap;
     //! Map of PropertyDefinition objects.
-    mutable std::unordered_map<String, PropertyDefinitionBase*> d_propertyDefinitionMap;
+    mutable std::unordered_map<String, std::unique_ptr<PropertyDefinitionBase>> d_propertyDefinitionMap;
     //! Map of PropertyLinkDefinition objects.
-    mutable std::unordered_map<String, PropertyDefinitionBase*> d_propertyLinkDefinitionMap;
+    mutable std::unordered_map<String, std::unique_ptr<PropertyDefinitionBase>> d_propertyLinkDefinitionMap;
     //! List of animation names associated with this WidgetLookFeel.
     std::vector<String> d_animations;
     //! Map of windows and their associated animation instances

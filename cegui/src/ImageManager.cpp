@@ -493,8 +493,7 @@ void ImageManager::elementImageStart(const XMLAttributes& attributes)
         rw_attrs.add(ImagesetNativeVertResAttribute,
                      PropertyHelper<std::uint32_t>::toString(static_cast<std::uint32_t>(s_nativeResolution.d_height)));
 
-    d_deleteChainedHandler = false;
-    d_chainedHandler = &create(rw_attrs);
+    setChainedHandler(create(rw_attrs));
 }
 
 //----------------------------------------------------------------------------//

@@ -66,7 +66,7 @@ d_randomItemsCount(0)
 //----------------------------------------------------------------------------//
 void InventoryModel::load()
 {
-    InventoryItem* backpack = InventoryItem::make("Trip backpack", 2.0f, d_root);
+    InventoryItem* backpack = InventoryItem::make("Trip backpack", 2.0f, d_root.get());
     InventoryItem* prev_matryoshka = nullptr;
 
     // matryoshka Z to A
@@ -100,7 +100,7 @@ void InventoryModel::load()
 
     d_root->addItem(backpack);
 
-    InventoryItem* bow = InventoryItem::make("Bow", 23.451f, d_root);
+    InventoryItem* bow = InventoryItem::make("Bow", 23.451f, d_root.get());
     for (std::int32_t i = 25; i >= 0; --i)
     {
         InventoryItem* arrow = InventoryItem::make(
@@ -113,7 +113,7 @@ void InventoryModel::load()
     for (std::int32_t i = 2000; i >= 1960; i -= 2)
     {
         InventoryItem* almanach = InventoryItem::make(
-            "Almanach " + PropertyHelper<std::int32_t>::toString(i), 0.34f, d_root);
+            "Almanach " + PropertyHelper<std::int32_t>::toString(i), 0.34f, d_root.get());
 
         if (i % 2 == 0)
             almanach->setIcon("DriveIcons/Lime");
