@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/Exceptions.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/widgets/ItemListBase.h"
@@ -593,8 +594,7 @@ void ItemListBase::setSortEnabled(bool setting)
         // The list keeps its sorted order, so the child windows need the same one
         if (d_sortEnabled && getItemsInChildOrder() != d_listItems)
         {
-            const auto items = d_listItems;
-            for (ItemEntry* const item : items)
+            for (ItemEntry* const item : SmallVector(d_listItems))
                 if (isItemInList(item)) // handlers can change the list
                     d_pane->moveChildToIndex(item, d_pane->getChildCount());
         }

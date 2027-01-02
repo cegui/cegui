@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
 ***************************************************************************/
 #include "CEGUI/views/TreeView.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/widgets/Scrollbar.h"
 #include <algorithm> // sort
 
@@ -493,7 +494,8 @@ bool TreeView::onChildrenAdded(const EventArgs& args)
     if (!item->d_subtreeIsExpanded)
         return ItemView::onChildrenAdded(args);
 
-    std::vector<TreeViewItemRenderingState> states;
+    SmallVector<TreeViewItemRenderingState, 4> states;
+    states.reserve(margs.d_count);
     for (size_t id = margs.d_startId; id < margs.d_startId + margs.d_count; ++id)
     {
         states.push_back(computeRenderingStateForIndex(margs.d_parentIndex, id,
@@ -530,7 +532,7 @@ void TreeView::onSubtreeCollapsed(ItemViewEventArgs& args)
 //----------------------------------------------------------------------------//
 TreeViewItemRenderingState* TreeView::getTreeViewItemForIndex(const ModelIndex& index)
 {
-    std::vector<int> ids_stack;
+    SmallVector<int, 16> ids_stack;
     ModelIndex root_index = d_itemModel->getRootIndex();
     ModelIndex temp_index = index;
 

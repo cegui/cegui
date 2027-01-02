@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/GUIContext.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/Renderer.h"
 #include "CEGUI/RenderTarget.h"
 #include "CEGUI/RenderingWindow.h"
@@ -199,8 +200,7 @@ bool GUIContext::setActiveWindow(Window* window, bool moveToFront)
         else
         {
             // Activate branch from commonAncestor to window
-            std::vector<Window*> reversedList;
-            reversedList.reserve(16);
+            SmallVector<Window*, 16> reversedList;
             Window* curr = window;
             do
             {

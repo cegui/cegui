@@ -104,7 +104,7 @@ void SVGTesselator::tesselateRect(std::vector<GeometryBuffer*>& out,
     glm::vec2 scale_factors = determineScaleFactors(rect->d_transformation, render_settings);
 
     //Make a list of rectangle (corner) points
-    std::vector<glm::vec2> rectangle_points;
+    SmallVector<glm::vec2, 4> rectangle_points;
     rectangle_points.push_back(glm::vec2(0.0f, 0.0f));
     rectangle_points.push_back(glm::vec2(0.0f, rect->d_height));
     rectangle_points.push_back(glm::vec2(rect->d_width, rect->d_height));
@@ -153,7 +153,7 @@ void SVGTesselator::tesselateCircle(std::vector<GeometryBuffer*>& out,
     calculateCircleTesselationParameters(radius, max_scale, num_segments, cos_value, sin_value);
 
     //Create circle points
-    std::vector<glm::vec2> circle_points;
+    PointList circle_points;
     createCirclePoints(radius, num_segments, cos_value, sin_value, circle_points);
 
     if (circle_points.size() > 2)
@@ -198,7 +198,7 @@ void SVGTesselator::tesselateEllipse(
     const float& radiusY = ellipse->d_ry;
 
     //Create ellipse points
-    std::vector<glm::vec2> ellipse_points;
+    PointList ellipse_points;
     createEllipsePoints(radiusX, radiusY, max_scale, ellipse_points);
 
     if (ellipse_points.size() > 2)
@@ -232,7 +232,7 @@ void SVGTesselator::tesselateLine(
     glm::vec2 scale_factors = determineScaleFactors(line->d_transformation, render_settings);
 
     //Create the line points and add them to the stroke points list
-    std::vector<glm::vec2> points;
+    SmallVector<glm::vec2, 2> points;
     points.push_back(glm::vec2(line->d_x1, line->d_y1));
     points.push_back(glm::vec2(line->d_x2, line->d_y2));
 
@@ -401,7 +401,7 @@ bool SVGTesselator::isPolygonClockwise(const glm::vec2& point1, const glm::vec2&
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createStroke(const std::vector<glm::vec2>& points,
+void SVGTesselator::createStroke(PointView points,
                                  GeometryBuffer& geometry_buffer,
                                  const SVGPaintStyle& paint_style,
                                  const SVGImage::SVGImageRenderSettings& render_settings,
@@ -671,7 +671,7 @@ void SVGTesselator::createStrokeLinecap(StrokeSegmentData& stroke_data,
                                           num_segments, tangential_factor, radial_factor);
 
         //Get the arc points
-        std::vector<glm::vec2> arc_points;
+        PointList arc_points;
         createArcPoints(linecap_center_point, linecap_left, linecap_right, num_segments,
                         is_start ? tangential_factor : -tangential_factor, radial_factor, arc_points);
         
@@ -723,7 +723,7 @@ void SVGTesselator::calculateAAMiterAndSetConnectionPoints(StrokeSegmentData& st
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createTriangleStripFillGeometry(const std::vector<glm::vec2>& points,
+void SVGTesselator::createTriangleStripFillGeometry(PointView points,
                                                     GeometryBuffer& geometry_buffer,
                                                     const SVGPaintStyle& paint_style)
 {
@@ -742,7 +742,7 @@ void SVGTesselator::createTriangleStripFillGeometry(const std::vector<glm::vec2>
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createCircleFill(const std::vector<glm::vec2>& circle_points,
+void SVGTesselator::createCircleFill(PointView circle_points,
                                      float /*max_scale*/,
                                      const SVGPaintStyle& paint_style,
                                      GeometryBuffer& geometry_buffer,
@@ -761,8 +761,8 @@ void SVGTesselator::createCircleFill(const std::vector<glm::vec2>& circle_points
         glm::vec2 antiAliasingOffsets;
         determineAntiAliasingOffsets(10.0f, antiAliasingOffsets);
 
-        std::vector<glm::vec2> circle_modified_points;
-        std::vector<glm::vec2> circle_fade_points;
+        PointList circle_modified_points;
+        PointList circle_fade_points;
         createCircleOrEllipseFillPointsAA(circle_points, antiAliasingOffsets, scale_factors,
                                           circle_modified_points, circle_fade_points);
 
@@ -772,7 +772,7 @@ void SVGTesselator::createCircleFill(const std::vector<glm::vec2>& circle_points
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createCircleStroke(const std::vector<glm::vec2>& circle_points,
+void SVGTesselator::createCircleStroke(PointView circle_points,
                                        float max_scale,
                                        const SVGPaintStyle& paint_style,
                                        GeometryBuffer& geometry_buffer,
@@ -787,8 +787,8 @@ void SVGTesselator::createCircleStroke(const std::vector<glm::vec2>& circle_poin
     if(!render_settings.d_antiAliasing)
     {
         //Calculate stroke points
-        std::vector<glm::vec2> outer_circle_points;
-        std::vector<glm::vec2> inner_circle_points;
+        PointList outer_circle_points;
+        PointList inner_circle_points;
         createCircleOrEllipseStrokePoints(circle_points, stroke_data, outer_circle_points, inner_circle_points);
 
         //Create the geometry from the points
@@ -799,10 +799,10 @@ void SVGTesselator::createCircleStroke(const std::vector<glm::vec2>& circle_poin
         determineAntiAliasingOffsets(stroke_data.d_paintStyle.d_strokeWidth, stroke_data.d_antiAliasingOffsets);
 
         //Calculate stroke points
-        std::vector<glm::vec2> outer_circle_points;
-        std::vector<glm::vec2> outer_circle_points_fade;
-        std::vector<glm::vec2> inner_circle_points;
-        std::vector<glm::vec2> inner_circle_points_fade;
+        PointList outer_circle_points;
+        PointList outer_circle_points_fade;
+        PointList inner_circle_points;
+        PointList inner_circle_points_fade;
         createCircleOrEllipseStrokePointsAA(circle_points, stroke_data, scale_factors, outer_circle_points,
                                             outer_circle_points_fade, inner_circle_points, inner_circle_points_fade);
 
@@ -817,7 +817,7 @@ void SVGTesselator::createCirclePoints(const float radius,
                                        const float num_segments,
                                        const float cos_value,
                                        const float sin_value,
-                                       std::vector<glm::vec2>& circle_points)
+                                       PointList& circle_points)
 {
     //Create the circle points
     //We start at angle = 0 
@@ -854,7 +854,7 @@ void SVGTesselator::calculateCircleTesselationParameters(const float radius,
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createArcStrokeGeometry(std::vector<glm::vec2>& points,
+void SVGTesselator::createArcStrokeGeometry(PointView points,
                                            GeometryBuffer& geometry_buffer,
                                            ColouredVertex& stroke_vertex)
 {
@@ -867,7 +867,7 @@ void SVGTesselator::createArcStrokeGeometry(std::vector<glm::vec2>& points,
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createArcStrokeAAGeometry(const std::vector<glm::vec2>& points,
+void SVGTesselator::createArcStrokeAAGeometry(PointView points,
                                               const glm::vec2& arc_center_point,
                                               const glm::vec2& arc_draw_origin_point,
                                               StrokeSegmentData& stroke_data,
@@ -953,7 +953,7 @@ void SVGTesselator::createArcPoints(const glm::vec2& center_point,
                                     const float num_segments,
                                     const float tangential_factor,
                                     const float radial_factor,
-                                    std::vector<glm::vec2>& arc_points)
+                                    PointList& arc_points)
 {
     //Add the start points of the arc to our list and set the current position to be the 
     arc_points.push_back(start_point);
@@ -977,7 +977,7 @@ void SVGTesselator::createArcPoints(const glm::vec2& center_point,
 
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createEllipseFill(const std::vector<glm::vec2>& ellipse_points,
+void SVGTesselator::createEllipseFill(PointView ellipse_points,
                                       const float /*max_scale*/,
                                       const SVGPaintStyle& paint_style,
                                       GeometryBuffer& geometry_buffer,
@@ -996,8 +996,8 @@ void SVGTesselator::createEllipseFill(const std::vector<glm::vec2>& ellipse_poin
         glm::vec2 antiAliasingOffsets;
         determineAntiAliasingOffsets(10.0f, antiAliasingOffsets);
 
-        std::vector<glm::vec2> ellipse_modified_points;
-        std::vector<glm::vec2> ellipse_fade_points;
+        PointList ellipse_modified_points;
+        PointList ellipse_fade_points;
         createCircleOrEllipseFillPointsAA(ellipse_points, antiAliasingOffsets, scale_factors,
                                           ellipse_modified_points, ellipse_fade_points);
 
@@ -1007,7 +1007,7 @@ void SVGTesselator::createEllipseFill(const std::vector<glm::vec2>& ellipse_poin
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createEllipseStroke(const std::vector<glm::vec2>& ellipse_points,
+void SVGTesselator::createEllipseStroke(PointView ellipse_points,
                                         const float max_scale,
                                         const SVGPaintStyle& paint_style,
                                         GeometryBuffer& geometry_buffer,
@@ -1022,8 +1022,8 @@ void SVGTesselator::createEllipseStroke(const std::vector<glm::vec2>& ellipse_po
     if(!render_settings.d_antiAliasing)
     {
         //Calculate stroke points
-        std::vector<glm::vec2> outer_ellipse_points;
-        std::vector<glm::vec2> inner_ellipse_points;
+        PointList outer_ellipse_points;
+        PointList inner_ellipse_points;
         createCircleOrEllipseStrokePoints(ellipse_points, stroke_data, outer_ellipse_points, inner_ellipse_points);
 
         //Create the geometry from the points
@@ -1034,10 +1034,10 @@ void SVGTesselator::createEllipseStroke(const std::vector<glm::vec2>& ellipse_po
         determineAntiAliasingOffsets(stroke_data.d_paintStyle.d_strokeWidth, stroke_data.d_antiAliasingOffsets);
 
         //Calculate stroke points
-        std::vector<glm::vec2> outer_ellipse_points;
-        std::vector<glm::vec2> outer_ellipse_points_fade;
-        std::vector<glm::vec2> inner_ellipse_points;
-        std::vector<glm::vec2> inner_ellipse_points_fade;
+        PointList outer_ellipse_points;
+        PointList outer_ellipse_points_fade;
+        PointList inner_ellipse_points;
+        PointList inner_ellipse_points_fade;
         createCircleOrEllipseStrokePointsAA(ellipse_points, stroke_data, scale_factors, outer_ellipse_points,
                                             outer_ellipse_points_fade, inner_ellipse_points, inner_ellipse_points_fade);
 
@@ -1048,7 +1048,7 @@ void SVGTesselator::createEllipseStroke(const std::vector<glm::vec2>& ellipse_po
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::scaleEllipsePoints(std::vector<glm::vec2>& circle_points,
+void SVGTesselator::scaleEllipsePoints(PointList& circle_points,
                                        const bool isRadiusXBigger,
                                        const float radiusRatio)
 {
@@ -1111,7 +1111,7 @@ void SVGTesselator::createStrokeLinejoinBevelOrRound(StrokeSegmentData &stroke_d
                                               num_segments, tangential_factor, radial_factor);
 
             //Get the arc points and add them to the geometrybuffer
-            std::vector<glm::vec2> arc_points;
+            PointList arc_points;
             arc_points.push_back(polygon_is_clockwise ? segment_end_right : segment_end_left);
 
             createArcPoints(cur_point, polygon_is_clockwise ? second_bevel_point : segment_end_right,
@@ -1248,7 +1248,7 @@ void SVGTesselator::createStrokeLinejoinBevelOrRoundAA
                                               num_segments, tangential_factor, radial_factor);
 
             //Get the arc points
-            std::vector<glm::vec2> arc_points;
+            PointList arc_points;
             createArcPoints(cur_point, outer_point, second_bevel_point, num_segments,
                             polygon_is_clockwise ? -tangential_factor : tangential_factor, radial_factor, arc_points);
 
@@ -1454,7 +1454,7 @@ void SVGTesselator::setStrokeDataLastPointsAsCurrentPointsAA(StrokeSegmentData &
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createFill(const std::vector<glm::vec2>& points,
+void SVGTesselator::createFill(PointView points,
                                GeometryBuffer& geometry_buffer,
                                const SVGPaintStyle& paint_style,
                                const SVGImage::SVGImageRenderSettings&,
@@ -1483,7 +1483,7 @@ void SVGTesselator::createFill(const std::vector<glm::vec2>& points,
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::calculateMinMax(const std::vector<glm::vec2>& points,
+void SVGTesselator::calculateMinMax(PointView points,
                                     glm::vec2& min,
                                     glm::vec2& max)
 {
@@ -1505,7 +1505,7 @@ void SVGTesselator::calculateMinMax(const std::vector<glm::vec2>& points,
 void SVGTesselator::createEllipsePoints(const float radiusX, 
                                         const float radiusY,
                                         const float max_scale,
-                                        std::vector<glm::vec2>& ellipse_points)
+                                        PointList& ellipse_points)
 {
     bool isRadiusXBigger;
     float biggerRadius, radiusRatio;
@@ -1534,10 +1534,10 @@ void SVGTesselator::createEllipsePoints(const float radiusX,
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createCircleOrEllipseStrokePoints(const std::vector<glm::vec2>& points,
+void SVGTesselator::createCircleOrEllipseStrokePoints(PointView points,
                                                       StrokeSegmentData& stroke_data,
-                                                      std::vector<glm::vec2>& outer_points,
-                                                      std::vector<glm::vec2>& inner_points)
+                                                      PointList& outer_points,
+                                                      PointList& inner_points)
 {
     const size_t points_count = points.size();
     for(size_t i = 0; i < points_count; ++i) 
@@ -1554,13 +1554,13 @@ void SVGTesselator::createCircleOrEllipseStrokePoints(const std::vector<glm::vec
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createCircleOrEllipseStrokePointsAA(const std::vector<glm::vec2>& points,
+void SVGTesselator::createCircleOrEllipseStrokePointsAA(PointView points,
                                                         StrokeSegmentData& stroke_data,
                                                         const glm::vec2& scale_factors,
-                                                        std::vector<glm::vec2>& outer_points,
-                                                        std::vector<glm::vec2>& outer_points_fade,
-                                                        std::vector<glm::vec2>& inner_points,
-                                                        std::vector<glm::vec2>& inner_points_fade)
+                                                        PointList& outer_points,
+                                                        PointList& outer_points_fade,
+                                                        PointList& inner_points,
+                                                        PointList& inner_points_fade)
 {
     const size_t points_count = points.size();
     for(size_t i = 0; i < points_count; ++i) 
@@ -1583,7 +1583,7 @@ void SVGTesselator::createCircleOrEllipseStrokePointsAA(const std::vector<glm::v
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createRectangleFill(const SVGPaintStyle& paint_style, std::vector<glm::vec2>& rectangle_points, GeometryBuffer& geometry_buffer)
+void SVGTesselator::createRectangleFill(const SVGPaintStyle& paint_style, PointView rectangle_points, GeometryBuffer& geometry_buffer)
 {
     if(paint_style.d_fill.d_none)
         return;
@@ -1790,8 +1790,8 @@ void SVGTesselator::addTriangleGeometry(const glm::vec2& point1,
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createStrokeGeometry(const std::vector<glm::vec2>& outer_points,
-                                         const std::vector<glm::vec2>& inner_points,
+void SVGTesselator::createStrokeGeometry(PointView outer_points,
+                                         PointView inner_points,
                                          StrokeSegmentData &stroke_data,
                                          const bool is_surface_closed)
 {
@@ -1809,10 +1809,10 @@ void SVGTesselator::createStrokeGeometry(const std::vector<glm::vec2>& outer_poi
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createStrokeGeometryAA(const std::vector<glm::vec2>& outer_points,
-                                           const std::vector<glm::vec2>& outer_points_fade,
-                                           const std::vector<glm::vec2>& inner_points,
-                                           const std::vector<glm::vec2>& inner_points_fade,
+void SVGTesselator::createStrokeGeometryAA(PointView outer_points,
+                                           PointView outer_points_fade,
+                                           PointView inner_points,
+                                           PointView inner_points_fade,
                                            StrokeSegmentData &stroke_data,
                                            const bool is_surface_closed)
 {
@@ -1843,8 +1843,8 @@ void SVGTesselator::createStrokeGeometryAA(const std::vector<glm::vec2>& outer_p
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createFillGeometryAAFadeOnly(const std::vector<glm::vec2>& points,
-                                                 const std::vector<glm::vec2>& points_fade,
+void SVGTesselator::createFillGeometryAAFadeOnly(PointView points,
+                                                 PointView points_fade,
                                                  const SVGPaintStyle& paint_style,
                                                  GeometryBuffer& geometry_buffer,
                                                  const bool is_surface_closed)
@@ -1971,11 +1971,11 @@ void SVGTesselator::addStrokeQuadAA(const glm::vec2& point1,
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::createCircleOrEllipseFillPointsAA(const std::vector<glm::vec2> &points,
+void SVGTesselator::createCircleOrEllipseFillPointsAA(PointView points,
                                                       const glm::vec2 &anti_aliasing_offsets,
                                                       const glm::vec2 &scale_factors,
-                                                      std::vector<glm::vec2> &modified_points,
-                                                      std::vector<glm::vec2> &fade_points)
+                                                      PointList &modified_points,
+                                                      PointList &fade_points)
 {
     const size_t points_count = points.size();
     for(size_t i = 0; i < points_count; ++i)
@@ -1995,7 +1995,7 @@ void SVGTesselator::createCircleOrEllipseFillPointsAA(const std::vector<glm::vec
 }
 
 //----------------------------------------------------------------------------//
-void SVGTesselator::addTriangleFanGeometry(const std::vector<glm::vec2> &points,
+void SVGTesselator::addTriangleFanGeometry(PointView points,
                                            GeometryBuffer& geometry_buffer,
                                            ColouredVertex& coloured_vertex)
 {

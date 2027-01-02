@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/Window.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/GUIContext.h"
 #include "CEGUI/System.h"
 #include "CEGUI/Renderer.h"
@@ -50,7 +51,6 @@
 #include "CEGUI/Logger.h"
 #include "CEGUI/widgets/DragContainer.h"
 
-#include <deque>
 
 namespace CEGUI
 {
@@ -327,17 +327,12 @@ Window* Window::getChild(const String& name_path) const
 //----------------------------------------------------------------------------//
 Window* Window::getChildRecursive(const String& name) const
 {
-    std::deque<Element*> openList;
-
-    for (Element* child : d_children)
-        openList.push_back(child);
+    SmallVector<Element*, 128> openList(d_children);
 
     // breadth-first search for the child to find
-    while (!openList.empty())
+    for (size_t head = 0; head < openList.size(); ++head)
     {
-        Element* child = openList.front();
-        openList.pop_front();
-
+        Element* child = openList[head];
         if (!child) continue;
 
         Window* window = static_cast<Window*>(child);
@@ -406,17 +401,12 @@ Window* Window::findChild(unsigned int id) const
 //----------------------------------------------------------------------------//
 Window* Window::getChildRecursive(unsigned int ID) const
 {
-    std::deque<Element*> openList;
-
-    for (Element* child : d_children)
-        openList.push_back(child);
+    SmallVector<Element*, 128> openList(d_children);
 
     // breadth-first search for the child to find
-    while (!openList.empty())
+    for (size_t head = 0; head < openList.size(); ++head)
     {
-        Element* child = openList.front();
-        openList.pop_front();
-
+        Element* child = openList[head];
         if (!child) continue;
 
         Window* window = static_cast<Window*>(child);
@@ -1637,13 +1627,21 @@ void Window::setName(const String& name)
 //----------------------------------------------------------------------------//
 String Window::getNamePath() const
 {
-    String path = d_name;
-
-    auto parent = getParent();
-    while (parent)
+    SmallVector<const Window*, 16> chain;
+    size_t length = 0;
+    for (const Window* window = this; window; window = window->getParent())
     {
-        path = parent->getName() + '/' + path;
-        parent = parent->getParent();
+        length += window->d_name.length() + 1;
+        chain.push_back(window);
+    }
+
+    String path;
+    path.reserve(length);
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it)
+    {
+        if (it != chain.rbegin())
+            path.append(1, '/');
+        path.append((*it)->d_name);
     }
 
     return path;
@@ -2444,8 +2442,7 @@ void Window::notifyDefaultFontChanged()
     }
 
     // Event handlers can add and remove children
-    const auto children = d_children;
-    for (Element* child : children)
+    for (Element* child : SmallVector(d_children))
         if (child->getParentElement() == this)
             static_cast<Window*>(child)->notifyDefaultFontChanged();
 }
@@ -2456,8 +2453,7 @@ bool Window::notifyFontRenderSizeChanged(const Font& font)
     bool result = handleFontRenderSizeChange(font);
 
     // Event handlers can add and remove children
-    const auto children = d_children;
-    for (Element* child : children)
+    for (Element* child : SmallVector(d_children))
         if (child->getParentElement() == this)
             result |= static_cast<Window*>(child)->notifyFontRenderSizeChanged(font);
 
@@ -3156,8 +3152,7 @@ void Window::setGUIContextRecursively(GUIContext* context)
     d_guiContext = context;
 
     // Event handlers can add and remove children
-    const auto children = d_children;
-    for (Element* child : children)
+    for (Element* child : SmallVector(d_children))
         if (child->getParentElement() == this)
             static_cast<Window*>(child)->setGUIContextRecursively(context);
 }

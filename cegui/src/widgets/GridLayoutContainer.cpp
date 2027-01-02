@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/widgets/GridLayoutContainer.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/WindowManager.h"
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/XMLSerializer.h"
@@ -146,8 +147,7 @@ void GridLayoutContainer::setGridDimensions(size_t width, size_t height)
     // Register new dummies as our childs. This will not insert a second copy
     // of the child into d_children, but will do all necessary setup.
     // Do not use addChild() because it ignores elements that are in d_children already.
-    const std::vector<Element*> newChildren(d_children);
-    for (Element* child : newChildren)
+    for (Element* child : SmallVector(d_children))
     {
         if (!child->getParentElement())
         {
@@ -426,8 +426,8 @@ void GridLayoutContainer::layout_impl()
 
     // First, we need to determine rowSizes and colSizes, this is
     // needed before any layouting work takes place
-    std::vector<UDim> colSizes(d_gridWidth, UDim(0, 0));
-    std::vector<UDim> rowSizes(d_gridHeight, UDim(0, 0));
+    SmallVector<UDim, 16> colSizes(d_gridWidth, UDim(0, 0));
+    SmallVector<UDim, 16> rowSizes(d_gridHeight, UDim(0, 0));
     for (size_t y = 0; y < d_gridHeight; ++y)
     {
         for (size_t x = 0; x < d_gridWidth; ++x)

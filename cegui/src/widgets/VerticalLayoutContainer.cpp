@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/widgets/VerticalLayoutContainer.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/CoordConverter.h"
 #include <vector>
 
@@ -51,7 +52,7 @@ void VerticalLayoutContainer::layout_impl()
     UDim layoutWidth(0, 0);
 
     // Aligned children and their top offsets
-    std::vector<std::pair<Window*, UDim>> alignedChildren;
+    SmallVector<std::pair<Window*, UDim>, 16> alignedChildren;
 
     for (auto child : d_children)
     {

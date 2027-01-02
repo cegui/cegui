@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
 ***************************************************************************/
 #include "CEGUI/views/ListView.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/falagard/XMLEnumHelper.h"
 #include "CEGUI/widgets/Scrollbar.h"
 #include <algorithm> // sort
@@ -308,7 +309,8 @@ bool ListView::onChildrenAdded(const EventArgs& args)
         return ItemView::onChildrenAdded(args);
     }
 
-    std::vector<ListViewItemRenderingState> items;
+    SmallVector<ListViewItemRenderingState, 4> items;
+    items.reserve(margs.d_count);
     for (size_t i = 0; i < margs.d_count; ++i)
     {
         ListViewItemRenderingState item(this);

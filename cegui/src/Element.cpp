@@ -31,6 +31,7 @@
 #endif
 
 #include "CEGUI/Element.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/CoordConverter.h"
 #include "CEGUI/System.h" // FIXME: only for root container size - display size
 #include "CEGUI/Renderer.h" // FIXME: only for root container size - display size
@@ -184,8 +185,7 @@ void Element::notifyScreenAreaChanged(bool adjust_size_to_content)
             const bool moveNonClient = !needNonClientLayout && (flags & (NonClientMoved | NonClientClippingChanged));
             if (moveClient || moveNonClient)
             {
-                const auto childrenCopy = d_children;
-                for (Element* child : childrenCopy)
+                for (Element* child : SmallVector(d_children))
                     if (isChild(child) && (child->isNonClient() ? moveNonClient : moveClient))
                         child->handleAreaChangesRecursively((flags & (child->isNonClient() ? NonClientMoved : ClientMoved)) != 0);
             }
@@ -200,8 +200,7 @@ void Element::notifyScreenAreaChanged(bool adjust_size_to_content)
             const bool nonClient = flags & (NonClientMoved | NonClientClippingChanged);
             const bool clientMoved = flags & ClientMoved;
             const bool nonClientMoved = flags & NonClientMoved;
-            const auto childrenCopy = d_children;
-            for (Element* child : childrenCopy)
+            for (Element* child : SmallVector(d_children))
                 if (isChild(child) && (child->isNonClient() ? nonClient : client))
                     child->handleAreaChangesRecursively(child->isNonClient() ? nonClientMoved : clientMoved);
         }
@@ -255,8 +254,9 @@ void Element::handleAreaChangesRecursively(bool movedOnScreen)
         const bool nonClient = flags & (NonClientMoved | NonClientClippingChanged);
         const bool clientMoved = flags & ClientMoved;
         const bool nonClientMoved = flags & NonClientMoved;
-        for (Element* child : d_children)
-            if (child->isNonClient() ? nonClient : client)
+        // Event handlers can add and remove children
+        for (Element* child : SmallVector(d_children))
+            if (child->d_parent == this && (child->isNonClient() ? nonClient : client))
                 child->handleAreaChangesRecursively(child->isNonClient() ? nonClientMoved : clientMoved);
     }
 }
@@ -268,8 +268,7 @@ void Element::performChildLayout(bool client, bool nonClient)
         return;
 
     // Event handlers can add and remove children
-    const auto children = d_children;
-    for (Element* child : children)
+    for (Element* child : SmallVector(d_children))
         if (child->d_parent == this && (child->isNonClient() ? nonClient : client))
             child->notifyScreenAreaChanged();
 }

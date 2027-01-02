@@ -28,6 +28,7 @@
 #define _SVGTesselator_h_
 
 #include "CEGUI/Base.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/Vertex.h"
 #include "CEGUI/svg/SVGImage.h"
 #include "CEGUI/svg/SVGPaintStyle.h"
@@ -241,15 +242,32 @@ private:
     //! Destructor.
     ~SVGTesselator() = default;
 
+    using PointList = SmallVector<glm::vec2, 64>;
+
+    //! Non-owning view over contiguous 2D points from either std::vector or SmallVector.
+    struct PointView
+    {
+        const glm::vec2* d_data = nullptr;
+        size_t d_size = 0;
+
+        PointView(const std::vector<glm::vec2>& points) noexcept : d_data(points.data()), d_size(points.size()) {}
+        template <size_t N>
+        PointView(const SmallVector<glm::vec2, N>& points) noexcept : d_data(points.data()), d_size(points.size()) {}
+
+        const glm::vec2& operator[](size_t index) const noexcept { return d_data[index]; }
+        size_t size() const noexcept { return d_size; }
+        bool empty() const noexcept { return d_size == 0; }
+    };
+
     //! Helper function for creating a fill based on a list of polygon points
-    static void createFill(const std::vector<glm::vec2>& points,
+    static void createFill(PointView points,
                            GeometryBuffer& geometry_buffer,
                            const SVGPaintStyle& paint_style,
                            const SVGImage::SVGImageRenderSettings& render_settings,
                            const glm::vec2& scale_factors);
 
     //! Helper function for creating a stroke based on a list of subsequent points forming the stroke
-    static void createStroke(const std::vector<glm::vec2>& points,
+    static void createStroke(PointView points,
                              GeometryBuffer& geometry_buffer,
                              const SVGPaintStyle& paint_style,
                              const SVGImage::SVGImageRenderSettings& render_settings,
@@ -402,7 +420,7 @@ private:
     static glm::vec4 getStrokeColour(const SVGPaintStyle& paint_style);
 
     //! Create the circle's fill
-    static void createCircleFill(const std::vector<glm::vec2>& circle_points,
+    static void createCircleFill(PointView circle_points,
                                  float max_scale,
                                  const SVGPaintStyle& paint_style,
                                  GeometryBuffer& geometry_buffer,
@@ -421,10 +439,10 @@ private:
                                    const float num_segments,
                                    const float cos_value,
                                    const float sin_value,
-                                   std::vector<glm::vec2>& circle_points);
+                                   PointList& circle_points);
 
     //! Create the circle's stroke
-    static void createCircleStroke(const std::vector<glm::vec2>& circle_points,
+    static void createCircleStroke(PointView circle_points,
                                    float max_scale,
                                    const SVGPaintStyle& paint_style,
                                    GeometryBuffer& geometry_buffer,
@@ -432,17 +450,17 @@ private:
                                    const glm::vec2& scale_factors);
 
     //! Helper function for creating a triangle strip with filling
-    static void createTriangleStripFillGeometry(const std::vector<glm::vec2>& points,
+    static void createTriangleStripFillGeometry(PointView points,
                                                 GeometryBuffer& geometry_buffer,
                                                 const SVGPaintStyle& paint_style);
 
     //! Helper function for creating an arc's stroke
-    static void createArcStrokeGeometry(std::vector<glm::vec2>& points,
+    static void createArcStrokeGeometry(PointView points,
                                         GeometryBuffer& geometry_buffer,
                                         ColouredVertex& stroke_vertex);
 
     //! Helper function for calculating and creating an anti-aliased stroke for an arc
-    static void createArcStrokeAAGeometry(const std::vector<glm::vec2>& points,
+    static void createArcStrokeAAGeometry(PointView points,
                                           const glm::vec2& arc_center_point,
                                           const glm::vec2& arc_draw_origin_point,
                                           StrokeSegmentData& stroke_data,
@@ -457,10 +475,10 @@ private:
     static void createEllipsePoints(const float radiusX,
                                     const float radiusY,
                                     const float max_scale,
-                                    std::vector<glm::vec2>& ellipse_points);
+                                    PointList& ellipse_points);
 
     //! Create the ellipse's fill
-    static void createEllipseFill(const std::vector<glm::vec2>& ellipse_points,
+    static void createEllipseFill(PointView ellipse_points,
                                   const float max_scale,
                                   const SVGPaintStyle& paint_style,
                                   GeometryBuffer& geometry_buffer,
@@ -468,13 +486,13 @@ private:
                                   const glm::vec2& scale_factors);
 
     //! Create the circle or ellipse's anti-aliased fill points
-    static void createCircleOrEllipseFillPointsAA(const std::vector<glm::vec2> &points,
+    static void createCircleOrEllipseFillPointsAA(PointView points,
                                                   const glm::vec2 &anti_aliasing_offsets,
                                                   const glm::vec2 &scale_factors,
-                                                  std::vector<glm::vec2> &modified_points,
-                                                  std::vector<glm::vec2> &fade_points);
+                                                  PointList &modified_points,
+                                                  PointList &fade_points);
     //! Create the ellipse's stroke
-    static void createEllipseStroke(const std::vector<glm::vec2>& ellipse_points,
+    static void createEllipseStroke(PointView ellipse_points,
                                     const float max_scale,
                                     const SVGPaintStyle& paint_style,
                                     GeometryBuffer& geometry_buffer,
@@ -482,22 +500,22 @@ private:
                                     const glm::vec2& scale_factors);
 
     //! Create circle or ellipse stroke points
-    static void createCircleOrEllipseStrokePoints(const std::vector<glm::vec2>& points,
+    static void createCircleOrEllipseStrokePoints(PointView points,
                                                   StrokeSegmentData& stroke_data,
-                                                  std::vector<glm::vec2>& outer_points,
-                                                  std::vector<glm::vec2>& inner_points);
+                                                  PointList& outer_points,
+                                                  PointList& inner_points);
 
     //! Create anti-aliased circle or ellipse stroke points
-    static void createCircleOrEllipseStrokePointsAA(const std::vector<glm::vec2>& points,
+    static void createCircleOrEllipseStrokePointsAA(PointView points,
                                                     StrokeSegmentData& stroke_data,
                                                     const glm::vec2& scale_factors,
-                                                    std::vector<glm::vec2>& outer_points,
-                                                    std::vector<glm::vec2>& outer_points_fade,
-                                                    std::vector<glm::vec2>& inner_points,
-                                                    std::vector<glm::vec2>& inner_points_fade);
+                                                    PointList& outer_points,
+                                                    PointList& outer_points_fade,
+                                                    PointList& inner_points,
+                                                    PointList& inner_points_fade);
 
     //! Scales the points of an ellipse (originally circle points) so that they match the scaling
-    static void scaleEllipsePoints(std::vector<glm::vec2>& circle_points,
+    static void scaleEllipsePoints(PointList& circle_points,
                                    const bool isRadiusXBigger,
                                    const float radiusRatio);
     
@@ -518,22 +536,22 @@ private:
                                     ColouredVertex &vertex);
 
     //! Creates the stroke geometry of an arbitrary stroke based on the outer and inner points
-    static void createStrokeGeometry(const std::vector<glm::vec2>& outer_circle_points,
-                                     const std::vector<glm::vec2>& inner_circle_points,
+    static void createStrokeGeometry(PointView outer_circle_points,
+                                     PointView inner_circle_points,
                                      StrokeSegmentData &stroke_data,
                                      const bool is_surface_closed);
 
     //! Creates the stroke geometry of an arbitrary anti-aliased stroke, based on the outer and inner points of it
-    static void createStrokeGeometryAA(const std::vector<glm::vec2>& outer_points,
-                                       const std::vector<glm::vec2>& outer_points_fade,
-                                       const std::vector<glm::vec2>& inner_points,
-                                       const std::vector<glm::vec2>& inner_points_fade,
+    static void createStrokeGeometryAA(PointView outer_points,
+                                       PointView outer_points_fade,
+                                       PointView inner_points,
+                                       PointView inner_points_fade,
                                        StrokeSegmentData &stroke_data,
                                        const bool is_surface_closed);
 
     //! Creates the anti-aliasing fade fill geometry for an arbitrary anti-aliased fill, based on normal points and fade points
-    static void createFillGeometryAAFadeOnly(const std::vector<glm::vec2>& points,
-                                             const std::vector<glm::vec2>& points_fade,
+    static void createFillGeometryAAFadeOnly(PointView points,
+                                             PointView points_fade,
                                              const SVGPaintStyle& paint_style,
                                              GeometryBuffer& geometry_buffer,
                                              const bool is_surface_closed);
@@ -553,7 +571,7 @@ private:
                                 const float num_segments,
                                 const float tangential_factor,
                                 const float radial_factor,
-                                std::vector<glm::vec2>& arc_points);
+                                PointList& arc_points);
 
     //! Function to determine the geometry offsets needed in anti-aliasing, depending on the width
     static void determineAntiAliasingOffsets(float width, glm::vec2& antialiasing_offsets);
@@ -567,11 +585,11 @@ private:
                                               glm::vec2& intersection);
 
     //! Create the rectangles fill
-    static void createRectangleFill(const SVGPaintStyle& paint_style, std::vector<glm::vec2>& rectangle_points, GeometryBuffer& geometry_buffer);
+    static void createRectangleFill(const SVGPaintStyle& paint_style, PointView rectangle_points, GeometryBuffer& geometry_buffer);
 
 
     //! Helper function to get the min and max x and y coordinates of a list of points
-    static void calculateMinMax(const std::vector<glm::vec2>& points, glm::vec2& min, glm::vec2& max);
+    static void calculateMinMax(PointView points, glm::vec2& min, glm::vec2& max);
 
     //! Helper function to append a fill-quad based on its 4 corner points to the Geometrybuffer
     static void addFillQuad(const glm::vec2& point1,
@@ -590,7 +608,7 @@ private:
                               ColouredVertex& stroke_vertex);
 
     //! Helper function to append a triangle fan, which is based on a list of points, to the Geometrybuffer
-    static void addTriangleFanGeometry(const std::vector<glm::vec2> &points, 
+    static void addTriangleFanGeometry(PointView points,
                                        GeometryBuffer& geometry_buffer,
                                        ColouredVertex& coloured_vertex);
 };

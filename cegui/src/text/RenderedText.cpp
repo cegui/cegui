@@ -25,6 +25,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/text/RenderedText.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/text/RenderedTextParagraph.h"
 #include "CEGUI/text/RenderedTextStyle.h"
 #include "CEGUI/text/TextParser.h"
@@ -143,7 +144,7 @@ static bool layoutParagraphWithRaqm(RenderedTextParagraph& out, const std::u32st
     const size_t elementIdxCount = elementIndices.size();
 
     // Build font ranges an check if we can use raqm before we allocate something big inside it
-    std::vector<std::pair<FreeTypeFont*, size_t>> fontRanges;
+    SmallVector<std::pair<FreeTypeFont*, size_t>, 16> fontRanges;
     if (start >= elementIdxCount)
     {
         // Only freetype fonts can be laid out with raqm

@@ -27,6 +27,7 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #include "CEGUI/widgets/MenuBase.h"
+#include "CEGUI/SmallVector.h"
 #include "CEGUI/widgets/PopupMenu.h"
 #include "CEGUI/widgets/MenuItem.h"
 #include <algorithm>
@@ -102,8 +103,7 @@ void MenuBase::setPopupMenuItemClosing()
 void MenuBase::closeAllChildPopups()
 {
     // Iterate over a copy because event handlers can change the list
-    const auto items = d_listItems;
-    for (auto item : items)
+    for (ItemEntry* item : SmallVector(d_listItems))
     {
         if (std::find(d_listItems.begin(), d_listItems.end(), item) == d_listItems.end())
             continue;
