@@ -31,6 +31,7 @@
 
 #include "CEGUI/Base.h"
 #include "CEGUI/RefCounted.h"
+#include <array>
 #include <glm/glm.hpp>
 #include <map>
 #include <vector>
@@ -159,6 +160,15 @@ public:
         GeometryBuffer object.
     */
     GeometryBuffer& createGeometryBufferColoured();
+
+    /*!
+    \brief
+        Returns the shader of a default shader type, for example to check if a GeometryBuffer uses it.
+
+    \return
+        The shader, which is the same one for all materials of this type.
+    */
+    const ShaderWrapper* getDefaultShaderWrapper(DefaultShaderType shaderType);
 
     /*!
     \brief
@@ -556,10 +566,11 @@ protected:
 
 private:
 
-    // FIXME: extremely stupid way to associate material type to shader pointer.
-    // This is only to maintain compatibility with existing renderers. This should be rewritten later!
-    const ShaderWrapper* d_coloredShader = nullptr;
-    const ShaderWrapper* d_texturedShader = nullptr;
+    //! Returns an unused GeometryBuffer of this shader type and marks it as used, nullptr if there is none.
+    GeometryBuffer* takePooledGeometryBuffer(DefaultShaderType shaderType);
+
+    //! Shaders of the default types, nullptr until getDefaultShaderWrapper() is called. The renderer module owns them.
+    std::array<const ShaderWrapper*, static_cast<size_t>(DefaultShaderType::Count)> d_defaultShaders{};
 
     //! Container used to track active geometry buffers.
     std::set<GeometryBuffer*> d_geometryBuffers;

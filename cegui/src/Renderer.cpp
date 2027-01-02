@@ -83,19 +83,8 @@ void Renderer::destroyAllGeometryBuffers()
 //----------------------------------------------------------------------------//
 GeometryBuffer& Renderer::createGeometryBufferTextured()
 {
-    // FIXME: see field comment!
-    if (!d_texturedShader)
-        if (auto mtl = createRenderMaterial(DefaultShaderType::Textured))
-            d_texturedShader = mtl->getShaderWrapper();
-
-    auto it = d_geomeryBufferPool.find(d_texturedShader);
-    if (it != d_geomeryBufferPool.cend() && !it->second.empty())
-    {
-        GeometryBuffer* buffer = it->second.back();
-        it->second.pop_back();
-        addGeometryBuffer(*buffer);
+    if (GeometryBuffer* buffer = takePooledGeometryBuffer(DefaultShaderType::Textured))
         return *buffer;
-    }
 
     return createGeometryBufferTextured(createRenderMaterial(DefaultShaderType::Textured));
 }
@@ -103,21 +92,34 @@ GeometryBuffer& Renderer::createGeometryBufferTextured()
 //----------------------------------------------------------------------------//
 GeometryBuffer& Renderer::createGeometryBufferColoured()
 {
-    // FIXME: see field comment!
-    if (!d_coloredShader)
-        if (auto mtl = createRenderMaterial(DefaultShaderType::Solid))
-            d_coloredShader = mtl->getShaderWrapper();
-
-    auto it = d_geomeryBufferPool.find(d_coloredShader);
-    if (it != d_geomeryBufferPool.cend() && !it->second.empty())
-    {
-        GeometryBuffer* buffer = it->second.back();
-        it->second.pop_back();
-        addGeometryBuffer(*buffer);
+    if (GeometryBuffer* buffer = takePooledGeometryBuffer(DefaultShaderType::Solid))
         return *buffer;
-    }
 
     return createGeometryBufferColoured(createRenderMaterial(DefaultShaderType::Solid));
+}
+
+//----------------------------------------------------------------------------//
+GeometryBuffer* Renderer::takePooledGeometryBuffer(DefaultShaderType shaderType)
+{
+    const auto it = d_geomeryBufferPool.find(getDefaultShaderWrapper(shaderType));
+    if (it == d_geomeryBufferPool.cend() || it->second.empty())
+        return nullptr;
+
+    GeometryBuffer* buffer = it->second.back();
+    it->second.pop_back();
+    addGeometryBuffer(*buffer);
+    return buffer;
+}
+
+//----------------------------------------------------------------------------//
+const ShaderWrapper* Renderer::getDefaultShaderWrapper(DefaultShaderType shaderType)
+{
+    const ShaderWrapper*& shader = d_defaultShaders.at(static_cast<size_t>(shaderType));
+    if (!shader)
+        if (auto material = createRenderMaterial(shaderType))
+            shader = material->getShaderWrapper();
+
+    return shader;
 }
 
 //----------------------------------------------------------------------------//
