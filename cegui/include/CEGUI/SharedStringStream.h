@@ -70,7 +70,7 @@ public:
     \return
         The shared stringstream.
     */
-    static std::stringstream& GetPreparedStream();
+    static CEGUIEXPORT std::stringstream& GetPreparedStream(); // exported for the unit tests
 
     /*!
     \brief
