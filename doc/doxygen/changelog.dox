@@ -74,7 +74,8 @@ Added:
 - Spinner scrolling by wheel and Up/Down arrows
 - Spinner precision setting (number of decimal places)
 - Draw mode mask controls which windows are rendered at the current pass (WIP)
-- Fonts can be drawn from the curves of their glyphs, so that scaled text stays sharp. Set "curveGlyphs" in the font file or FreeTypeFont::setCurveGlyphs(), needs the OpenGL 3 renderer with OpenGL 3.3.
+- Fonts can be drawn from the curves of their glyphs, so that scaled text stays sharp. Set "curveGlyphs" in the font file or FreeTypeFont::setCurveGlyphs(), needs the OpenGL 3 renderer with OpenGL 3.3 or the Vulkan renderer.
+- Vulkan renderer
 - TinyXML2 XML parser
 - StdRegexMatcher for using C++11 std regular expressions instead of PCRE
 - PCRE2RegexMatcher for using PCRE2, the default if the library is available

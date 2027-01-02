@@ -21,28 +21,26 @@
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
 #pragma once
+#include "renderer/RendererTestContext.h"
+
 #include <epoxy/gl.h>
 #include <epoxy/egl.h>
 
-//! OpenGL context without a window or a display, shared by all tests
-class HeadlessContext
+//! OpenGL context without a window or a display
+class HeadlessContext : public RendererTestContext
 {
 public:
-    static HeadlessContext& instance();
+    HeadlessContext();
+    ~HeadlessContext() override;
 
-    ~HeadlessContext();
-    HeadlessContext(const HeadlessContext&) = delete;
-
-    //! Returns false if this computer has no usable OpenGL driver.
-    bool isValid() const { return d_context != EGL_NO_CONTEXT; }
-
-    //! Returns the number of OpenGL errors since the last reset.
-    int getErrorCount() const { return d_errorCount; }
-    void resetErrorCount() { d_errorCount = 0; }
+    bool isValid() const override { return d_context != EGL_NO_CONTEXT; }
+    CEGUI::Renderer& createRenderer() override;
+    void destroyRenderer() override;
+    void beginPicture() override;
+    std::vector<unsigned char> finishPicture() override;
+    void reloadTextures() override;
 
 private:
-    HeadlessContext();
-
     bool create(EGLDisplay display);
     static void APIENTRY onDebugMessage(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,
         const GLchar* message, const void* context);
@@ -50,5 +48,4 @@ private:
     EGLDisplay d_display = EGL_NO_DISPLAY;
     EGLContext d_context = EGL_NO_CONTEXT;
     EGLSurface d_surface = EGL_NO_SURFACE;
-    int d_errorCount = 0;
 };

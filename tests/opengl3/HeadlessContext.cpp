@@ -22,10 +22,14 @@
  ***************************************************************************/
 #include "HeadlessContext.h"
 
+#include "CEGUI/CEGUI.h"
+#include "CEGUI/RendererModules/OpenGL/GL3Renderer.h"
+
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 
-HeadlessContext& HeadlessContext::instance()
+RendererTestContext& RendererTestContext::instance()
 {
     static HeadlessContext context;
     return context;
@@ -76,7 +80,7 @@ bool HeadlessContext::create(EGLDisplay display)
 
     const EGLint configAttributes[] = { EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_STENCIL_SIZE, 8, EGL_NONE };
-    const EGLint surfaceAttributes[] = { EGL_WIDTH, 800, EGL_HEIGHT, 600, EGL_NONE };
+    const EGLint surfaceAttributes[] = { EGL_WIDTH, Width, EGL_HEIGHT, Height, EGL_NONE };
     const EGLint contextAttributes[] = { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 3,
         EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_CONTEXT_OPENGL_DEBUG, EGL_TRUE, EGL_NONE };
 
@@ -106,6 +110,44 @@ bool HeadlessContext::create(EGLDisplay display)
         glDebugMessageCallback(&HeadlessContext::onDebugMessage, this);
     }
     return true;
+}
+
+CEGUI::Renderer& HeadlessContext::createRenderer()
+{
+    return CEGUI::OpenGL3Renderer::bootstrapSystem(CEGUI::Sizef(Width, Height));
+}
+
+void HeadlessContext::destroyRenderer()
+{
+    CEGUI::OpenGL3Renderer::destroySystem();
+}
+
+void HeadlessContext::beginPicture()
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, Width, Height);
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(0.f, 0.f, 0.f, 1.f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+}
+
+std::vector<unsigned char> HeadlessContext::finishPicture()
+{
+    constexpr int rowSize = Width * 4;
+    std::vector<unsigned char> pixels(rowSize * Height);
+    glReadPixels(0, 0, Width, Height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+
+    // OpenGL begins with the lowest row
+    for (int y = 0; y < Height / 2; ++y)
+        std::swap_ranges(&pixels[y * rowSize], &pixels[y * rowSize] + rowSize, &pixels[(Height - 1 - y) * rowSize]);
+    return pixels;
+}
+
+void HeadlessContext::reloadTextures()
+{
+    auto& renderer = static_cast<CEGUI::OpenGL3Renderer&>(*CEGUI::System::getSingleton().getRenderer());
+    renderer.grabTextures();
+    renderer.restoreTextures();
 }
 
 void APIENTRY HeadlessContext::onDebugMessage(GLenum, GLenum type, GLuint, GLenum, GLsizei, const GLchar* message, const void* context)

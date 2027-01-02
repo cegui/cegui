@@ -20,7 +20,7 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
-#define BOOST_TEST_MODULE CEGUIOpenGL3Tests
+#define BOOST_TEST_MODULE CEGUIRendererTests
 
 #ifdef CEGUI_BOOST_TEST_HEADER_ONLY
 #   include <boost/test/included/unit_test.hpp>
@@ -28,10 +28,9 @@
 #   include <boost/test/unit_test.hpp>
 #endif
 
-#include "HeadlessContext.h"
+#include "RendererTestContext.h"
 
 #include "CEGUI/CEGUI.h"
-#include "CEGUI/RendererModules/OpenGL/GL3Renderer.h"
 
 #include <array>
 #include <cmath>
@@ -58,16 +57,12 @@ using Pixel = std::array<int, 3>;
 class Picture
 {
 public:
-    //! Reads the pixels of the current framebuffer.
-    Picture() : d_pixels(Width * Height * 3)
-    {
-        glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        glReadPixels(0, 0, Width, Height, GL_RGB, GL_UNSIGNED_BYTE, d_pixels.data());
-    }
+    //! Finishes the current picture of the renderer.
+    Picture() : d_pixels(RendererTestContext::instance().finishPicture()) {}
 
     Pixel at(int x, int y) const
     {
-        const unsigned char* pixel = &d_pixels[((Height - 1 - y) * Width + x) * 3];
+        const unsigned char* pixel = &d_pixels[(y * Width + x) * 4];
         return { pixel[0], pixel[1], pixel[2] };
     }
 
@@ -80,8 +75,8 @@ public:
 
         std::ofstream file(std::string(folder) + "/" + name + ".ppm", std::ios::binary);
         file << "P6 " << Width << " " << Height << " 255\n";
-        for (int y = Height - 1; y >= 0; --y)
-            file.write(reinterpret_cast<const char*>(&d_pixels[y * Width * 3]), Width * 3);
+        for (size_t i = 0; i < d_pixels.size(); i += 4)
+            file.write(reinterpret_cast<const char*>(&d_pixels[i]), 3);
     }
 
 private:
@@ -134,15 +129,13 @@ void checkPixel(const Picture& picture, int x, int y, const Pixel& expected)
             " is " << pixel[i] << " instead of " << expected[i]);
 }
 
-//! Runs CEGUI with the OpenGL 3 renderer and checks at the end that no OpenGL error happened.
-struct OpenGL3Fixture
+//! Runs CEGUI with the renderer of the context and checks at the end that the graphics library reported no error.
+struct RendererFixture
 {
-    OpenGL3Fixture() :
-        d_renderer(OpenGL3Renderer::bootstrapSystem(Sizef(Width, Height))),
+    RendererFixture() :
+        d_renderer(RendererTestContext::instance().createRenderer()),
         d_context(System::getSingleton().createGUIContext(d_renderer.getDefaultRenderTarget()))
     {
-        HeadlessContext::instance().resetErrorCount();
-
         const char* const path = std::getenv("CEGUI_SAMPLE_DATAPATH");
         const std::string dataPath = path ? path : CEGUI_SAMPLE_DATAPATH;
         auto& provider = static_cast<DefaultResourceProvider&>(*System::getSingleton().getResourceProvider());
@@ -157,25 +150,16 @@ struct OpenGL3Fixture
         WindowManager::setDefaultResourceGroup("layouts");
     }
 
-    ~OpenGL3Fixture()
+    ~RendererFixture()
     {
-        OpenGL3Renderer::destroySystem();
-        BOOST_CHECK_EQUAL(HeadlessContext::instance().getErrorCount(), 0);
-    }
-
-    static void clear()
-    {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, Width, Height);
-        glDisable(GL_SCISSOR_TEST);
-        glClearColor(0.f, 0.f, 0.f, 1.f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        RendererTestContext::instance().destroyRenderer();
+        BOOST_CHECK_EQUAL(RendererTestContext::instance().takeErrorCount(), 0);
     }
 
     //! Draws the geometry buffers in their order into an empty picture.
     Picture draw(const std::vector<GeometryBuffer*>& buffers)
     {
-        clear();
+        RendererTestContext::instance().beginPicture();
         RenderingSurface surface(d_renderer.getDefaultRenderTarget());
         surface.addGeometryBuffers(RenderQueueID::Base, buffers);
         d_renderer.beginRendering();
@@ -187,7 +171,7 @@ struct OpenGL3Fixture
     //! Draws all windows into an empty picture.
     Picture drawWindows()
     {
-        clear();
+        RendererTestContext::instance().beginPicture();
         System::getSingleton().injectTimePulse(0.1f);
         d_context.injectTimePulse(0.1f);
         System::getSingleton().renderAllGUIContexts();
@@ -260,17 +244,17 @@ private:
     }
 };
 
-//! Tells Boost.Test to skip the tests on computers without OpenGL.
-boost::test_tools::assertion_result hasOpenGL(boost::unit_test::test_unit_id)
+//! Tells Boost.Test to skip the tests on computers without a usable graphics card.
+boost::test_tools::assertion_result hasContext(boost::unit_test::test_unit_id)
 {
-    return HeadlessContext::instance().isValid();
+    return RendererTestContext::instance().isValid();
 }
 
 }
 
-BOOST_AUTO_TEST_SUITE(OpenGL3, *boost::unit_test::precondition(hasOpenGL))
+BOOST_AUTO_TEST_SUITE(RendererModule, *boost::unit_test::precondition(hasContext))
 
-BOOST_FIXTURE_TEST_CASE(DrawsColouredGeometryWithAlpha, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(DrawsColouredGeometryWithAlpha, RendererFixture)
 {
     GeometryBuffer& opaque = createRectangle(Rectf(10, 10, 110, 60), glm::vec4(1.f, 0.f, 0.f, 1.f));
     GeometryBuffer& transparent = createRectangle(Rectf(60, 10, 160, 60), glm::vec4(0.f, 0.f, 1.f, 1.f));
@@ -283,7 +267,7 @@ BOOST_FIXTURE_TEST_CASE(DrawsColouredGeometryWithAlpha, OpenGL3Fixture)
     checkPixel(picture, 30, 70, { 0, 0, 0 });
 }
 
-BOOST_FIXTURE_TEST_CASE(DrawsTexturedGeometry, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(DrawsTexturedGeometry, RendererFixture)
 {
     const Texture& texture = createTexture();
     const Picture picture = draw({ &createRectangle(Rectf(10, 10, 110, 110), texture),
@@ -296,7 +280,24 @@ BOOST_FIXTURE_TEST_CASE(DrawsTexturedGeometry, OpenGL3Fixture)
     checkPixel(picture, 295, 105, { 128, 255, 255 });
 }
 
-BOOST_FIXTURE_TEST_CASE(KeepsTheOrderOfColouredAndTexturedGeometry, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(ReadsTexturesBack, RendererFixture)
+{
+    std::vector<unsigned char> pixels(5 * 3 * 4);
+    for (size_t i = 0; i < pixels.size(); ++i)
+        pixels[i] = static_cast<unsigned char>(i * 4);
+
+    Texture& texture = d_renderer.createTexture("texture");
+    texture.loadFromMemory(pixels.data(), Sizef(5.f, 3.f), Texture::PixelFormat::Rgba);
+    const unsigned char changed[] = { 1, 2, 3, 4,  5, 6, 7, 8 };
+    texture.blitFromMemory(changed, Rectf(2.f, 1.f, 4.f, 2.f));
+    std::copy(std::begin(changed), std::end(changed), pixels.begin() + (5 + 2) * 4);
+
+    std::vector<unsigned char> result(pixels.size());
+    texture.blitToMemory(result.data());
+    BOOST_TEST(result == pixels, boost::test_tools::per_element());
+}
+
+BOOST_FIXTURE_TEST_CASE(KeepsTheOrderOfColouredAndTexturedGeometry, RendererFixture)
 {
     const Texture& texture = createTexture();
     const Picture picture = draw({ &createRectangle(Rectf(0, 0, 90, 30), glm::vec4(1.f, 1.f, 0.f, 1.f)),
@@ -308,7 +309,7 @@ BOOST_FIXTURE_TEST_CASE(KeepsTheOrderOfColouredAndTexturedGeometry, OpenGL3Fixtu
     checkPixel(picture, 75, 15, { 255, 255, 0 });
 }
 
-BOOST_FIXTURE_TEST_CASE(ClipsAndMovesGeometry, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(ClipsAndMovesGeometry, RendererFixture)
 {
     GeometryBuffer& buffer = createRectangle(Rectf(0, 0, 100, 100), glm::vec4(0.f, 1.f, 0.f, 1.f));
     buffer.setTranslation(glm::vec3(50.f, 20.f, 0.f));
@@ -322,12 +323,13 @@ BOOST_FIXTURE_TEST_CASE(ClipsAndMovesGeometry, OpenGL3Fixture)
     checkPixel(picture, 91, 50, { 0, 0, 0 });
 }
 
-BOOST_FIXTURE_TEST_CASE(DrawsIntoATextureTarget, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(DrawsIntoATextureTarget, RendererFixture)
 {
     TextureTarget& target = *d_renderer.createTextureTarget(false);
     target.declareRenderSize(Sizef(64.f, 32.f));
     target.clear();
 
+    RendererTestContext::instance().beginPicture();
     d_renderer.beginRendering();
     {
         RenderingSurface surface(target);
@@ -357,7 +359,7 @@ BOOST_FIXTURE_TEST_CASE(DrawsIntoATextureTarget, OpenGL3Fixture)
     d_renderer.destroyTextureTarget(&target);
 }
 
-BOOST_FIXTURE_TEST_CASE(TextWithoutAntialiasingHasTheSameShape, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(TextWithoutAntialiasingHasTheSameShape, RendererFixture)
 {
     FontManager& fonts = FontManager::getSingleton();
     // Only one letter because hinting changes the distances between letters.
@@ -369,7 +371,7 @@ BOOST_FIXTURE_TEST_CASE(TextWithoutAntialiasingHasTheSameShape, OpenGL3Fixture)
     BOOST_CHECK_LT(getDifference(smooth, sharp), 0.1);
 }
 
-BOOST_FIXTURE_TEST_CASE(CurveTextLooksLikeBitmapText, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(CurveTextLooksLikeBitmapText, RendererFixture)
 {
     BOOST_REQUIRE(d_renderer.isCurveTextSupported());
     const String text("The quick brown fox jumps over the lazy dog 0123456789 @&%$");
@@ -386,7 +388,7 @@ BOOST_FIXTURE_TEST_CASE(CurveTextLooksLikeBitmapText, OpenGL3Fixture)
     }
 }
 
-BOOST_FIXTURE_TEST_CASE(ScaledCurveTextStaysSharp, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(ScaledCurveTextStaysSharp, RendererFixture)
 {
     const Picture bitmaps = drawText(createFont("bitmaps", 20.f, false), "Sharp", 8.f);
     const Picture curves = drawText(createFont("curves", 20.f, true), "Sharp", 8.f);
@@ -396,7 +398,7 @@ BOOST_FIXTURE_TEST_CASE(ScaledCurveTextStaysSharp, OpenGL3Fixture)
     BOOST_CHECK_LT(getBlurriness(curves), getBlurriness(bitmaps) / 4);
 }
 
-BOOST_FIXTURE_TEST_CASE(CurveTextKeepsEarlierGlyphs, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(CurveTextKeepsEarlierGlyphs, RendererFixture)
 {
     Font& bitmapFont = createFont("bitmaps", 30.f, false);
     Font& curveFont = createFont("curves", 30.f, true);
@@ -434,13 +436,11 @@ BOOST_FIXTURE_TEST_CASE(CurveTextKeepsEarlierGlyphs, OpenGL3Fixture)
     BOOST_TEST_MESSAGE("outlines difference " << getDifference(bitmaps, curves));
     BOOST_CHECK_LT(getDifference(bitmaps, curves), 0.1);
 
-    auto& renderer = static_cast<OpenGL3Renderer&>(d_renderer);
-    renderer.grabTextures();
-    renderer.restoreTextures();
+    RendererTestContext::instance().reloadTextures();
     BOOST_CHECK_EQUAL(getDifference(curves, draw(curveBuffers)), 0.0);
 }
 
-BOOST_FIXTURE_TEST_CASE(ClipsCurveText, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(ClipsCurveText, RendererFixture)
 {
     Font& font = createFont("curves", 100.f, true);
     const FontGlyph* const glyph = font.loadGlyph(font.getGlyphIndexForCodepoint(U'\u2588')); // a full block
@@ -458,7 +458,7 @@ BOOST_FIXTURE_TEST_CASE(ClipsCurveText, OpenGL3Fixture)
     checkPixel(picture, 40, 91, { 0, 0, 0 });
 }
 
-BOOST_FIXTURE_TEST_CASE(DrawsWindows, OpenGL3Fixture)
+BOOST_FIXTURE_TEST_CASE(DrawsWindows, RendererFixture)
 {
     SchemeManager::getSingleton().createFromFile("TaharezLook.scheme");
     SchemeManager::getSingleton().createFromFile("WindowsLook.scheme");

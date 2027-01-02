@@ -50,6 +50,7 @@ setting CMake options and regenerating, rather than editing directly.
 #cmakedefine CEGUI_BUILD_RENDERER_DIRECT3D11
 #cmakedefine CEGUI_BUILD_RENDERER_DIRECTFB
 #cmakedefine CEGUI_BUILD_RENDERER_OPENGLES
+#cmakedefine CEGUI_BUILD_RENDERER_VULKAN
 
 //////////////////////////////////////////////////////////////////////////
 // The following define what image codec modules /should/ be available

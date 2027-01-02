@@ -76,6 +76,30 @@ CEGUI::OpenGL3Renderer& myRenderer =
     CEGUI::OpenGL3Renderer::bootstrapSystem();
 @endcode
 
+@subsection rendering_tutorial_bootstrap_vulkan Vulkan 1.1
+- Header: <CEGUI/RendererModules/Vulkan/Renderer.h>
+- Library: CEGUIVulkanRenderer-0
+@code
+// Your instance, device, queue and render pass, see CEGUI::VulkanSettings
+CEGUI::VulkanSettings settings;
+settings.d_getInstanceProcAddr = &vkGetInstanceProcAddr;
+settings.d_instance = myInstance;
+settings.d_physicalDevice = myPhysicalDevice;
+settings.d_device = myDevice;
+settings.d_queue = myGraphicsQueue;
+settings.d_queueFamily = myGraphicsQueueFamily;
+settings.d_renderPass = myRenderPass;
+CEGUI::VulkanRenderer& myRenderer =
+    CEGUI::VulkanRenderer::bootstrapSystem(settings, displaySize);
+
+// In every frame, after the last frame with this index is finished
+myRenderer.beginFrame(myCommandBuffer, myFrameIndex);
+// Begin the render pass and draw your scene, then
+CEGUI::System::getSingleton().renderAllGUIContexts();
+// End the render pass and submit myCommandBuffer
+@endcode
+@note application_templates/SDL3Vulkan.cpp is a complete example.
+
 @subsection rendering_tutorial_bootstrap_d3d Direct3D
 - Header: <CEGUI/RendererModules/Direct3D9/Renderer.h>
 - Library: CEGUIDirect3D9Renderer-0

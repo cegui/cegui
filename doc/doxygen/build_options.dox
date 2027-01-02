@@ -102,6 +102,9 @@ Specifies whether to build the Direct3D 9 renderer module
 Specifies whether to build the Direct3D 10 renderer module
 @subsection build_options_d3d11_renderer CEGUI_BUILD_RENDERER_DIRECT3D11
 Specifies whether to build the Direct3D 11 renderer module
+@subsection build_options_vulkan_renderer CEGUI_BUILD_RENDERER_VULKAN
+Specifies whether to build the Vulkan 1.1 renderer module, which needs only the
+headers of Vulkan
 @subsection build_options_null_renderer CEGUI_BUILD_RENDERER_NULL
 Specifies whether to build the null renderer module
 @subsection build_options_gles1_1_renderer CEGUI_BUILD_RENDERER_OPENGLES

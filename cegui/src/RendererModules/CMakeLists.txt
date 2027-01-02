@@ -18,6 +18,10 @@ if (CEGUI_BUILD_RENDERER_DIRECTFB)
     add_subdirectory(DirectFB)
 endif()
 
+if (CEGUI_BUILD_RENDERER_VULKAN)
+    add_subdirectory(Vulkan)
+endif()
+
 if (CEGUI_BUILD_RENDERER_NULL)
     add_subdirectory(Null)
 endif()

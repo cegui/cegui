@@ -142,6 +142,7 @@ find_package(OpenGLES)
 find_package(OpenGLES2)
 find_package(OpenGLES3)
 find_package(Epoxy)
+find_package(Vulkan)
 
 find_package(PugiXML)
 find_package(EXPAT)
@@ -264,6 +265,7 @@ option( CEGUI_BUILD_RENDERER_OGRE "Specifies whether to build the Ogre renderer 
 option( CEGUI_BUILD_RENDERER_IRRLICHT "Specifies whether to build the Irrlicht renderer module" FALSE )
 option( CEGUI_BUILD_RENDERER_DIRECTFB "Specifies whether to build the DirectFB renderer module (not supported!)" FALSE )
 cegui_dependent_option( CEGUI_BUILD_RENDERER_DIRECT3D11 "Specifies whether to build the Direct3D 11 renderer module" "DIRECTXSDK_FOUND;NOT DIRECTXSDK_MAX_D3D LESS 11" )
+cegui_dependent_option( CEGUI_BUILD_RENDERER_VULKAN "Specifies whether to build the Vulkan 1.1 renderer module, which needs only the headers of Vulkan." "Vulkan_INCLUDE_DIR;GLM_FOUND" )
 option( CEGUI_BUILD_RENDERER_NULL "Specifies whether to build the null renderer module" FALSE )
 # FIXME: defaulted to FALSE because the OpenGL ES 1 renderer is outdated and doesn't compile
 option( CEGUI_BUILD_RENDERER_OPENGLES "Specifies whether to build the OpenGL ES 1 renderer module" FALSE )
@@ -544,6 +546,8 @@ cmake_dependent_option( CEGUI_BUILD_TESTS "Specifies whether to build the unit t
 
 cmake_dependent_option( CEGUI_BUILD_OPENGL3_TESTS "Specifies whether to build the tests of the OpenGL 3 renderer, which need EGL but no display." FALSE "CEGUI_BUILD_TESTS;CEGUI_BUILD_DYNAMIC_CONFIGURATION;CEGUI_BUILD_RENDERER_OPENGL3;CEGUI_USE_EPOXY" FALSE )
 
+cmake_dependent_option( CEGUI_BUILD_VULKAN_TESTS "Specifies whether to build the tests of the Vulkan renderer, which need the Vulkan library but no display." FALSE "CEGUI_BUILD_TESTS;CEGUI_BUILD_DYNAMIC_CONFIGURATION;CEGUI_BUILD_RENDERER_VULKAN;Vulkan_LIBRARY" FALSE )
+
 cmake_dependent_option( CEGUI_BUILD_PERFORMANCE_TESTS "Specifies whether to build the performance tests." FALSE "Boost_UNIT_TEST_FRAMEWORK_FOUND;Boost_TIMER_FOUND" FALSE )
 
 # sanity check on unit tests
@@ -577,6 +581,7 @@ cegui_set_library_name( CEGUI_OPENGL_RENDERER_LIBNAME CEGUIOpenGLRenderer )
 cegui_set_library_name( CEGUI_OGRE_RENDERER_LIBNAME CEGUIOgreRenderer)
 cegui_set_library_name( CEGUI_IRRLICHT_RENDERER_LIBNAME CEGUIIrrlichtRenderer )
 cegui_set_library_name( CEGUI_DIRECT3D11_RENDERER_LIBNAME CEGUIDirect3D11Renderer )
+cegui_set_library_name( CEGUI_VULKAN_RENDERER_LIBNAME CEGUIVulkanRenderer )
 cegui_set_library_name( CEGUI_NULL_RENDERER_LIBNAME CEGUINullRenderer )
 cegui_set_library_name( CEGUI_OPENGLES_RENDERER_LIBNAME CEGUIOpenglEsRenderer )
 cegui_set_library_name( CEGUI_OPENGLES2_RENDERER_ALTERNATE_LIBNAME CEGUIOpenglEs2RendererAlternate )
@@ -865,6 +870,10 @@ if( CEGUI_INSTALL_PKGCONFIG )
     if (CEGUI_BUILD_RENDERER_OPENGL3)
         configure_file( cegui/CEGUI-OPENGL3.pc.in cegui/CEGUI-${CEGUI_VERSION_MAJOR}-OPENGL3.pc @ONLY )
         install(FILES ${PROJECT_BINARY_DIR}/cegui/CEGUI-${CEGUI_VERSION_MAJOR}-OPENGL3.pc DESTINATION ${CEGUI_INSTALL_PKGCONFIG_DIR} COMPONENT cegui_pkgconfig)
+    endif()
+    if (CEGUI_BUILD_RENDERER_VULKAN)
+        configure_file( cegui/CEGUI-VULKAN.pc.in cegui/CEGUI-${CEGUI_VERSION_MAJOR}-VULKAN.pc @ONLY )
+        install(FILES ${PROJECT_BINARY_DIR}/cegui/CEGUI-${CEGUI_VERSION_MAJOR}-VULKAN.pc DESTINATION ${CEGUI_INSTALL_PKGCONFIG_DIR} COMPONENT cegui_pkgconfig)
     endif()
     if (CEGUI_BUILD_LUA_MODULE)
         configure_file( cegui/CEGUI-LUA.pc.in cegui/CEGUI-${CEGUI_VERSION_MAJOR}-LUA.pc @ONLY )
